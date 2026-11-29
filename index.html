@@ -171,6 +171,8 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
         <span><i style="background:#5fb3ff"></i>VWAP</span>
         <span><i style="background:var(--muted)"></i>Fast average</span>
         <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
+        <span><i style="background:#ff5d6c;border-radius:50%"></i>Longs liquidated</span>
+        <span><i style="background:#2fd08a;border-radius:50%"></i>Shorts liquidated</span>
         <span>Tap a level for details</span>
         <span class="num" id="range" style="margin-left:auto"></span>
       </div>
@@ -182,7 +184,11 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
       <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
       <div class="gap"></div>
       <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
-      <p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Exchanges don't publish real ones.</p>
+      <div class="gap"></div>
+      <h3>Real liquidations, last hour</h3><div id="lqsum"></div><div id="lqlist"></div>
+      <div class="gap"></div>
+      <h3>Exchanges</h3><div id="exlist"></div>
+      <p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Map sized to open interest across every exchange that loads. Real liquidations come from OKX, Binance and Bybit while this page is open.</p>
     </section>
 
     <section class="card pane" id="pane-size" role="tabpanel">
@@ -296,7 +302,7 @@ const Engine = (() => {
     const price = ctx.markPx, c5 = k5.map(x => x.c), c1 = k1h.map(x => x.c);
     const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
     const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
-    const oiUsd = ctx.openInterest * price;
+    const oiUsd = arguments[0].oiTotal || ctx.openInterest * price;
     const k4h = arguments[0].k4h || [];
     const t1 = k1h[0].t, t5 = k5[0].t;
     const src = k4h.filter(x => x.t + 144e5 <= t1).concat(k1h.filter(x => x.t + 36e5 <= t5), k5);
@@ -384,6 +390,40 @@ let R = null, D = null;
 const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
 const C = {};
 const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
+
+// Other exchanges: open interest, plus real liquidations as they happen
+const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null } };
+let LQ = store.get('btcsig.liqs', []);
+const addLiq = (ex, side, px, usdv, t) => { if (!(usdv > 0) || !(px > 0)) return; const id = ex + t + px + usdv; if (LQ.some(l => l.id === id)) return; LQ.push({ id, ex, side, px, usd: usdv, t }); };
+const pruneLiq = () => { const cut = Date.now() - 864e5; LQ = LQ.filter(l => l.t > cut).slice(-4000); store.set('btcsig.liqs', LQ); };
+const J = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+async function loadExchanges(price) {
+  const jobs = {
+    OKX: async () => {
+      const [a, b] = await Promise.all([J('https://www.okx.com/api/v5/public/open-interest?instId=BTC-USDT-SWAP'), J('https://www.okx.com/api/v5/public/open-interest?instId=BTC-USD-SWAP')]);
+      const lq = await J('https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&uly=BTC-USDT&state=filled').catch(() => null);
+      if (lq && lq.data) for (const g of lq.data) for (const d of g.details || []) addLiq('OKX', d.posSide === 'long' ? 1 : -1, +d.bkPx, +d.sz * 0.01 * +d.bkPx, +d.ts);
+      return +a.data[0].oiUsd + +b.data[0].oiUsd;
+    },
+    Binance: async () => { const r = await J('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'); return +r.openInterest * price; },
+    Bybit: async () => { const r = await J('https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT'); return +r.result.list[0].openInterestValue; }
+  };
+  await Promise.all(Object.entries(jobs).map(async ([k, f]) => { try { EX[k].oi = await f(); EX[k].ok = true; } catch { EX[k].ok = false; } }));
+  pruneLiq();
+}
+// Live liquidation streams. If an exchange is blocked where you are, it just stays quiet.
+function openStreams() {
+  const ws = (name, url, onOpen, onMsg) => {
+    let s; const go = () => { try { s = new WebSocket(url); } catch { return; }
+      s.onopen = () => { EX[name].stream = true; onOpen && onOpen(s); };
+      s.onmessage = m => { try { onMsg(JSON.parse(m.data)); } catch {} };
+      s.onclose = () => { EX[name].stream = false; setTimeout(go, 15000); }; s.onerror = () => {}; };
+    go();
+  };
+  ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@forceOrder', null, d => { const o = d.o; if (o) addLiq('Binance', o.S === 'SELL' ? 1 : -1, +o.ap || +o.p, (+o.ap || +o.p) * +o.q, +o.T); });
+  ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
+    d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
+}
 let k4hAt = 0;
 async function load() {
   const need4h = !C['4h'] || Date.now() - k4hAt > 5 * 60e3;
@@ -400,6 +440,9 @@ async function load() {
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
   D = { k5, k1h, k4h, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
     book: { bids: L(bk.levels[0]), asks: L(bk.levels[1]) }, spot: sp && +sp.price };
+  EX.Hyperliquid.oi = D.ctx.openInterest * D.ctx.markPx; EX.Hyperliquid.ok = true;
+  await loadExchanges(D.ctx.markPx);
+  D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   R = Engine.analyze(D);
 }
 
@@ -408,7 +451,7 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function render() {
   const { price, score, side, plan, factors, up, dn, ind, hedge } = R;
   $('price').textContent = '$' + Engine.fmt(price, 0);
-  $('spot').textContent = (R.spot ? 'Spot $' + f0(R.spot) + ' · ' : '') + 'OI ' + usd(ind.oiUsd);
+  $('spot').textContent = (R.spot ? 'Spot $' + f0(R.spot) + ' · ' : '') + 'OI ' + usd(ind.oiUsd) + ' · ' + Object.values(EX).filter(x => x.ok).length + ' exchanges';
   const b = $('badge'); b.textContent = side > 0 ? 'LONG' : side < 0 ? 'SHORT' : 'WAIT'; b.className = 'badge' + (side > 0 ? ' long' : side < 0 ? ' short' : '');
   $('needle').style.left = (50 + Math.max(-100, Math.min(100, score)) / 2) + '%';
   $('score').textContent = 'Score ' + (score > 0 ? '+' : '') + score;
@@ -442,6 +485,16 @@ function render() {
   const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
     for (const z of zs.slice(0, 5)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
   zl('zup', up); zl('zdn', dn);
+  const hr = LQ.filter(l => l.t > Date.now() - 36e5), sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
+  const ls = $('lqsum'); ls.replaceChildren();
+  const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
+  ls.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
+  const ll = $('lqlist'); ll.replaceChildren();
+  for (const l of [...hr].sort((a, b) => b.usd - a.usd).slice(0, 5)) ll.append(zr((l.side > 0 ? 'Long ' : 'Short ') + f0(l.px) + ' · ' + l.ex, usd(l.usd) + ' · ' + new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), l.side > 0 ? 'l' : 'w'));
+  if (!hr.length) ll.append(el('div', 'sub', 'None caught yet. They show up as they happen.'));
+  const xl = $('exlist'); xl.replaceChildren();
+  for (const [n, v] of Object.entries(EX)) xl.append(zr(n, v.ok ? usd(v.oi) + ' open interest' + (v.stream ? ' · live feed on' : '') : v.ok === false ? "Blocked where you are" : 'Loading…', v.ok ? '' : 'sub'));
+
   hedging(); track(); managePaper(); paper(); draw();
 }
 
@@ -555,6 +608,14 @@ function draw() {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
     x.beginPath(); x.moveTo(cx, y(c.h)); x.lineTo(cx, y(c.l)); x.stroke();
     x.fillRect(cx - cw * 0.32, Math.min(y(c.o), y(c.c)), Math.max(1, cw * 0.64), Math.max(1, Math.abs(y(c.o) - y(c.c))));
+  }
+  // real liquidations: red = longs wiped, green = shorts wiped
+  const lmax = Math.max(1, ...LQ.map(l => l.usd));
+  for (const l of LQ) {
+    const i = (l.t - k[0].t) / tfMs; if (i < start - 1 || i > start + V.n + 1 || l.px < lo || l.px > hi) continue;
+    const rr = Math.max(2, Math.min(14, Math.sqrt(l.usd / lmax) * 14));
+    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.55)' : 'rgba(47,208,138,.55)'; x.fill();
+    x.lineWidth = 1; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
   }
   x.restore();
   // plan lines + price tag
@@ -774,7 +835,7 @@ document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('c
 }));
 if (matchMedia('(min-width:900px)').matches) document.querySelector('[data-tab="why"]').click();
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
-tick(); setInterval(tick, 15000);
+openStreams(); tick(); setInterval(tick, 15000);
 </script>
 </body>
 </html>
