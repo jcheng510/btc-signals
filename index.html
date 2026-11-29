@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* One dark trading desk. Call on top, proof underneath. */
+  /* One dark trading desk that fits one screen. Call on top, chart and tabs below. */
   color-scheme:dark;
   --bg:#0b1020; --panel:#121a2e; --line:#223052; --text:#e8ecf6; --muted:#8a96b3;
   --accent:#f5b83d; --up:#2fd08a; --down:#ff5d6c;
@@ -16,56 +16,79 @@
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.45}
-main{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
+main{height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
-h2{margin:0 0 10px;font-size:18px;font-weight:700}
-.sub{color:var(--muted);font-size:13px}
-.price{font-size:28px;font-weight:600}
-.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
+h1{margin:0;font-size:18px;font-weight:700}
+.sub{color:var(--muted);font-size:12px}
+.price{font-size:22px;font-weight:600;text-align:right}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
 .live.on{background:var(--up)} .live.err{background:var(--down)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.call{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.badge{font-size:26px;font-weight:700;padding:6px 18px;border-radius:10px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.top{flex:none;display:flex;flex-direction:column;gap:8px}
+.call{display:flex;align-items:center;gap:12px}
+.badge{font-size:20px;font-weight:700;padding:3px 14px;border-radius:8px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(47,208,138,.1)}
 .badge.short{border-color:var(--down);color:var(--down);background:rgba(255,93,108,.1)}
-.meter{flex:1;min-width:180px}
-.bar{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--down),#3a4566 35%,#3a4566 65%,var(--up))}
-.bar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
-.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
-.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
-.plan div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
-.plan b{display:block;font-size:12px;font-weight:500;color:var(--muted)}
-.plan span{display:block;font-size:17px;font-weight:600;overflow-wrap:anywhere}
-.plan small{color:var(--muted);font-size:12px}
+.meter{flex:1;min-width:0}
+.bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--down),#3a4566 35%,#3a4566 65%,var(--up))}
+.bar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.plan div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 7px;min-width:0}
+.plan b{display:block;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan span{display:block;font-size:15px;font-weight:600}
+.plan small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
-.note{margin:12px 0 0;color:var(--muted);font-size:14px}
+.note{margin:0;color:var(--muted);font-size:12.5px}
 .note b{color:var(--text);font-weight:600}
-.fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end}
-label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-input{width:130px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:500 15px var(--mono)}
-input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.out{font-size:14px;flex:1;min-width:200px}
-canvas{display:block;width:100%;height:340px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border-top:0}
-.chip{flex:none;width:52px;text-align:center;font:600 13px var(--mono);padding:3px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pane{min-height:0;overflow:auto;display:none}
+.pane.on{display:flex;flex-direction:column}
+h2{margin:0 0 6px;font-size:16px;font-weight:700}
+.chartbox{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab}
+.tools{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;flex:none;margin-bottom:6px}
+.seg{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);font:600 12px var(--mono);padding:4px 7px;border-radius:6px;cursor:pointer;min-width:26px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--line);color:var(--text)}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px;flex:none}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
 .chip.up{color:var(--up)} .chip.down{color:var(--down)}
-.row strong{display:block;font-weight:600}
-.row p{margin:0;color:var(--muted);font-size:14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.two h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
-.z{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}
+.row strong{font-weight:600;font-size:13px}
+.row p{margin:0;color:var(--muted);font-size:12.5px}
+h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
+.z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
 .z span:last-child{color:var(--muted)}
-.tally{display:flex;gap:18px;font-size:14px;margin-bottom:8px}
-.tally b{font:600 18px var(--mono)}
+.fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
+label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:500 14px var(--mono)}
+.out{font-size:13px;margin:0}
+.tally{display:flex;gap:16px;font-size:13px;margin-bottom:4px}
+.tally b{font:600 16px var(--mono)}
 .w{color:var(--up)} .l{color:var(--down)}
-footer{color:var(--muted);font-size:12px;padding:0 4px 20px}
-@media(max-width:520px){.plan{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}canvas{height:300px}input{width:112px}}
+.fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
+.gap{height:10px;flex:none}
+/* Wide screens: chart left, tabs right */
+@media(min-width:900px){
+  .body{grid-template-columns:1.6fr 1fr;grid-template-rows:auto 1fr}
+  #pane-chart{display:flex !important;flex-direction:column;grid-column:1;grid-row:1 / 3}
+  .tabs{grid-column:2;grid-row:1}
+  .pane:not(#pane-chart){grid-column:2;grid-row:2}
+  .tabs [data-tab="chart"]{display:none}
+}
+@media(max-height:640px){.plan small{display:none}.note{display:none}}
 </style>
 </head>
 <body>
@@ -75,13 +98,13 @@ footer{color:var(--muted);font-size:12px;padding:0 4px 20px}
       <h1>BTC Signals</h1>
       <div class="sub"><span class="live" id="dot"></span><span id="status">Getting live prices…</span></div>
     </div>
-    <div style="text-align:right">
+    <div>
       <div class="price num" id="price">—</div>
-      <div class="sub num" id="spot"></div>
+      <div class="sub num" id="spot" style="text-align:right"></div>
     </div>
   </header>
 
-  <section aria-live="polite">
+  <section class="card top" aria-live="polite">
     <div class="call">
       <div class="badge" id="badge">WAIT</div>
       <div class="meter">
@@ -91,57 +114,70 @@ footer{color:var(--muted);font-size:12px;padding:0 4px 20px}
     </div>
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
-    <div class="fields">
-      <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
-      <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
-      <div class="out" id="size"></div>
+  </section>
+
+  <div class="body">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="chart" aria-selected="true">Chart</button>
+      <button role="tab" data-tab="why" aria-selected="false">Why</button>
+      <button role="tab" data-tab="zones" aria-selected="false">Zones</button>
+      <button role="tab" data-tab="size" aria-selected="false">Size &amp; hedge</button>
+      <button role="tab" data-tab="record" aria-selected="false">Record</button>
     </div>
-  </section>
 
-  <section>
-    <h2>Chart and liquidation map</h2>
-    <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
-    <div class="legend">
-      <span><i style="background:var(--accent)"></i>Short liquidations (above)</span>
-      <span><i style="background:#7c8cff"></i>Long liquidations (below)</span>
-      <span><i style="background:#5fb3ff"></i>VWAP</span>
-      <span><i style="background:var(--muted)"></i>Fast average</span>
-    </div>
-  </section>
+    <section class="card pane on" id="pane-chart" role="tabpanel">
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Timeframe">
+          <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button>
+        </div>
+        <div class="seg" role="group" aria-label="Zoom and move">
+          <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button data-act="up" title="Move up" aria-label="Move up">▲</button><button data-act="down" title="Move down" aria-label="Move down">▼</button>
+          <button data-act="left" title="Go back in time" aria-label="Go back in time">◀</button><button data-act="right" title="Go forward in time" aria-label="Go forward in time">▶</button>
+          <button data-act="fit" title="Reset view" aria-label="Reset view">Reset</button>
+        </div>
+      </div>
+      <div class="chartbox"><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Short liquidations</span>
+        <span><i style="background:#7c8cff"></i>Long liquidations</span>
+        <span><i style="background:#5fb3ff"></i>VWAP</span>
+        <span><i style="background:var(--muted)"></i>Fast average</span>
+        <span class="num" id="range" style="margin-left:auto"></span>
+      </div>
+    </section>
 
-  <section>
-    <h2>Why this call</h2>
-    <div id="why"></div>
-  </section>
+    <section class="card pane" id="pane-why" role="tabpanel"><div id="why"></div></section>
 
-  <section>
-    <h2>Biggest liquidation zones</h2>
-    <div class="two">
-      <div><h3>Above price (shorts get squeezed)</h3><div id="zup"></div></div>
-      <div><h3>Below price (longs get flushed)</h3><div id="zdn"></div></div>
-    </div>
-  </section>
+    <section class="card pane" id="pane-zones" role="tabpanel">
+      <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
+      <div class="gap"></div>
+      <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
+      <p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Exchanges don't publish real ones.</p>
+    </section>
 
-  <section>
-    <h2>Hedge</h2>
-    <p class="note" style="margin-top:0">A hedge is a short that gains when the BTC you hold drops.</p>
-    <div class="fields">
-      <label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label>
-      <div class="out" id="hedge"></div>
-    </div>
-  </section>
+    <section class="card pane" id="pane-size" role="tabpanel">
+      <h2>Position size</h2>
+      <div class="fields">
+        <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
+        <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
+      </div>
+      <p class="out" id="size"></p>
+      <div class="gap"></div>
+      <h2>Hedge</h2>
+      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
+      <div class="fields">
+        <label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label>
+      </div>
+      <p class="out" id="hedge"></p>
+    </section>
 
-  <section>
-    <h2>Track record</h2>
-    <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
-    <div id="calls" class="sub">Calls made while this page is open show up here.</div>
-  </section>
-
-  <footer>
-    Live data: Hyperliquid BTC perp (price, volume, order book, funding, open interest) and Coinbase spot. Refreshes every 15 seconds.
-    Liquidation levels are estimates built from traded volume, open interest and common leverage (10x, 25x, 50x, 100x). Exchanges don't publish real ones.
-    A win means target 1 was hit before the stop.
-  </footer>
+    <section class="card pane" id="pane-record" role="tabpanel">
+      <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
+      <div id="calls" class="sub">Calls made while this page is open show up here.</div>
+      <p class="fine">A win means exit 1 hit before the stop. Live data from Hyperliquid BTC perp and Coinbase spot, every 15 seconds.</p>
+    </section>
+  </div>
 </main>
 
 <script>
@@ -213,7 +249,10 @@ const Engine = (() => {
     const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
     const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
     const oiUsd = ctx.openInterest * price;
-    const map = liqMap(k1h.slice(0, -40).concat(k5.filter(x => x.t > k1h[Math.max(0, k1h.length - 41)].t)), price, oiUsd);
+    const k4h = arguments[0].k4h || [];
+    const t1 = k1h[0].t, t5 = k5[0].t;
+    const src = k4h.filter(x => x.t + 144e5 <= t1).concat(k1h.filter(x => x.t + 36e5 <= t5), k5);
+    const map = liqMap(src, price, oiUsd);
     const up = zones(map.shorts, price, 1, a), dn = zones(map.longs, price, -1, a);
     const pull = z => z.slice(0, 3).reduce((s, x) => s + x.usd / Math.max(x.dist, 0.002), 0);
     const pu = pull(up), pd = pull(dn), pullUp = pu + pd ? pu / (pu + pd) : 0.5;
@@ -294,18 +333,24 @@ const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', h
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
 let R = null, D = null;
 
+const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
+const C = {};
+const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
+let k4hAt = 0;
 async function load() {
-  const now = Date.now();
-  const [k5, k1h, mc, bk, sp] = await Promise.all([
-    HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: '5m', startTime: now - 500 * 3e5, endTime: now } }),
-    HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: '1h', startTime: now - 500 * 36e5, endTime: now } }),
+  const need4h = !C['4h'] || Date.now() - k4hAt > 5 * 60e3;
+  const [k5, k1h, k4h, mc, bk, sp] = await Promise.all([
+    candles('5m'), candles('1h'), need4h ? candles('4h') : C['4h'],
     HL({ type: 'metaAndAssetCtxs' }),
     HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }),
     fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()).catch(() => null)
   ]);
+  if (need4h) k4hAt = Date.now();
+  C['5m'] = k5; C['1h'] = k1h; C['4h'] = k4h;
+  if (!['5m', '1h', '4h'].includes(V.tf)) C[V.tf] = await candles(V.tf);
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
-  D = { k5: K(k5), k1h: K(k1h), ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
+  D = { k5, k1h, k4h, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
     book: { bids: L(bk.levels[0]), asks: L(bk.levels[1]) }, spot: sp && +sp.price };
   R = Engine.analyze(D);
 }
@@ -315,7 +360,7 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function render() {
   const { price, score, side, plan, factors, up, dn, ind, hedge } = R;
   $('price').textContent = '$' + Engine.fmt(price, 0);
-  $('spot').textContent = (R.spot ? 'Coinbase spot $' + f0(R.spot) + ' · ' : '') + 'Open interest ' + usd(ind.oiUsd);
+  $('spot').textContent = (R.spot ? 'Spot $' + f0(R.spot) + ' · ' : '') + 'OI ' + usd(ind.oiUsd);
   const b = $('badge'); b.textContent = side > 0 ? 'LONG' : side < 0 ? 'SHORT' : 'WAIT'; b.className = 'badge' + (side > 0 ? ' long' : side < 0 ? ' short' : '');
   $('needle').style.left = (50 + Math.max(-100, Math.min(100, score)) / 2) + '%';
   $('score').textContent = 'Score ' + (score > 0 ? '+' : '') + score;
@@ -324,19 +369,19 @@ function render() {
   const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
   if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
-    cell('', 'Entry', f0(plan.entry), plan.better ? 'better near ' + f0(plan.better) : 'at market');
+    cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
-    cell('tgt', 'Exit 1', f0(plan.t1), pct(plan.t1) + ' · ' + plan.rr1.toFixed(1) + 'R');
-    cell('tgt', 'Exit 2', f0(plan.t2), pct(plan.t2) + ' · ' + plan.rr2.toFixed(1) + 'R');
+    cell('tgt', 'Exit 1', f0(plan.t1), plan.rr1.toFixed(1) + 'R · ' + pct(plan.t1));
+    cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
     $('rule').innerHTML = '';
-    $('rule').append('Sell half at exit 1 and move the stop to your entry. Let the rest run to exit 2. ',
+    $('rule').append('Sell half at exit 1, then move your stop to entry. ',
       el('b', '', plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.'));
   } else {
-    cell('', 'Turns long at', 'Score +35', 'now ' + (score > 0 ? '+' : '') + score);
-    cell('', 'Turns short at', 'Score −35', 'now ' + (score > 0 ? '+' : '') + score);
-    cell('tgt', 'Nearest zone above', up[0] ? f0([...up].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'shorts squeezed');
-    cell('stop', 'Nearest zone below', dn[0] ? f0([...dn].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'longs flushed');
-    $('rule').textContent = 'The signals disagree, so there is no trade right now. Entry, stop and exits show up when the score passes 35 either way.';
+    cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
+    cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
+    cell('tgt', 'Zone above', up[0] ? f0([...up].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'shorts squeezed');
+    cell('stop', 'Zone below', dn[0] ? f0([...dn].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'longs flushed');
+    $('rule').textContent = 'No trade yet. Signals disagree.';
   }
   sizing();
 
@@ -347,7 +392,7 @@ function render() {
     r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
   const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
-    for (const z of zs.slice(0, 4)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
+    for (const z of zs.slice(0, 5)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
   zl('zup', up); zl('zdn', dn);
   hedging(); track(); draw();
 }
@@ -387,45 +432,128 @@ function track() {
   }
 }
 
+// Chart view: which timeframe, how many bars, how far back, and the price window (null = fit)
+const V = { tf: store.get('btcsig.tf', '5m'), n: 100, end: 0, lo: null, hi: null, cur: null };
+const nice = r => { const p = Math.pow(10, Math.floor(Math.log10(r / 6))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => r / s <= 7) || 10 * p; };
+
 function draw() {
-  const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const k = C[V.tf]; if (!k || !k.length) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const k = D.k5.slice(-84), ax = 58, mapW = Math.min(110, w * 0.22), plotW = w - ax - mapW, top = 8, bot = h - 20;
-  const p = R.plan, lines = p ? [p.entry, p.stop, p.t1] : [];
-  let lo = Math.min(...k.map(c => c.l), ...lines, R.price * 0.99), hi = Math.max(...k.map(c => c.h), ...lines, R.price * 1.01);
-  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
-  const y = v => top + (hi - v) / (hi - lo) * (bot - top), cw = plotW / k.length;
+  const ax = 58, mapW = Math.min(150, w * 0.28), plotW = w - ax, top = 8, bot = h - 20;
+  V.n = Math.max(15, Math.min(k.length, V.n));
+  V.end = Math.max(-V.n * 0.25, Math.min(k.length - V.n, V.end));
+  const start = k.length - V.end - V.n, cw = (plotW - mapW * 0.15) / V.n;
+  const X = i => (i - start) * cw + cw / 2;
+  const vis = k.slice(Math.max(0, Math.floor(start)), Math.max(0, Math.ceil(start + V.n)));
+  let lo, hi;
+  if (V.lo == null) {
+    lo = Math.min(...vis.map(c => c.l), R.price); hi = Math.max(...vis.map(c => c.h), R.price);
+    const p = R.plan; if (p) for (const v of [p.stop, p.t1]) if (Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  } else { lo = V.lo; hi = V.hi; }
+  V.cur = { lo, hi, cw, plotW, ax, w, h, top, bot };
+  const y = v => top + (hi - v) / (hi - lo) * (bot - top);
   x.font = '11px ' + css('--mono'); x.textBaseline = 'middle';
-  // grid and price axis
-  const step = [50, 100, 200, 250, 500, 1000, 2000].find(s => (hi - lo) / s <= 7) || 5000;
+  // grid + price axis
+  const step = nice(hi - lo);
   for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
-    x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, y(v)); x.lineTo(w - ax, y(v)); x.stroke();
-    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v), w - ax + 6, y(v));
+    x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke();
+    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v), plotW + 6, y(v));
   }
-  // liquidation bars
-  const inView = a => a.filter(b => b.px > lo && b.px < hi);
-  const ls = inView(R.map.longs), ss = inView(R.map.shorts), mx = Math.max(1, ...ls.map(b => b.usd), ...ss.map(b => b.usd));
-  const bh = Math.max(2, Math.abs(y(0) - y(R.map.bin)) - 1);
-  const bars = (arr, col) => { x.fillStyle = col; for (const b of arr) { const len = b.usd / mx * mapW; x.globalAlpha = 0.35 + 0.65 * b.usd / mx; x.fillRect(w - ax - len, y(b.px) - bh / 2, len, bh); } x.globalAlpha = 1; };
-  bars(ss, css('--accent')); bars(ls, '#7c8cff');
-  // averages
-  const closes = D.k5.map(c => c.c), e20 = Engine.ema(closes, 20).slice(-84);
-  x.strokeStyle = css('--muted'); x.lineWidth = 1.2; x.beginPath(); e20.forEach((v, i) => i ? x.lineTo(i * cw + cw / 2, y(v)) : x.moveTo(cw / 2, y(v))); x.stroke();
-  x.strokeStyle = '#5fb3ff'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]);
+  // liquidation map, regrouped into 4px rows so it reads at any zoom
+  const rowPx = 4, rows = new Map();
+  const add = (arr, key) => { for (const b of arr) if (b.px > lo && b.px < hi) { const r = Math.floor(y(b.px) / rowPx); const o = rows.get(r) || { s: 0, l: 0 }; o[key] += b.usd; rows.set(r, o); } };
+  add(R.map.shorts, 's'); add(R.map.longs, 'l');
+  let mx = 1; for (const o of rows.values()) mx = Math.max(mx, o.s, o.l);
+  for (const [r, o] of rows) for (const [val, col] of [[o.s, css('--accent')], [o.l, '#7c8cff']]) {
+    if (!val) continue; const len = val / mx * mapW; x.globalAlpha = 0.3 + 0.7 * val / mx; x.fillStyle = col;
+    x.fillRect(plotW - len, r * rowPx, len, rowPx - 1);
+  }
+  x.globalAlpha = 1;
+  // fast average + VWAP
+  const e20 = Engine.ema(k.map(c => c.c), 20);
+  x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
+  x.strokeStyle = css('--muted'); x.lineWidth = 1.2; x.beginPath(); let st = false;
+  for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(e20[i])) : x.moveTo(X(i), y(e20[i])); st = true; } x.stroke();
+  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#5fb3ff'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); }
   // candles
-  k.forEach((c, i) => { const col = c.c >= c.o ? css('--up') : css('--down'), cx = i * cw + cw / 2; x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
+  for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
+    const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
     x.beginPath(); x.moveTo(cx, y(c.h)); x.lineTo(cx, y(c.l)); x.stroke();
-    x.fillRect(cx - cw * 0.32, Math.min(y(c.o), y(c.c)), cw * 0.64, Math.max(1, Math.abs(y(c.o) - y(c.c)))); });
-  // plan lines
-  const tag = (v, label, col) => { x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(w - ax, y(v)); x.stroke(); x.setLineDash([]);
-    x.fillStyle = col; x.fillRect(w - ax, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + ' ' + f0(v), w - ax + 3, y(v)); };
-  if (p) { tag(p.stop, 'S', css('--down')); tag(p.t1, 'X', css('--up')); }
+    x.fillRect(cx - cw * 0.32, Math.min(y(c.o), y(c.c)), Math.max(1, cw * 0.64), Math.max(1, Math.abs(y(c.o) - y(c.c))));
+  }
+  x.restore();
+  // plan lines + price tag
+  const tag = (v, label, col) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = col; x.fillRect(plotW, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v)); };
+  const p = R.plan; if (p) { tag(p.stop, 'S ', css('--down')); tag(p.t1, 'X ', css('--up')); tag(p.t2, 'X ', css('--up')); }
   tag(R.price, '', css('--text'));
   // time axis
   x.fillStyle = css('--muted'); x.textAlign = 'center';
-  for (let i = 12; i < k.length; i += 24) x.fillText(new Date(k[i].t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), i * cw + cw / 2, h - 8);
+  const long = TF[V.tf] >= 144e5 || V.n * TF[V.tf] > 864e5;
+  const fmtT = t => long ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + (TF[V.tf] < 864e5 && V.n * TF[V.tf] < 864e5 * 4 ? ' ' + new Date(t).toLocaleTimeString([], { hour: 'numeric' }) : '') : new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
+  for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
+  $('range').textContent = f0(lo) + ' – ' + f0(hi);
 }
+
+// Zoom and move
+function setY(lo, hi) { V.lo = lo; V.hi = hi; }
+function zoomY(f, at) { const c = V.cur; if (!c) return; const m = at ?? (c.lo + c.hi) / 2; setY(m - (m - c.lo) * f, m + (c.hi - m) * f); }
+function zoomX(f) { const c = V.n; V.n = Math.round(V.n * f); V.end += (c - V.n) * 0; }
+function moveY(frac) { const c = V.cur; if (!c) return; const d = (c.hi - c.lo) * frac; setY(c.lo + d, c.hi + d); }
+function act(a) {
+  if (a === 'in') { zoomX(0.7); zoomY(0.7, R && R.price); }
+  if (a === 'out') { zoomX(1 / 0.7); zoomY(1 / 0.7, R && R.price); }
+  if (a === 'up') moveY(0.2); if (a === 'down') moveY(-0.2);
+  if (a === 'left') V.end += V.n * 0.25; if (a === 'right') V.end -= V.n * 0.25;
+  if (a === 'fit') { V.lo = V.hi = null; V.end = 0; V.n = defaultN(); }
+  draw();
+}
+const defaultN = () => Math.max(40, Math.min(160, Math.round(($('chart').clientWidth || 400) / 6)));
+async function setTF(tf) {
+  V.tf = tf; store.set('btcsig.tf', tf); V.lo = V.hi = null; V.end = 0; V.n = defaultN();
+  document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === tf));
+  if (!C[tf]) { try { C[tf] = await candles(tf); } catch {} }
+  draw();
+}
+(() => {
+  const cv = $('chart'), pts = new Map(); let last = null;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = null; });
+  const end = e => { pts.delete(e.pointerId); last = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !V.cur) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const c = V.cur, perPx = (c.hi - c.lo) / (c.bot - c.top);
+    if (pts.size === 1) {
+      V.end += (e.clientX - prev.x) / c.cw;
+      const d = (e.clientY - prev.y) * perPx; setY(c.lo + d, c.hi + d);
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (last) { if (last.dx > 30 && dx > 30) zoomX(last.dx / dx); if (last.dy > 30 && dy > 30) zoomY(last.dy / dy); }
+      last = { dx, dy };
+    }
+    draw();
+  });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); if (!V.cur) return;
+    const c = V.cur, r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = Math.exp(e.deltaY * 0.0015), at = c.hi - (my - c.top) / (c.bot - c.top) * (c.hi - c.lo);
+    if (mx > c.plotW || e.shiftKey) zoomY(f, at);
+    else if (e.ctrlKey || e.metaKey) { zoomX(f); zoomY(f, at); }
+    else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) V.end += e.deltaX / c.cw;
+    else zoomX(f);
+    draw();
+  }, { passive: false });
+  cv.addEventListener('dblclick', () => act('fit'));
+  document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+  document.querySelectorAll('[data-tf]').forEach(b => b.addEventListener('click', () => setTF(b.dataset.tf)));
+  document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === V.tf));
+  V.n = defaultN();
+})();
 
 async function tick() {
   try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · updated ' + new Date().toLocaleTimeString(); }
@@ -433,7 +561,12 @@ async function tick() {
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
-addEventListener('resize', () => R && draw());
+document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
+}));
+if (matchMedia('(min-width:900px)').matches) document.querySelector('[data-tab="why"]').click();
+new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
 tick(); setInterval(tick, 15000);
 </script>
 </body>
