@@ -78,6 +78,25 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
 .tally{display:flex;gap:16px;font-size:13px;margin-bottom:4px}
 .tally b{font:600 16px var(--mono)}
 .w{color:var(--up)} .l{color:var(--down)}
+.btn{font:600 13px var(--sans);border-radius:8px;padding:7px 12px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.buy{border-color:var(--up);color:var(--up)} .btn.sell{border-color:var(--down);color:var(--down)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn:focus-visible,.link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 12px;font-size:12px;color:var(--muted)}
+.ticket{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px}
+.ticket .wide{grid-column:1 / -1}
+.ticket input{width:100%}
+.ticket{grid-template-columns:repeat(6,1fr)}.ticket label{grid-column:span 2}.ticket .buy,.ticket .sell{grid-column:span 3}
+.ticket .buy,.ticket .sell{padding:9px}
+.stats b{display:block;font:600 15px var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.tr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}
+.tr:first-child{border-top:0}
+.tr .m{flex:1;min-width:0;color:var(--muted)}
+.tr .m b{color:var(--text);font-weight:600}
+.tr .p{font-family:var(--mono);font-weight:600;text-align:right}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart left, tabs right */
@@ -122,7 +141,7 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
       <button role="tab" data-tab="why" aria-selected="false">Why</button>
       <button role="tab" data-tab="zones" aria-selected="false">Zones</button>
       <button role="tab" data-tab="size" aria-selected="false">Size &amp; hedge</button>
-      <button role="tab" data-tab="record" aria-selected="false">Record</button>
+      <button role="tab" data-tab="record" aria-selected="false">Practice</button>
     </div>
 
     <section class="card pane on" id="pane-chart" role="tabpanel">
@@ -173,9 +192,26 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
     </section>
 
     <section class="card pane" id="pane-record" role="tabpanel">
+      <div class="stats" id="pstats"></div>
+      <div class="ticket">
+        <button class="btn main wide" id="takeCall">Take the call</button>
+        <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
+        <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
+        <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
+        <button class="btn buy" id="pBuy">Buy</button>
+        <button class="btn sell" id="pSell">Sell</button>
+      </div>
+      <p class="out" id="pmsg"></p>
+      <h3>Open trades</h3>
+      <div id="popen" class="sub">No open trades.</div>
+      <div class="gap"></div>
+      <h3>Closed trades</h3>
+      <div id="phist" class="sub">Closed trades show up here.</div>
+      <div class="gap"></div>
+      <h3>Signal calls (automatic)</h3>
       <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
-      <div id="calls" class="sub">Calls made while this page is open show up here.</div>
-      <p class="fine">A win means exit 1 hit before the stop. Live data from Hyperliquid BTC perp and Coinbase spot, every 15 seconds.</p>
+      <div id="calls" class="sub"></div>
+      <p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p>
     </section>
   </div>
 </main>
@@ -394,7 +430,7 @@ function render() {
   const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
     for (const z of zs.slice(0, 5)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
   zl('zup', up); zl('zdn', dn);
-  hedging(); track(); draw();
+  hedging(); track(); managePaper(); paper(); draw();
 }
 
 function sizing() {
@@ -554,6 +590,97 @@ async function setTF(tf) {
   document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === V.tf));
   V.n = defaultN();
 })();
+
+
+// Practice trading
+const FEE = 0.00045;
+const P0 = () => ({ start: 10000, bal: 10000, pos: [], hist: [], seq: 1 });
+let PS = store.get('btcsig.paper', null) || P0();
+const pSave = () => store.set('btcsig.paper', PS);
+const money = (v, sign) => (sign && v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Engine.fmt(Math.abs(v), Math.abs(v) < 100 ? 2 : 0);
+const upnl = p => p.side * (R.price - p.entry) * p.qty;
+function pMsg(s) { $('pmsg').textContent = s; }
+function openTrade(side, qty, stop, t1, t2, src) {
+  if (!R || !(qty > 0)) return;
+  const fee = qty * R.price * FEE;
+  PS.bal -= fee;
+  PS.pos.push({ id: PS.seq++, side, qty, qty0: qty, entry: R.price, stop, t1, t2, half: false, t: Date.now(), checked: D.k5[D.k5.length - 1].t, fees: fee, real: -fee, src });
+  pSave(); pMsg((side > 0 ? 'Bought ' : 'Sold ') + qty.toFixed(4) + ' BTC at $' + f0(R.price) + '.'); paper();
+}
+function fill(p, qty, px, reason) {
+  const fee = qty * px * FEE, pnl = p.side * (px - p.entry) * qty - fee;
+  PS.bal += pnl + 0; p.real += pnl; p.fees += fee; p.qty -= qty;
+  p.fills = (p.fills || []).concat({ qty, px, reason });
+  if (p.qty <= 1e-9) {
+    PS.pos = PS.pos.filter(x => x !== p);
+    PS.hist.push({ id: p.id, side: p.side, qty: p.qty0, entry: p.entry, exit: p.fills.reduce((s, f) => s + f.px * f.qty, 0) / p.qty0, pnl: p.real, reason: p.fills.map(f => f.reason).join(' + '), tOpen: p.t, tClose: Date.now(), src: p.src });
+    PS.hist = PS.hist.slice(-300);
+  }
+}
+function closeTrade(id) { const p = PS.pos.find(x => x.id === id); if (!p) return; fill(p, p.qty, R.price, 'Closed'); pSave(); pMsg('Closed at $' + f0(R.price) + '.'); paper(); }
+function managePaper() {
+  // Walk new 5m candles. If one candle touches stop and target, count the stop.
+  for (const p of [...PS.pos]) {
+    for (const c of D.k5) {
+      if (c.t <= p.checked || !PS.pos.includes(p)) continue;
+      const lo = p.side > 0 ? c.l : c.h, hi = p.side > 0 ? c.h : c.l, beyond = (a, b) => p.side * (a - b) >= 0;
+      if (p.stop && beyond(p.stop, lo)) { fill(p, p.qty, p.stop, p.half ? 'Stop at entry' : 'Stop'); continue; }
+      if (p.t1 && !p.half && beyond(hi, p.t1)) {
+        if (p.t2) { fill(p, p.qty / 2, p.t1, 'Exit 1'); p.half = true; p.stop = p.entry; }
+        else { fill(p, p.qty, p.t1, 'Target'); continue; }
+      }
+      if (p.t2 && p.half && PS.pos.includes(p) && beyond(hi, p.t2)) fill(p, p.qty, p.t2, 'Exit 2');
+    }
+    if (PS.pos.includes(p)) p.checked = D.k5[D.k5.length - 2].t;
+  }
+  pSave();
+}
+function paper() {
+  if (!R) return;
+  const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
+  const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
+  const st = $('pstats'); st.replaceChildren();
+  const stat = (lab, val, cls) => { const s = el('span', '', lab); const b = el('b', cls || '', val); s.prepend(b); st.append(s); };
+  stat('Balance', '$' + f0(eq));
+  stat('Total P&L', money(tot, true) + ' (' + (tot / PS.start * 100).toFixed(1) + '%)', tot > 0 ? 'w' : tot < 0 ? 'l' : '');
+  stat('Wins', w.length + ' · ' + money(w.reduce((s, h) => s + h.pnl, 0), true), 'w');
+  stat('Losses', l.length + ' · ' + money(l.reduce((s, h) => s + h.pnl, 0), true), 'l');
+  stat('Win rate', PS.hist.length ? Math.round(w.length / PS.hist.length * 100) + '%' : '—');
+  $('takeCall').disabled = !R.plan;
+  $('takeCall').textContent = R.plan ? 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')' : 'No call to take';
+  const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
+  for (const p of PS.pos) {
+    const u = upnl(p), r = el('div', 'tr'), m = el('div', 'm');
+    m.append(el('b', '', (p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(4) + ' BTC @ ' + f0(p.entry)), document.createTextNode(' · stop ' + (p.stop ? f0(p.stop) : 'none') + ' · target ' + (p.half ? f0(p.t2) : p.t1 ? f0(p.t1) : 'none') + (p.half ? ' · half sold' : '')));
+    const c = el('button', 'btn sm', 'Close'); c.addEventListener('click', () => closeTrade(p.id));
+    r.append(m, el('span', 'p ' + (u > 0 ? 'w' : u < 0 ? 'l' : ''), money(u + p.real, true)), c); ob.append(r);
+  }
+  const hb = $('phist'); hb.replaceChildren(); if (!PS.hist.length) hb.textContent = 'Closed trades show up here.';
+  for (const h of PS.hist.slice(-12).reverse()) {
+    const r = el('div', 'tr'), m = el('div', 'm');
+    m.append(el('b', '', (h.side > 0 ? 'Long ' : 'Short ') + f0(h.entry) + ' → ' + f0(h.exit)), document.createTextNode(' · ' + h.reason + ' · ' + new Date(h.tClose).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+    r.append(m, el('span', 'p ' + (h.pnl > 0 ? 'w' : 'l'), money(h.pnl, true))); hb.append(r);
+  }
+}
+$('takeCall').addEventListener('click', () => {
+  const p = R && R.plan; if (!p) return;
+  const rp = parseFloat($('riskp').value) || 1, eq = PS.bal + PS.pos.reduce((s, x) => s + upnl(x), 0);
+  openTrade(p.side, eq * rp / 100 / p.risk, p.stop, p.t1, p.t2, 'call');
+});
+const manual = side => {
+  const amt = parseFloat($('pAmt').value), s = parseFloat($('pStop').value), g = parseFloat($('pTgt').value);
+  if (!(amt > 0)) return pMsg('Type an amount in dollars.');
+  if (s && side * (R.price - s) <= 0) return pMsg('Stop has to be ' + (side > 0 ? 'below' : 'above') + ' the price.');
+  if (g && side * (g - R.price) <= 0) return pMsg('Target has to be ' + (side > 0 ? 'above' : 'below') + ' the price.');
+  openTrade(side, amt / R.price, s || null, g || null, null, 'manual');
+};
+$('pBuy').addEventListener('click', () => manual(1)); $('pSell').addEventListener('click', () => manual(-1));
+let resetArm = 0;
+$('pReset').addEventListener('click', () => {
+  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); $('pReset').textContent = 'Tap again to wipe all practice trades'; return; }
+  PS = P0(); pSave(); $('pReset').textContent = 'Reset practice account'; pMsg('Practice account reset to $10,000.'); paper();
+});
+for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null) $(id).value = v; $(id).addEventListener('input', () => store.set('btcsig.' + id, $(id).value)); }
 
 async function tick() {
   try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · updated ' + new Date().toLocaleTimeString(); }
