@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC Signals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* One dark trading desk. Call on top, proof underneath. */
+  color-scheme:dark;
+  --bg:#0b1020; --panel:#121a2e; --line:#223052; --text:#e8ecf6; --muted:#8a96b3;
+  --accent:#f5b83d; --up:#2fd08a; --down:#ff5d6c;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+h2{margin:0 0 10px;font-size:18px;font-weight:700}
+.sub{color:var(--muted);font-size:13px}
+.price{font-size:28px;font-weight:600}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px}
+.live.on{background:var(--up)} .live.err{background:var(--down)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.call{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.badge{font-size:26px;font-weight:700;padding:6px 18px;border-radius:10px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
+.badge.long{border-color:var(--up);color:var(--up);background:rgba(47,208,138,.1)}
+.badge.short{border-color:var(--down);color:var(--down);background:rgba(255,93,108,.1)}
+.meter{flex:1;min-width:180px}
+.bar{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--down),#3a4566 35%,#3a4566 65%,var(--up))}
+.bar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.plan div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.plan b{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.plan span{display:block;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.plan small{color:var(--muted);font-size:12px}
+.stop span{color:var(--down)} .tgt span{color:var(--up)}
+.note{margin:12px 0 0;color:var(--muted);font-size:14px}
+.note b{color:var(--text);font-weight:600}
+.fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input{width:130px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:500 15px var(--mono)}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.out{font-size:14px;flex:1;min-width:200px}
+canvas{display:block;width:100%;height:340px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.chip{flex:none;width:52px;text-align:center;font:600 13px var(--mono);padding:3px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
+.chip.up{color:var(--up)} .chip.down{color:var(--down)}
+.row strong{display:block;font-weight:600}
+.row p{margin:0;color:var(--muted);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.z{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}
+.z span:last-child{color:var(--muted)}
+.tally{display:flex;gap:18px;font-size:14px;margin-bottom:8px}
+.tally b{font:600 18px var(--mono)}
+.w{color:var(--up)} .l{color:var(--down)}
+footer{color:var(--muted);font-size:12px;padding:0 4px 20px}
+@media(max-width:520px){.plan{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}canvas{height:300px}input{width:112px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>BTC Signals</h1>
+      <div class="sub"><span class="live" id="dot"></span><span id="status">Getting live prices…</span></div>
+    </div>
+    <div style="text-align:right">
+      <div class="price num" id="price">—</div>
+      <div class="sub num" id="spot"></div>
+    </div>
+  </header>
+
+  <section aria-live="polite">
+    <div class="call">
+      <div class="badge" id="badge">WAIT</div>
+      <div class="meter">
+        <div class="bar"><i id="needle" style="left:50%"></i></div>
+        <div class="scale num"><span>Short</span><span id="score">Score 0</span><span>Long</span></div>
+      </div>
+    </div>
+    <div class="plan" id="plan"></div>
+    <p class="note" id="rule"></p>
+    <div class="fields">
+      <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
+      <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
+      <div class="out" id="size"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chart and liquidation map</h2>
+    <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Short liquidations (above)</span>
+      <span><i style="background:#7c8cff"></i>Long liquidations (below)</span>
+      <span><i style="background:#5fb3ff"></i>VWAP</span>
+      <span><i style="background:var(--muted)"></i>Fast average</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why this call</h2>
+    <div id="why"></div>
+  </section>
+
+  <section>
+    <h2>Biggest liquidation zones</h2>
+    <div class="two">
+      <div><h3>Above price (shorts get squeezed)</h3><div id="zup"></div></div>
+      <div><h3>Below price (longs get flushed)</h3><div id="zdn"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hedge</h2>
+    <p class="note" style="margin-top:0">A hedge is a short that gains when the BTC you hold drops.</p>
+    <div class="fields">
+      <label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label>
+      <div class="out" id="hedge"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Track record</h2>
+    <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
+    <div id="calls" class="sub">Calls made while this page is open show up here.</div>
+  </section>
+
+  <footer>
+    Live data: Hyperliquid BTC perp (price, volume, order book, funding, open interest) and Coinbase spot. Refreshes every 15 seconds.
+    Liquidation levels are estimates built from traded volume, open interest and common leverage (10x, 25x, 50x, 100x). Exchanges don't publish real ones.
+    A win means target 1 was hit before the stop.
+  </footer>
+</main>
+
+<script>
+// Signal engine. Pure functions, no network, no DOM.
+const Engine = (() => {
+  const ema = (arr, n) => { const k = 2 / (n + 1); let e = arr[0]; return arr.map((v, i) => (e = i ? v * k + e * (1 - k) : v)); };
+  const last = a => a[a.length - 1];
+  const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+  function rsi(c, n = 14) {
+    let g = 0, l = 0;
+    for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; d > 0 ? (g += d) : (l -= d); }
+    g /= n; l /= n;
+    for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; }
+    return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  function atr(k, n = 14) {
+    const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
+    return last(ema(tr, n));
+  }
+  function vwapToday(k) {
+    const d = new Date(last(k).t); const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    let pv = 0, v = 0;
+    for (const x of k) if (x.t >= start) { pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; }
+    return v ? pv / v : last(k).c;
+  }
+
+  // Estimated liquidation map. Volume traded at a price stands in for positions opened there.
+  // Each chunk is spread across common leverage tiers; levels price already hit are cleared.
+  const TIERS = [[10, 0.2], [25, 0.3], [50, 0.3], [100, 0.2]];
+  function liqMap(k, price, oiUsd) {
+    const bin = price > 20000 ? 50 : price > 2000 ? 5 : price * 0.001;
+    const longs = new Map(), shorts = new Map();
+    let total = 0;
+    const n = k.length;
+    // running extremes after each candle
+    const minAfter = new Array(n), maxAfter = new Array(n);
+    let mn = Infinity, mx = -Infinity;
+    for (let i = n - 1; i >= 0; i--) { minAfter[i] = mn; maxAfter[i] = mx; mn = Math.min(mn, k[i].l); mx = Math.max(mx, k[i].h); }
+    for (let i = 0; i < n; i++) {
+      const p = (k[i].h + k[i].l + k[i].c) / 3, w = k[i].v;
+      total += w;
+      for (const [lev, share] of TIERS) {
+        const dist = (1 / lev) * 0.9; // maintenance margin trims the distance a little
+        const ll = p * (1 - dist), sl = p * (1 + dist);
+        if (minAfter[i] > ll) { const b = Math.round(ll / bin) * bin; longs.set(b, (longs.get(b) || 0) + w * share / 2); }
+        if (maxAfter[i] < sl) { const b = Math.round(sl / bin) * bin; shorts.set(b, (shorts.get(b) || 0) + w * share / 2); }
+      }
+    }
+    const scale = total ? oiUsd / total : 0;
+    const toArr = m => [...m].map(([px, w]) => ({ px, usd: w * scale })).sort((a, b) => a.px - b.px);
+    return { bin, longs: toArr(longs), shorts: toArr(shorts) };
+  }
+  // Group neighbouring bins into zones, keep the biggest within range of price.
+  function zones(levels, price, side, atrV) {
+    const range = price * 0.05, width = Math.max(atrV * 1.5, price * 0.0015);
+    const inR = levels.filter(x => side > 0 ? x.px > price && x.px < price + range : x.px < price && x.px > price - range);
+    const out = new Map();
+    for (const lv of inR) {
+      const i = Math.floor(Math.abs(lv.px - price) / width);
+      const z = out.get(i) || { usd: 0, sum: 0 };
+      z.usd += lv.usd; z.sum += lv.px * lv.usd; out.set(i, z);
+    }
+    return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
+  }
+
+  function analyze({ k5, k1h, ctx, book, spot }) {
+    const price = ctx.markPx, c5 = k5.map(x => x.c), c1 = k1h.map(x => x.c);
+    const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
+    const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
+    const oiUsd = ctx.openInterest * price;
+    const map = liqMap(k1h.slice(0, -40).concat(k5.filter(x => x.t > k1h[Math.max(0, k1h.length - 41)].t)), price, oiUsd);
+    const up = zones(map.shorts, price, 1, a), dn = zones(map.longs, price, -1, a);
+    const pull = z => z.slice(0, 3).reduce((s, x) => s + x.usd / Math.max(x.dist, 0.002), 0);
+    const pu = pull(up), pd = pull(dn), pullUp = pu + pd ? pu / (pu + pd) : 0.5;
+
+    const closed = k5.slice(0, -1), avgV = closed.slice(-21, -1).reduce((s, x) => s + x.v, 0) / 20;
+    const relV = avgV ? last(closed).v / avgV : 1;
+    let flow = 0, flowV = 0;
+    for (const x of closed.slice(-12)) { const rg = x.h - x.l || 1; flow += x.v * (x.c - x.o) / rg; flowV += x.v; }
+    const flowR = flowV ? flow / flowV : 0;
+    const band = price * 0.005;
+    const bid = book.bids.filter(x => x.px > price - band).reduce((s, x) => s + x.sz, 0);
+    const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
+    const imb = bid + ask ? (bid - ask) / (bid + ask) : 0;
+    const fundYr = ctx.funding * 24 * 365;
+
+    const f = [];
+    const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
+    const slope = (h50 - h50s[h50s.length - 6]) / h50;
+    add('Big trend (1h)', 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
+      `Price is ${price > h50 ? 'above' : 'below'} the 1h average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
+    add('Short trend (5m)', 20, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
+      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} today's VWAP (${fmt(vw)}).`);
+    add('Liquidation pull', 25, (pullUp - 0.5) * 2.5,
+      `${Math.round(pullUp * 100)}% of nearby estimated liquidations pull up, ${Math.round((1 - pullUp) * 100)}% pull down.`);
+    add('Volume flow', 15, clamp(flowR * 2.5) * Math.min(1, 0.5 + relV / 2),
+      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} led the last hour. Latest volume is ${relV.toFixed(1)}x normal.`);
+    add('Order book', 10, imb * 1.5,
+      `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
+    add('Funding', 10, -clamp(fundYr / 0.4),
+      `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
+    let score = f.reduce((s, x) => s + x.pts, 0);
+    const side = score >= 35 ? 1 : score <= -35 ? -1 : 0;
+
+    const mkPlan = s => {
+      const entry = price;
+      const swing = s > 0 ? Math.min(...k5.slice(-12).map(x => x.l)) : Math.max(...k5.slice(-12).map(x => x.h));
+      let stop = s > 0 ? Math.min(entry - 1.5 * a, swing - 0.25 * a) : Math.max(entry + 1.5 * a, swing + 0.25 * a);
+      if (Math.abs(entry - stop) > 3 * a) stop = entry - s * 3 * a;
+      const risk = Math.abs(entry - stop);
+      const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
+      const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
+      const t1 = zs[0] ?? entry + s * 2 * risk;
+      const t2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk) ?? t1 + s * 1.5 * risk;
+      const better = e20;
+      return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
+        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
+    };
+    const plan = side ? mkPlan(side) : null;
+    const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
+
+    return { price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+      ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm },
+      hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
+  }
+  function fmt(n, d = 0) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  // Grade a saved call against candles that came after it.
+  function grade(call, k5) {
+    for (const x of k5) {
+      if (x.t <= call.t) continue;
+      const hitStop = call.side > 0 ? x.l <= call.stop : x.h >= call.stop;
+      const hitT1 = call.side > 0 ? x.h >= call.t1 : x.l <= call.t1;
+      if (hitStop) return 'loss';
+      if (hitT1) return 'win';
+    }
+    return 'open';
+  }
+  return { analyze, grade, fmt, ema };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const f0 = n => Engine.fmt(n, 0), usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + f0(n);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
+let R = null, D = null;
+
+async function load() {
+  const now = Date.now();
+  const [k5, k1h, mc, bk, sp] = await Promise.all([
+    HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: '5m', startTime: now - 500 * 3e5, endTime: now } }),
+    HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: '1h', startTime: now - 500 * 36e5, endTime: now } }),
+    HL({ type: 'metaAndAssetCtxs' }),
+    HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }),
+    fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()).catch(() => null)
+  ]);
+  const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
+  const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
+  D = { k5: K(k5), k1h: K(k1h), ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
+    book: { bids: L(bk.levels[0]), asks: L(bk.levels[1]) }, spot: sp && +sp.price };
+  R = Engine.analyze(D);
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render() {
+  const { price, score, side, plan, factors, up, dn, ind, hedge } = R;
+  $('price').textContent = '$' + Engine.fmt(price, 0);
+  $('spot').textContent = (R.spot ? 'Coinbase spot $' + f0(R.spot) + ' · ' : '') + 'Open interest ' + usd(ind.oiUsd);
+  const b = $('badge'); b.textContent = side > 0 ? 'LONG' : side < 0 ? 'SHORT' : 'WAIT'; b.className = 'badge' + (side > 0 ? ' long' : side < 0 ? ' short' : '');
+  $('needle').style.left = (50 + Math.max(-100, Math.min(100, score)) / 2) + '%';
+  $('score').textContent = 'Score ' + (score > 0 ? '+' : '') + score;
+
+  const P = $('plan'); P.replaceChildren();
+  const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
+  if (plan) {
+    const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
+    cell('', 'Entry', f0(plan.entry), plan.better ? 'better near ' + f0(plan.better) : 'at market');
+    cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
+    cell('tgt', 'Exit 1', f0(plan.t1), pct(plan.t1) + ' · ' + plan.rr1.toFixed(1) + 'R');
+    cell('tgt', 'Exit 2', f0(plan.t2), pct(plan.t2) + ' · ' + plan.rr2.toFixed(1) + 'R');
+    $('rule').innerHTML = '';
+    $('rule').append('Sell half at exit 1 and move the stop to your entry. Let the rest run to exit 2. ',
+      el('b', '', plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.'));
+  } else {
+    cell('', 'Turns long at', 'Score +35', 'now ' + (score > 0 ? '+' : '') + score);
+    cell('', 'Turns short at', 'Score −35', 'now ' + (score > 0 ? '+' : '') + score);
+    cell('tgt', 'Nearest zone above', up[0] ? f0([...up].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'shorts squeezed');
+    cell('stop', 'Nearest zone below', dn[0] ? f0([...dn].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'longs flushed');
+    $('rule').textContent = 'The signals disagree, so there is no trade right now. Entry, stop and exits show up when the score passes 35 either way.';
+  }
+  sizing();
+
+  const W = $('why'); W.replaceChildren();
+  for (const f of factors) {
+    const r = el('div', 'row'); const t = el('div');
+    t.append(el('strong', '', f.name), el('p', '', f.text));
+    r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
+  }
+  const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
+    for (const z of zs.slice(0, 4)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
+  zl('zup', up); zl('zdn', dn);
+  hedging(); track(); draw();
+}
+
+function sizing() {
+  const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
+  store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
+  if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
+  if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
+  const risk = a * rp / 100, btc = risk / p.risk, notional = btc * p.entry;
+  o.textContent = `Trade ${btc.toFixed(4)} BTC ($${f0(notional)}). That is ${(notional / a).toFixed(1)}x your account. You lose $${f0(risk)} if the stop hits.`;
+}
+
+function hedging() {
+  const h = parseFloat($('held').value), o = $('hedge'), g = R.hedge; store.set('btcsig.held', $('held').value);
+  if (!(h > 0)) { o.textContent = 'Type how much BTC you hold.'; return; }
+  if (!g.pct) { o.textContent = R.side > 0 ? 'No hedge now. The call is long.' : `No hedge now. Sellers aren't in control. It switches on when the score drops below −15.`; return; }
+  const sz = h * g.pct / 100, n = sz * R.price, fd = n * g.fundDay;
+  o.textContent = `Short ${sz.toFixed(4)} BTC ($${f0(n)}) on a perp. That covers ${g.pct}% of your ${h} BTC. Funding ${fd >= 0 ? 'pays you' : 'costs you'} about $${Math.abs(fd).toFixed(2)} a day. Close the hedge when a 1h candle closes above ${f0(g.liftAbove)}.`;
+}
+
+function track() {
+  let calls = store.get('btcsig.calls', []);
+  const lastT = D.k5[D.k5.length - 2].t, firstT = D.k5[0].t;
+  for (const c of calls) if (c.res === 'open') c.res = c.t < firstT ? 'expired' : Engine.grade(c, D.k5);
+  const p = R.plan;
+  if (p && !calls.some(c => c.res === 'open' && c.side === p.side)) calls.push({ t: lastT, side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, res: 'open' });
+  calls = calls.slice(-200); store.set('btcsig.calls', calls);
+  const n = r => calls.filter(c => c.res === r).length;
+  $('wins').textContent = n('win'); $('losses').textContent = n('loss'); $('open').textContent = n('open');
+  const box = $('calls'); if (!calls.length) return; box.replaceChildren();
+  for (const c of calls.slice(-6).reverse()) {
+    const d = el('div', 'z num');
+    d.append(el('span', '', new Date(c.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + (c.side > 0 ? 'Long ' : 'Short ') + f0(c.entry)),
+      el('span', c.res === 'win' ? 'w' : c.res === 'loss' ? 'l' : '', c.res === 'win' ? 'Win' : c.res === 'loss' ? 'Loss' : c.res === 'open' ? 'Open' : 'Expired'));
+    box.append(d);
+  }
+}
+
+function draw() {
+  const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const k = D.k5.slice(-84), ax = 58, mapW = Math.min(110, w * 0.22), plotW = w - ax - mapW, top = 8, bot = h - 20;
+  const p = R.plan, lines = p ? [p.entry, p.stop, p.t1] : [];
+  let lo = Math.min(...k.map(c => c.l), ...lines, R.price * 0.99), hi = Math.max(...k.map(c => c.h), ...lines, R.price * 1.01);
+  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  const y = v => top + (hi - v) / (hi - lo) * (bot - top), cw = plotW / k.length;
+  x.font = '11px ' + css('--mono'); x.textBaseline = 'middle';
+  // grid and price axis
+  const step = [50, 100, 200, 250, 500, 1000, 2000].find(s => (hi - lo) / s <= 7) || 5000;
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
+    x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, y(v)); x.lineTo(w - ax, y(v)); x.stroke();
+    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v), w - ax + 6, y(v));
+  }
+  // liquidation bars
+  const inView = a => a.filter(b => b.px > lo && b.px < hi);
+  const ls = inView(R.map.longs), ss = inView(R.map.shorts), mx = Math.max(1, ...ls.map(b => b.usd), ...ss.map(b => b.usd));
+  const bh = Math.max(2, Math.abs(y(0) - y(R.map.bin)) - 1);
+  const bars = (arr, col) => { x.fillStyle = col; for (const b of arr) { const len = b.usd / mx * mapW; x.globalAlpha = 0.35 + 0.65 * b.usd / mx; x.fillRect(w - ax - len, y(b.px) - bh / 2, len, bh); } x.globalAlpha = 1; };
+  bars(ss, css('--accent')); bars(ls, '#7c8cff');
+  // averages
+  const closes = D.k5.map(c => c.c), e20 = Engine.ema(closes, 20).slice(-84);
+  x.strokeStyle = css('--muted'); x.lineWidth = 1.2; x.beginPath(); e20.forEach((v, i) => i ? x.lineTo(i * cw + cw / 2, y(v)) : x.moveTo(cw / 2, y(v))); x.stroke();
+  x.strokeStyle = '#5fb3ff'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]);
+  // candles
+  k.forEach((c, i) => { const col = c.c >= c.o ? css('--up') : css('--down'), cx = i * cw + cw / 2; x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(cx, y(c.h)); x.lineTo(cx, y(c.l)); x.stroke();
+    x.fillRect(cx - cw * 0.32, Math.min(y(c.o), y(c.c)), cw * 0.64, Math.max(1, Math.abs(y(c.o) - y(c.c)))); });
+  // plan lines
+  const tag = (v, label, col) => { x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(w - ax, y(v)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = col; x.fillRect(w - ax, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + ' ' + f0(v), w - ax + 3, y(v)); };
+  if (p) { tag(p.stop, 'S', css('--down')); tag(p.t1, 'X', css('--up')); }
+  tag(R.price, '', css('--text'));
+  // time axis
+  x.fillStyle = css('--muted'); x.textAlign = 'center';
+  for (let i = 12; i < k.length; i += 24) x.fillText(new Date(k[i].t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), i * cw + cw / 2, h - 8);
+}
+
+async function tick() {
+  try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · updated ' + new Date().toLocaleTimeString(); }
+  catch (e) { $('dot').className = 'live err'; $('status').textContent = "Can't reach the exchange. Trying again in 15 seconds."; }
+}
+for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
+$('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
+addEventListener('resize', () => R && draw());
+tick(); setInterval(tick, 15000);
+</script>
+</body>
+</html>
