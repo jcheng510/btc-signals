@@ -60,6 +60,13 @@ canvas{touch-action:none;cursor:grab}
 .seg button:hover{color:var(--text)}
 .seg button[aria-pressed="true"]{background:var(--line);color:var(--text)}
 .seg button:focus-visible{outline:2px solid var(--accent)}
+.info{position:absolute;left:6px;top:6px;z-index:2;background:rgba(11,16,32,.94);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:11.5px;line-height:1.3;min-width:180px;max-width:calc(100% - 80px);pointer-events:none}
+.info .h{font:600 15px var(--mono);display:flex;justify-content:space-between;gap:10px}
+.info .r{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.info .r b{color:var(--text);font:500 12px var(--mono)}
+.info .big b{font-size:14px;font-weight:600}
+.info hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.info.low{top:auto;bottom:6px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px;flex:none}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
@@ -154,14 +161,17 @@ input{width:120px;background:var(--bg);border:1px solid var(--line);border-radiu
           <button data-act="up" title="Move up" aria-label="Move up">▲</button><button data-act="down" title="Move down" aria-label="Move down">▼</button>
           <button data-act="left" title="Go back in time" aria-label="Go back in time">◀</button><button data-act="right" title="Go forward in time" aria-label="Go forward in time">▶</button>
           <button data-act="fit" title="Reset view" aria-label="Reset view">Reset</button>
+          <button data-act="heat" id="heatBtn" title="Show or hide the heatmap">Heatmap</button>
         </div>
       </div>
-      <div class="chartbox"><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
+      <div class="chartbox"><div class="info" id="info" hidden></div><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
       <div class="legend">
         <span><i style="background:var(--accent)"></i>Short liquidations</span>
         <span><i style="background:#7c8cff"></i>Long liquidations</span>
         <span><i style="background:#5fb3ff"></i>VWAP</span>
         <span><i style="background:var(--muted)"></i>Fast average</span>
+        <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
+        <span>Tap a level for details</span>
         <span class="num" id="range" style="margin-left:auto"></span>
       </div>
     </section>
@@ -246,26 +256,28 @@ const Engine = (() => {
   const TIERS = [[10, 0.2], [25, 0.3], [50, 0.3], [100, 0.2]];
   function liqMap(k, price, oiUsd) {
     const bin = price > 20000 ? 50 : price > 2000 ? 5 : price * 0.001;
-    const longs = new Map(), shorts = new Map();
+    const longs = new Map(), shorts = new Map(), items = [];
     let total = 0;
     const n = k.length;
-    // running extremes after each candle
-    const minAfter = new Array(n), maxAfter = new Array(n);
-    let mn = Infinity, mx = -Infinity;
-    for (let i = n - 1; i >= 0; i--) { minAfter[i] = mn; maxAfter[i] = mx; mn = Math.min(mn, k[i].l); mx = Math.max(mx, k[i].h); }
+    // first later candle that trades through a level = when those positions got wiped
+    const clearAt = (i, px, side) => { for (let j = i + 1; j < n; j++) if (side > 0 ? k[j].l <= px : k[j].h >= px) return k[j].t; return null; };
     for (let i = 0; i < n; i++) {
       const p = (k[i].h + k[i].l + k[i].c) / 3, w = k[i].v;
       total += w;
       for (const [lev, share] of TIERS) {
-        const dist = (1 / lev) * 0.9; // maintenance margin trims the distance a little
-        const ll = p * (1 - dist), sl = p * (1 + dist);
-        if (minAfter[i] > ll) { const b = Math.round(ll / bin) * bin; longs.set(b, (longs.get(b) || 0) + w * share / 2); }
-        if (maxAfter[i] < sl) { const b = Math.round(sl / bin) * bin; shorts.set(b, (shorts.get(b) || 0) + w * share / 2); }
+        const dist = (1 / lev) * 0.9;
+        for (const side of [1, -1]) {
+          const px = side > 0 ? p * (1 - dist) : p * (1 + dist), amt = w * share / 2;
+          const t1 = clearAt(i, px, side);
+          items.push({ px, w: amt, t0: k[i].t, t1, lev, side });
+          if (t1 == null) { const m = side > 0 ? longs : shorts, b = Math.round(px / bin) * bin; m.set(b, (m.get(b) || 0) + amt); }
+        }
       }
     }
     const scale = total ? oiUsd / total : 0;
+    for (const it of items) it.usd = it.w * scale;
     const toArr = m => [...m].map(([px, w]) => ({ px, usd: w * scale })).sort((a, b) => a.px - b.px);
-    return { bin, longs: toArr(longs), shorts: toArr(shorts) };
+    return { bin, longs: toArr(longs), shorts: toArr(shorts), items };
   }
   // Group neighbouring bins into zones, keep the biggest within range of price.
   function zones(levels, price, side, atrV) {
@@ -469,7 +481,7 @@ function track() {
 }
 
 // Chart view: which timeframe, how many bars, how far back, and the price window (null = fit)
-const V = { tf: store.get('btcsig.tf', '5m'), n: 100, end: 0, lo: null, hi: null, cur: null };
+const V = { tf: store.get('btcsig.tf', '5m'), n: 100, end: 0, lo: null, hi: null, cur: null, sel: null, hover: null, heat: store.get('btcsig.heat', true) };
 const nice = r => { const p = Math.pow(10, Math.floor(Math.log10(r / 6))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => r / s <= 7) || 10 * p; };
 
 function draw() {
@@ -497,6 +509,30 @@ function draw() {
   for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
     x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke();
     x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v), plotW + 6, y(v));
+  }
+  // heatmap: each estimated level glows from when it was opened until price wiped it
+  const tfMs = TF[V.tf], i0 = Math.max(0, Math.floor(start)), i1 = Math.min(k.length, Math.ceil(start + V.n) + 1), cols = i1 - i0;
+  const hRow = 3, nRows = Math.ceil((bot - top) / hRow);
+  if (V.heat && cols > 0) {
+    const grid = new Float64Array(nRows * (cols + 1));
+    const tAt = i => k[0].t + i * tfMs;
+    for (const it of R.map.items) {
+      if (it.px <= lo || it.px >= hi) continue;
+      const row = Math.floor((y(it.px) - top) / hRow); if (row < 0 || row >= nRows) continue;
+      let c0 = Math.ceil((it.t0 - k[0].t) / tfMs) - i0, c1 = (it.t1 == null ? i1 : Math.ceil((it.t1 - k[0].t) / tfMs)) - i0;
+      c0 = Math.max(0, c0); c1 = Math.min(cols, c1); if (c1 <= c0) continue;
+      grid[row * (cols + 1) + c0] += it.usd; grid[row * (cols + 1) + c1] -= it.usd;
+    }
+    const vals = []; for (let r = 0; r < nRows; r++) { let s = 0; for (let c = 0; c < cols; c++) { s += grid[r * (cols + 1) + c]; grid[r * (cols + 1) + c] = s; if (s > 0) vals.push(s); } }
+    vals.sort((a, b) => a - b); const cap = vals[Math.floor(vals.length * 0.985)] || 1;
+    const stops = [[0, [40, 18, 80]], [0.35, [123, 63, 228]], [0.7, [34, 193, 195]], [1, [255, 225, 77]]];
+    const colr = f => { for (let s = 1; s < stops.length; s++) if (f <= stops[s][0]) { const [a, ca] = stops[s - 1], [b, cb] = stops[s], u = (f - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * u)); } return stops[3][1]; };
+    for (let r = 0; r < nRows; r++) for (let c = 0; c < cols; c++) {
+      const v = grid[r * (cols + 1) + c]; if (v <= cap * 0.02) continue;
+      const f = Math.min(1, Math.sqrt(v / cap)), [R1, G1, B1] = colr(f);
+      x.fillStyle = `rgba(${R1},${G1},${B1},${0.25 + 0.6 * f})`;
+      x.fillRect(X(i0 + c) - cw / 2, top + r * hRow, cw + 0.5, hRow);
+    }
   }
   // liquidation map, regrouped into 4px rows so it reads at any zoom
   const rowPx = 4, rows = new Map();
@@ -526,6 +562,23 @@ function draw() {
     x.fillStyle = col; x.fillRect(plotW, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v)); };
   const p = R.plan; if (p) { tag(p.stop, 'S ', css('--down')); tag(p.t1, 'X ', css('--up')); tag(p.t2, 'X ', css('--up')); }
   tag(R.price, '', css('--text'));
+  // cumulative lines: how much gets wiped as price travels from here to each level
+  {
+    const ry = [...rows.keys()].sort((a, b) => a - b), pr = Math.floor(y(R.price) / rowPx);
+    let cs = 0, cl = 0; const up = [], dn = [];
+    for (const r of [...ry].reverse()) if (r <= pr) { cs += rows.get(r).s; up.push([r, cs]); }
+    for (const r of ry) if (r >= pr) { cl += rows.get(r).l; dn.push([r, cl]); }
+    const cmax = Math.max(cs, cl, 1);
+    for (const [arr, col] of [[up, css('--accent')], [dn, '#9aa6ff']]) {
+      if (!arr.length) continue; x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.moveTo(plotW, y(R.price));
+      for (const [r, v] of arr) x.lineTo(plotW - v / cmax * mapW, r * rowPx + rowPx / 2); x.stroke();
+    }
+  }
+  // selected or hovered level
+  const S = V.hover ?? V.sel;
+  if (S != null && S > lo && S < hi) { x.strokeStyle = css('--text'); x.globalAlpha = 0.7; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(0, y(S)); x.lineTo(plotW, y(S)); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    x.fillStyle = css('--accent'); x.fillRect(plotW, y(S) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(f0(S), plotW + 3, y(S)); }
+  showInfo(S, (hi - lo) / (bot - top) * rowPx);
   // time axis
   x.fillStyle = css('--muted'); x.textAlign = 'center';
   const long = TF[V.tf] >= 144e5 || V.n * TF[V.tf] > 864e5;
@@ -535,6 +588,25 @@ function draw() {
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
 }
 
+function showInfo(S, span) {
+  const box = $('info'); if (S == null || !R) { box.hidden = true; return; }
+  const act = R.map.items.filter(i => i.t1 == null);
+  const near = act.filter(i => Math.abs(i.px - S) <= Math.max(span, R.map.bin) / 2);
+  const sum = a => a.reduce((s, i) => s + i.usd, 0);
+  const up = S > R.price, side = up ? -1 : 1;
+  const cum = sum(act.filter(i => i.side === side && (up ? i.px > R.price && i.px <= S : i.px < R.price && i.px >= S)));
+  const lev = [10, 25, 50, 100].map(l => [l, sum(near.filter(i => i.lev === l))]);
+  box.replaceChildren();
+  const row = (a, b, cls) => { const d = el('div', 'r' + (cls ? ' ' + cls : '')); d.append(el('span', '', a), el('b', '', b)); box.append(d); };
+  const h = el('div', 'h'); h.append(el('span', '', '$' + f0(S)), el('span', up ? 'w' : 'l', (up ? '+' : '') + ((S - R.price) / R.price * 100).toFixed(2) + '%')); box.append(h);
+  row('Shorts wiped at this level', usd(sum(near.filter(i => i.side < 0))));
+  row('Longs wiped at this level', usd(sum(near.filter(i => i.side > 0))));
+  box.append(el('hr'));
+  row(up ? 'All shorts wiped from here to there' : 'All longs wiped from here to there', usd(cum), 'big');
+  if (lev.some(([, v]) => v > 0)) box.append(el('hr'));
+  for (const [l, v] of lev) if (v > 0) row(l + 'x at this level', usd(v));
+  box.classList.toggle('low', V.cur && S > (V.cur.lo + V.cur.hi) / 2); box.hidden = false;
+}
 // Zoom and move
 function setY(lo, hi) { V.lo = lo; V.hi = hi; }
 function zoomY(f, at) { const c = V.cur; if (!c) return; const m = at ?? (c.lo + c.hi) / 2; setY(m - (m - c.lo) * f, m + (c.hi - m) * f); }
@@ -545,7 +617,8 @@ function act(a) {
   if (a === 'out') { zoomX(1 / 0.7); zoomY(1 / 0.7, R && R.price); }
   if (a === 'up') moveY(0.2); if (a === 'down') moveY(-0.2);
   if (a === 'left') V.end += V.n * 0.25; if (a === 'right') V.end -= V.n * 0.25;
-  if (a === 'fit') { V.lo = V.hi = null; V.end = 0; V.n = defaultN(); }
+  if (a === 'fit') { V.lo = V.hi = null; V.end = 0; V.n = defaultN(); V.sel = null; }
+  if (a === 'heat') { V.heat = !V.heat; store.set('btcsig.heat', V.heat); $('heatBtn').setAttribute('aria-pressed', V.heat); }
   draw();
 }
 const defaultN = () => Math.max(40, Math.min(160, Math.round(($('chart').clientWidth || 400) / 6)));
@@ -557,11 +630,17 @@ async function setTF(tf) {
 }
 (() => {
   const cv = $('chart'), pts = new Map(); let last = null;
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = null; });
-  const end = e => { pts.delete(e.pointerId); last = null; };
+  let down = null;
+  const priceAt = e => { const c = V.cur, r = cv.getBoundingClientRect(); return c.hi - (e.clientY - r.top - c.top) / (c.bot - c.top) * (c.hi - c.lo); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = null; down = { x: e.clientX, y: e.clientY, moved: false }; });
+  cv.addEventListener('pointerleave', () => { if (V.hover != null) { V.hover = null; draw(); } });
+  const end = e => { if (down && !down.moved && pts.size === 1 && V.cur && e.type === 'pointerup') { const p = priceAt(e); V.sel = V.sel != null && Math.abs(V.sel - p) < (V.cur.hi - V.cur.lo) * 0.01 ? null : p; V.hover = null; draw(); } pts.delete(e.pointerId); last = null; down = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId) || !V.cur) return;
+    if (!V.cur) return;
+    if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') { V.hover = priceAt(e); draw(); } return; }
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
+    if (down && !down.moved) return;
     const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const c = V.cur, perPx = (c.hi - c.lo) / (c.bot - c.top);
     if (pts.size === 1) {
@@ -588,6 +667,7 @@ async function setTF(tf) {
   document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
   document.querySelectorAll('[data-tf]').forEach(b => b.addEventListener('click', () => setTF(b.dataset.tf)));
   document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === V.tf));
+  $('heatBtn').setAttribute('aria-pressed', V.heat);
   V.n = defaultN();
 })();
 
