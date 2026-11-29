@@ -144,9 +144,10 @@ const Engine = (() => {
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
     };
     const plan = side ? mkPlan(side) : null;
+    const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
-    return { price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
       ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
       hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
   }
@@ -163,6 +164,6 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, STYLES };
+  return { analyze, grade, fmt, ema, liqItems, STYLES, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -119,6 +119,10 @@ a{color:var(--accent)}
 .out+.out{margin-top:6px}
 .stylebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stylebar .seg button{font-family:var(--sans)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 62px 46px 40px 62px;gap:6px;align-items:start}
+.cmp>span{text-align:right;font-size:12px}.cmp>span:first-child{text-align:left;font-size:12.5px;font-weight:600}
+.cmp small{display:none;font-weight:400;margin-top:2px}.cmp:hover small,.cmp.open small{display:block}
+.cmp.ours>span:first-child{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart left, tabs right */
@@ -241,7 +245,12 @@ a{color:var(--accent)}
       <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
       <div class="stats" id="btStats"></div>
       <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
-      <h3>Trades</h3>
+      <div class="gap"></div>
+      <h3>Compare strategies</h3>
+      <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
+      <div id="cmpBox"></div>
+      <div class="gap"></div>
+      <h3>Our signals: trades</h3>
       <div id="btTrades" class="sub"></div>
       <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book, open interest change and real buy/sell data have no history, so the backtest leaves them out. Past results don't promise future ones.</p>
     </section>
@@ -441,9 +450,10 @@ const Engine = (() => {
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
     };
     const plan = side ? mkPlan(side) : null;
+    const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
-    return { price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
       ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
       hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
   }
@@ -460,7 +470,7 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, STYLES };
+  return { analyze, grade, fmt, ema, liqItems, STYLES, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -470,7 +480,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
 const Backtest = (() => {
   const FEE = 0.00045, STEP = 3;
   const lowerBound = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; a[m].t0 < t ? lo = m + 1 : hi = m; } return lo; };
-  async function run({ k5, k1h, k4h, funding, oiUsd, style = 'day' }, progress = () => {}) {
+  async function run({ k5, k1h, k4h, funding, oiUsd, style = 'day', rule = 'score', seed = 0 }, progress = () => {}) {
+    let sd = seed || 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const msE = k5[1].t - k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h[1].t - k4h[0].t, H20 = 500 * msT, H5 = 500 * msE;
     const it4 = Engine.liqItems(k4h).sort((a, b) => a.t0 - b.t0);
     const it1 = Engine.liqItems(k1h).sort((a, b) => a.t0 - b.t0);
@@ -508,7 +519,14 @@ const Backtest = (() => {
         ctx: { markPx: c.c, funding: fundAt(now), openInterest: 0, dayNtlVlm: 0 }, book: { bids: [], asks: [] } });
       samples.push({ i, s: R.score });
       if (pos) continue;
-      const p = R.plan; if (!p) continue;
+      let p = R.plan;
+      if (rule === 'magnet') {
+        // trade only toward the heavier side of nearby liquidations
+        const side = R.pullUp > 0.65 ? 1 : R.pullUp < 0.35 ? -1 : 0;
+        p = side ? Engine.planFor(R, side) : null;
+      }
+      if (p && rule === 'flip' && rnd() < 0.5) p = { ...p, side: -p.side, stop: 2 * p.entry - p.stop, t1: 2 * p.entry - p.t1, t2: 2 * p.entry - p.t2 };
+      if (!p) continue;
       const nx = k5[i + 1], entry = nx.o;
       if (p.side * (entry - p.stop) <= 0 || p.side * (p.t1 - entry) <= 0) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / Math.abs(entry - p.stop);
@@ -520,6 +538,65 @@ const Backtest = (() => {
     return { trades, curve, start: k5[300].t, end: k5[k5.length - 1].t, endEq: eq, ret: eq / 10000 - 1, maxDD,
       winRate: trades.length ? wins.length / trades.length : 0, pf: gl ? gw / gl : null, avgR: trades.length ? trades.reduce((s, t) => s + t.r, 0) / trades.length : 0, open: pos, samples };
   }
+
+  // Classic strategies, run with the same money rules: 1% risk per trade, 0.045% fee each way.
+  function indicators(k) {
+    const c = k.map(x => x.c), n = k.length;
+    const ema = (p) => { const a = 2 / (p + 1); let e = c[0]; return c.map((v, i) => (e = i ? v * a + e * (1 - a) : v)); };
+    const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
+    let at = tr[0]; const atr = tr.map((v, i) => (at = i ? (at * 13 + v) / 14 : v));
+    const rsi = new Array(n).fill(50); let g = 0, l = 0;
+    for (let i = 1; i < n; i++) { const d = c[i] - c[i - 1]; if (i <= 14) { g += Math.max(d, 0) / 14; l += Math.max(-d, 0) / 14; } else { g = (g * 13 + Math.max(d, 0)) / 14; l = (l * 13 + Math.max(-d, 0)) / 14; } if (i >= 14) rsi[i] = l ? 100 - 100 / (1 + g / l) : 100; }
+    const bbM = [], bbU = [], bbL = [];
+    for (let i = 0; i < n; i++) { const s = c.slice(Math.max(0, i - 19), i + 1), m = s.reduce((a, b) => a + b, 0) / s.length, sd = Math.sqrt(s.reduce((a, b) => a + (b - m) ** 2, 0) / s.length); bbM.push(m); bbU.push(m + 2 * sd); bbL.push(m - 2 * sd); }
+    const hiN = (i, p) => Math.max(...k.slice(Math.max(0, i - p), i).map(x => x.h)), loN = (i, p) => Math.min(...k.slice(Math.max(0, i - p), i).map(x => x.l));
+    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, rsi, bbM, bbU, bbL, hiN, loN };
+  }
+  const STRATS = {
+    trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    breakout: { name: 'Breakout (20-bar high or low)', note: 'Buy a close above the last 20 bars’ high, short a close below the low. Exits on a 10-bar low (high for shorts) or a 2x swing stop.',
+      entry: (I, i, k) => k[i].c > I.hiN(i, 20) ? 1 : k[i].c < I.loN(i, 20) ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side > 0 ? k[i].c < I.loN(i, 10) : k[i].c > I.hiN(i, 10) },
+    rsi: { name: 'Buy the dip (RSI 30 / 70)', note: 'Buy when RSI climbs back above 30, short when it drops back below 70. Stop 1.5x swing, target 2x risk.',
+      entry: (I, i) => I.rsi[i - 1] < 30 && I.rsi[i] >= 30 ? 1 : I.rsi[i - 1] > 70 && I.rsi[i] <= 70 ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) },
+    bands: { name: 'Bollinger band bounce', note: 'Buy when price closes back inside the lower band, short back inside the upper band. Target the middle band. Stop 1.5x swing.',
+      entry: (I, i) => I.c[i - 1] < I.bbL[i - 1] && I.c[i] > I.bbL[i] ? 1 : I.c[i - 1] > I.bbU[i - 1] && I.c[i] < I.bbU[i] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], exit: (I, i, p, k) => p.side * (k[i].c - I.bbM[i]) >= 0 },
+    trendDip: { name: 'Dip in an uptrend', note: 'Only trade with the 200-bar trend: buy when RSI dips under 35 above the 200 average, short when RSI tops 65 below it. Stop 1.5x swing, target 2x risk.',
+      entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
+  };
+  function simple(k, key) {
+    const S = STRATS[key], I = indicators(k);
+    let eq = 10000, peak = eq, maxDD = 0, pos = null; const trades = [], curve = [];
+    for (let i = 300; i < k.length - 1; i++) {
+      const c = k[i];
+      if (pos && i > pos.i) {
+        const s = pos.side, past = (a, b) => s * (a - b) >= 0;
+        let px = null, why = '';
+        if (past(pos.stop, s > 0 ? c.l : c.h)) { px = pos.stop; why = 'Stop'; }
+        else if (pos.tgt && past(s > 0 ? c.h : c.l, pos.tgt)) { px = pos.tgt; why = 'Target'; }
+        else if (S.exit && S.exit(I, i, pos, k)) { px = c.c; why = 'Exit signal'; }
+        if (px != null) { const pnl = s * (px - pos.entry) * pos.qty - pos.qty * px * FEE; eq += pnl; pos.pnl += pnl; trades.push({ side: s, t: pos.t, entry: pos.entry, pnl: pos.pnl, r: pos.pnl / pos.riskUsd, why }); pos = null; }
+      }
+      peak = Math.max(peak, eq); maxDD = Math.max(maxDD, (peak - eq) / peak);
+      if (i % 3 === 0) curve.push({ t: c.t, eq: eq + (pos ? pos.side * (c.c - pos.entry) * pos.qty : 0) });
+      if (pos) continue;
+      const side = S.entry(I, i, k); if (!side) continue;
+      const entry = k[i + 1].o, stop = S.stop(I, i, side, entry), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
+      const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
+      pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, qty, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd };
+    }
+    return summary(trades, curve, eq, maxDD, k[300].t, k[k.length - 1].t);
+  }
+  function hold(k) { const a = k[300].c, b = k[k.length - 1].c; let peak = 0, dd = 0; for (const x of k.slice(300)) { peak = Math.max(peak, x.c); dd = Math.max(dd, (peak - x.l) / peak); } return { ret: b / a - 1, maxDD: dd, trades: [], winRate: null, pf: null, start: k[300].t, end: k[k.length - 1].t }; }
+  function summary(trades, curve, eq, maxDD, start, end) {
+    const wins = trades.filter(t => t.pnl > 0), gw = wins.reduce((s, t) => s + t.pnl, 0), gl = -trades.filter(t => t.pnl <= 0).reduce((s, t) => s + t.pnl, 0);
+    return { trades, curve, start, end, endEq: eq, ret: eq / 10000 - 1, maxDD, winRate: trades.length ? wins.length / trades.length : 0, pf: gl ? gw / gl : null, avgR: trades.length ? trades.reduce((s, t) => s + t.r, 0) / trades.length : 0 };
+  }
   // How did price move after each score? Group scores and measure what happened `bars` later.
   const BUCKETS = [-Infinity, -35, -15, 15, 35, Infinity];
   function calibrate(samples, k, bars) {
@@ -530,7 +607,7 @@ const Backtest = (() => {
     return { all: all.length ? stat(all) : null, groups: groups.map(g => g.length >= 25 ? stat(g) : null) };
   }
   function lookup(cal, score) { const j = BUCKETS.findIndex((b, i) => score >= b && score < BUCKETS[i + 1]); return (cal.groups[j] && { ...cal.groups[j], own: true }) || (cal.all && { ...cal.all, own: false }); }
-  return { run, calibrate, lookup };
+  return { run, calibrate, lookup, simple, hold, STRATS };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -1049,6 +1126,7 @@ document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
   await setTF(Engine.STYLES[STYLE].tE); if (R) render();
+  const cm = store.get('btcsig.cmp.' + STYLE, null); showCompare(cm && cm.rows);
   const bt = store.get('btcsig.bt.' + STYLE, null); if (bt) showBacktest(bt); else { $('btStats').replaceChildren(); $('btTrades').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
 }));
 paintStyle();
@@ -1137,6 +1215,37 @@ async function runBacktest() {
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
 }
+// Compare classic strategies on the same history
+function showCompare(rows) {
+  const box = $('cmpBox'); box.replaceChildren(); if (!rows) return;
+  const head = el('div', 'tr cmp'); ['Strategy', 'Return', 'Trades', 'Wins', 'Worst drop'].forEach(h => head.append(el('span', 'sub', h))); box.append(head);
+  for (const r of rows) {
+    const row = el('div', 'tr cmp' + (r.ours ? ' ours' : '')); row.title = r.note;
+    const name = el('span', '', r.name); name.append(el('small', 'sub', r.note));
+    row.append(name, el('span', 'p ' + (r.ret >= 0 ? 'w' : 'l'), (r.ret >= 0 ? '+' : '') + (r.ret * 100).toFixed(1) + '%'), el('span', 'num', r.n == null ? '—' : String(r.n)), el('span', 'num', r.win == null ? '—' : Math.round(r.win * 100) + '%'), el('span', 'num l', '−' + (r.dd * 100).toFixed(1) + '%'));
+    box.append(row);
+  }
+}
+$('cmpBox').addEventListener('click', e => { const r = e.target.closest('.cmp'); if (r) r.classList.toggle('open'); });
+$('cmpRun').addEventListener('click', async () => {
+  const b = $('cmpRun'), m = $('cmpMsg'), st = STYLE; b.disabled = true;
+  try {
+    m.textContent = 'Getting past candles…';
+    const [k5, k1h, k4h] = await histFor(st), funding = await getFunding(), rows = [];
+    const add = (name, note, r, ours) => rows.push({ name, note, ret: r.ret, n: r.trades ? r.trades.length : null, win: r.trades && r.trades.length ? r.winRate : null, dd: r.maxDD, ours });
+    m.textContent = 'Testing our signals…';
+    add('Our signals', 'Score from trend, liquidations, buy/sell pressure and funding. Exits at liquidation zones.', await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }), true);
+    m.textContent = 'Testing liquidation magnet…';
+    add('Liquidation magnet only', 'Trade toward whichever side has more nearby liquidations. Nothing else.', await Backtest.run({ style: st, rule: 'magnet', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }));
+    for (const [key, s] of Object.entries(Backtest.STRATS)) { m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key)); }
+    add('Just buy and hold', 'Buy BTC at the start and do nothing.', Backtest.hold(k5));
+    rows.sort((a, b) => b.ret - a.ret);
+    store.set('btcsig.cmp.' + st, { t: Date.now(), rows, from: k5[300].t, to: k5[k5.length - 1].t });
+    if (st === STYLE) { showCompare(rows); m.textContent = 'Ran on ' + new Date(k5[300].t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(k5[k5.length - 1].t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. Tap a name for how it works.'; }
+  } catch (e) { m.textContent = "Couldn't finish. Try again in a minute."; }
+  b.disabled = false;
+});
+{ const c = store.get('btcsig.cmp.' + STYLE, null); if (c) showCompare(c.rows); }
 // Outlook: what happened in the past after scores like today's, per time window
 const ROWS = [['Next 15 min', 'day', 3], ['Next 30 min', 'day', 6], ['Next hour', 'day', 12], ['Next 4 hours', 'swing', 4], ['Next day', 'swing', 24], ['Next week', 'long', 42]];
 let learning = false;
