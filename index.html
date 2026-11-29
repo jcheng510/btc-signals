@@ -117,7 +117,9 @@ a{color:var(--accent)}
 .newsrow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
 .warn{color:var(--accent);font-weight:600}
 .out+.out{margin-top:6px}
-color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
+.stylebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stylebar .seg button{font-family:var(--sans)}
+.fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart left, tabs right */
 @media(min-width:900px){
@@ -153,6 +155,7 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
         <div class="scale num"><span>Short</span><span id="score">Score 0</span><span>Long</span></div>
       </div>
     </div>
+    <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button></div><span class="sub" id="styleHint"></span></div>
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
   </section>
@@ -160,7 +163,7 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
   <div class="body">
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="chart" aria-selected="true">Chart</button>
-      <button role="tab" data-tab="why" aria-selected="false">Why</button>
+      <button role="tab" data-tab="why" aria-selected="false">Outlook</button>
       <button role="tab" data-tab="zones" aria-selected="false">Zones</button>
       <button role="tab" data-tab="size" aria-selected="false">Size</button>
       <button role="tab" data-tab="record" aria-selected="false">Practice</button>
@@ -170,7 +173,7 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
     <section class="card pane on" id="pane-chart" role="tabpanel">
       <div class="tools">
         <div class="seg" role="group" aria-label="Timeframe">
-          <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button>
+          <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
         </div>
         <div class="seg" role="group" aria-label="Zoom and move">
           <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -195,7 +198,10 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
     </section>
 
     <section class="card pane" id="pane-why" role="tabpanel">
+      <div id="outlook"></div>
+      <div class="gap"></div>
       <div id="newsBox"></div>
+      <h3>Why this call</h3>
       <div id="why"></div>
       <div class="gap"></div>
       <h3>How entry, stop and exits are picked</h3>
@@ -232,7 +238,7 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
     </section>
 
     <section class="card pane" id="pane-test" role="tabpanel">
-      <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on the last ~17 days of 5-minute candles.</span></div>
+      <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
       <div class="stats" id="btStats"></div>
       <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
       <h3>Trades</h3>
@@ -306,8 +312,9 @@ const Engine = (() => {
     const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
     return last(ema(tr, n));
   }
-  function vwapToday(k) {
-    const d = new Date(last(k).t); const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  function vwapToday(k, anchor = 'day') {
+    const d = new Date(last(k).t);
+    const start = anchor === 'month' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : anchor === 'week' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * 864e5 : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     let pv = 0, v = 0;
     for (const x of k) if (x.t >= start) { pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; }
     return v ? pv / v : last(k).c;
@@ -349,8 +356,8 @@ const Engine = (() => {
     return { bin, longs: toArr(longs), shorts: toArr(shorts), items };
   }
   // Group neighbouring bins into zones, keep the biggest within range of price.
-  function zones(levels, price, side, atrV) {
-    const range = price * 0.05, width = Math.max(atrV * 1.5, price * 0.0015);
+  function zones(levels, price, side, atrV, rangePct = 0.05) {
+    const range = price * rangePct, width = Math.max(atrV * 1.5, price * 0.0015);
     const inR = levels.filter(x => side > 0 ? x.px > price && x.px < price + range : x.px < price && x.px > price - range);
     const out = new Map();
     for (const lv of inR) {
@@ -361,19 +368,26 @@ const Engine = (() => {
     return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
   }
 
+  // Trading styles: which candles drive entries, trend and the deep map
+  const STYLES = {
+    day: { tE: '5m', tT: '1h', tD: '4h', range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
+    swing: { tE: '1h', tT: '4h', tD: '1d', range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
+    long: { tE: '4h', tT: '1d', tD: '1w', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
+  };
   function analyze({ k5, k1h, ctx, book, spot }) {
+    const cfg = STYLES[arguments[0].style || 'day'];
     const price = ctx.markPx, c5 = k5.map(x => x.c), c1 = k1h.map(x => x.c);
     const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
-    const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
+    const vw = vwapToday(k5, cfg.anchor), a = atr(k5), r = rsi(c5);
     const oiUsd = arguments[0].oiTotal || ctx.openInterest * price;
     const D = arguments[0];
     let items = D.items;
     if (!items) {
-      const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t;
-      items = liqItems(k4h.filter(x => x.t + 144e5 <= t1).concat(k1h.filter(x => x.t + 36e5 <= t5), k5));
+      const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h.length > 1 ? k4h[1].t - k4h[0].t : 0;
+      items = liqItems(k4h.filter(x => x.t + msD <= t1).concat(k1h.filter(x => x.t + msT <= t5), k5));
     }
     const map = liqMap(items, price, oiUsd, D.now);
-    const up = zones(map.shorts, price, 1, a), dn = zones(map.longs, price, -1, a);
+    const up = zones(map.shorts, price, 1, a, cfg.range), dn = zones(map.longs, price, -1, a, cfg.range);
     const pull = z => z.slice(0, 3).reduce((s, x) => s + x.usd / Math.max(x.dist, 0.002), 0);
     const pu = pull(up), pd = pull(dn), pullUp = pu + pd ? pu / (pu + pd) : 0.5;
 
@@ -382,10 +396,10 @@ const Engine = (() => {
     let flow = 0, flowV = 0;
     for (const x of closed.slice(-12)) { const rg = x.h - x.l || 1; flow += x.v * (x.c - x.o) / rg; flowV += x.v; }
     let flowR = flowV ? flow / flowV : 0, flowSrc = 'candles';
-    if (D.cvd && D.cvd.length >= 6) { const r = D.cvd.slice(-12); const b = r.reduce((s, x) => s + x.buy, 0), s = r.reduce((s2, x) => s2 + x.sell, 0); if (b + s) { flowR = (b - s) / (b + s) * 2; flowSrc = 'trades'; } }
+    if (D.cvd && D.cvd.length >= Math.min(6, cfg.flowN)) { const r = D.cvd.slice(-cfg.flowN); const b = r.reduce((s, x) => s + x.buy, 0), s = r.reduce((s2, x) => s2 + x.sell, 0); if (b + s) { flowR = (b - s) / (b + s) * 2; flowSrc = 'trades'; } }
     // open interest change over the last hour vs price change
     let oiChg = null, pxChg = null;
-    if (D.oiHist && D.oiHist.length >= 13) { const h = D.oiHist, a0 = h[h.length - 13], a1 = h[h.length - 1]; oiChg = (a1.oi - a0.oi) / a0.oi; const p0 = k5.find(x => x.t >= a0.t); pxChg = p0 ? (price - p0.c) / p0.c : 0; }
+    if (D.oiHist && D.oiHist.length >= cfg.flowN + 1) { const h = D.oiHist, a0 = h[h.length - cfg.flowN - 1], a1 = h[h.length - 1]; oiChg = (a1.oi - a0.oi) / a0.oi; const p0 = k5.find(x => x.t >= a0.t); pxChg = p0 ? (price - p0.c) / p0.c : 0; }
     const band = price * 0.005;
     const bid = book.bids.filter(x => x.px > price - band).reduce((s, x) => s + x.sz, 0);
     const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
@@ -395,16 +409,16 @@ const Engine = (() => {
     const f = [];
     const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
     const slope = (h50 - h50s[h50s.length - 6]) / h50;
-    add('Big trend (1h)', 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
-      `Price is ${price > h50 ? 'above' : 'below'} the 1h average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
-    add('Short trend (5m)', 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
-      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} today's VWAP (${fmt(vw)}).`);
+    add(`Big trend (${cfg.tT})`, 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
+      `Price is ${price > h50 ? 'above' : 'below'} the ${cfg.tT} average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
+    add(`Short trend (${cfg.tE})`, 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
+      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} this ${cfg.anchor}'s VWAP (${fmt(vw)}).`);
     add('Liquidation pull', 25, (pullUp - 0.5) * 2.5,
       `${Math.round(pullUp * 100)}% of nearby estimated liquidations pull up, ${Math.round((1 - pullUp) * 100)}% pull down.`);
     add('Buy vs sell pressure', 15, clamp(flowR * 2.5) * Math.min(1, 0.5 + relV / 2),
-      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last hour${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
+      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last ${cfg.flowLabel}${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
     if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
-      `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last hour while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
+      `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last ${cfg.flowLabel} while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
     add('Order book', 5, imb * 1.5,
       `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
     add('Funding', 10, -clamp(fundYr / 0.4),
@@ -446,7 +460,7 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems };
+  return { analyze, grade, fmt, ema, liqItems, STYLES };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -456,15 +470,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
 const Backtest = (() => {
   const FEE = 0.00045, STEP = 3;
   const lowerBound = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; a[m].t0 < t ? lo = m + 1 : hi = m; } return lo; };
-  async function run({ k5, k1h, k4h, funding, oiUsd }, progress = () => {}) {
-    const H20 = 20 * 864e5, H5 = 500 * 3e5;
+  async function run({ k5, k1h, k4h, funding, oiUsd, style = 'day' }, progress = () => {}) {
+    const msE = k5[1].t - k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h[1].t - k4h[0].t, H20 = 500 * msT, H5 = 500 * msE;
     const it4 = Engine.liqItems(k4h).sort((a, b) => a.t0 - b.t0);
     const it1 = Engine.liqItems(k1h).sort((a, b) => a.t0 - b.t0);
     const it5 = Engine.liqItems(k5).sort((a, b) => a.t0 - b.t0);
     const win = (arr, from, to) => arr.slice(lowerBound(arr, from), lowerBound(arr, to));
     const fundAt = t => { let f = 0; for (const x of funding) { if (x.time > t) break; f = +x.fundingRate; } return f; };
     let eq = 10000, peak = eq, maxDD = 0, pos = null, j1 = 0, j4 = 0;
-    const trades = [], curve = [{ t: k5[300].t, eq }];
+    const trades = [], curve = [{ t: k5[300].t, eq }], samples = [];
     for (let i = 300; i < k5.length - 1; i++) {
       const c = k5[i];
       // manage open trade on this candle
@@ -480,32 +494,43 @@ const Backtest = (() => {
       }
       if (eq > peak) peak = eq; maxDD = Math.max(maxDD, (peak - eq) / peak);
       if (i % STEP) continue;
+      if (i % 150 === 0) { progress((i - 300) / (k5.length - 300)); await new Promise(r => setTimeout(r, 0)); }
       curve.push({ t: c.t, eq: eq + (pos ? pos.side * (c.c - pos.entry) * pos.qty : 0) });
-      if (pos) continue;
       // build the same view the live page would see at this moment
-      const now = c.t + 3e5;
-      while (j1 < k1h.length && k1h[j1].t + 36e5 <= now) j1++;
-      while (j4 < k4h.length && k4h[j4].t + 144e5 <= now) j4++;
+      const now = c.t + msE;
+      while (j1 < k1h.length && k1h[j1].t + msT <= now) j1++;
+      while (j4 < k4h.length && k4h[j4].t + msD <= now) j4++;
       const h1 = k1h.slice(Math.max(0, j1 - 500), j1), h4 = k4h.slice(Math.max(0, j4 - 500), j4);
-      if (h1.length < 60) continue;
+      if (h1.length < 60 || h4.length < 2) continue;
       const s5 = k5.slice(Math.max(0, i - 499), i + 1);
       const items = win(it4, 0, now - H20).concat(win(it1, now - H20, now - H5), win(it5, now - H5, now));
-      const R = Engine.analyze({ k5: s5, k1h: h1, k4h: h4, items, now, oiTotal: oiUsd,
+      const R = Engine.analyze({ style, k5: s5, k1h: h1, k4h: h4, items, now, oiTotal: oiUsd,
         ctx: { markPx: c.c, funding: fundAt(now), openInterest: 0, dayNtlVlm: 0 }, book: { bids: [], asks: [] } });
+      samples.push({ i, s: R.score });
+      if (pos) continue;
       const p = R.plan; if (!p) continue;
       const nx = k5[i + 1], entry = nx.o;
       if (p.side * (entry - p.stop) <= 0 || p.side * (p.t1 - entry) <= 0) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / Math.abs(entry - p.stop);
       eq -= qty * entry * FEE;
       pos = { side: p.side, entry, stop: p.stop, t1: p.t1, t2: p.t2, qty, half: false, i: i + 1, t: nx.t, pnl: -qty * entry * FEE, riskUsd, why: [] };
-      if (i % 150 === 0) { progress((i - 300) / (k5.length - 300)); await new Promise(r => setTimeout(r, 0)); }
     }
     const wins = trades.filter(t => t.pnl > 0), losses = trades.filter(t => t.pnl <= 0);
     const gw = wins.reduce((s, t) => s + t.pnl, 0), gl = -losses.reduce((s, t) => s + t.pnl, 0);
     return { trades, curve, start: k5[300].t, end: k5[k5.length - 1].t, endEq: eq, ret: eq / 10000 - 1, maxDD,
-      winRate: trades.length ? wins.length / trades.length : 0, pf: gl ? gw / gl : null, avgR: trades.length ? trades.reduce((s, t) => s + t.r, 0) / trades.length : 0, open: pos };
+      winRate: trades.length ? wins.length / trades.length : 0, pf: gl ? gw / gl : null, avgR: trades.length ? trades.reduce((s, t) => s + t.r, 0) / trades.length : 0, open: pos, samples };
   }
-  return { run };
+  // How did price move after each score? Group scores and measure what happened `bars` later.
+  const BUCKETS = [-Infinity, -35, -15, 15, 35, Infinity];
+  function calibrate(samples, k, bars) {
+    const groups = BUCKETS.slice(1).map(() => []), all = [];
+    for (const s of samples) { if (s.i + bars >= k.length) continue; const r = k[s.i + bars].c / k[s.i].c - 1; all.push(r); groups[BUCKETS.findIndex((b, j) => s.s >= b && s.s < BUCKETS[j + 1])].push(r); }
+    const q = (a, p) => { const x = [...a].sort((m, n) => m - n); return x[Math.min(x.length - 1, Math.floor(p * x.length))]; };
+    const stat = a => ({ n: a.length, up: a.filter(r => r > 0).length / a.length, q25: q(a, 0.25), q50: q(a, 0.5), q75: q(a, 0.75) });
+    return { all: all.length ? stat(all) : null, groups: groups.map(g => g.length >= 25 ? stat(g) : null) };
+  }
+  function lookup(cal, score) { const j = BUCKETS.findIndex((b, i) => score >= b && score < BUCKETS[i + 1]); return (cal.groups[j] && { ...cal.groups[j], own: true }) || (cal.all && { ...cal.all, own: false }); }
+  return { run, calibrate, lookup };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -518,7 +543,7 @@ const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', h
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
 let R = null, D = null, lastSide = null;
 
-const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
+const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 const C = {};
 const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
 
@@ -577,27 +602,37 @@ function openStreams() {
 }
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
+let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 async function load() {
-  const need4h = !C['4h'] || Date.now() - k4hAt > 5 * 60e3;
-  const [k5, k1h, k4h, mc, bk, sp] = await Promise.all([
-    candles('5m'), candles('1h'), need4h ? candles('4h') : C['4h'],
+  const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
+  const [k5, k1h, k4h, k1d, k1w, mc, bk, sp] = await Promise.all([
+    candles('5m'), candles('1h'), slow ? candles('4h') : C['4h'], slow ? candles('1d') : C['1d'], slow ? candles('1w', 300) : C['1w'],
     HL({ type: 'metaAndAssetCtxs' }),
     HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }),
     fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()).catch(() => null)
   ]);
-  if (need4h) k4hAt = Date.now();
-  C['5m'] = k5; C['1h'] = k1h; C['4h'] = k4h;
-  if (!['5m', '1h', '4h'].includes(V.tf)) C[V.tf] = await candles(V.tf);
+  if (slow) slowAt = Date.now();
+  Object.assign(C, { '5m': k5, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
+  if (!C[V.tf] || V.tf === '15m') C[V.tf] = await candles(V.tf);
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
-  D = { k5, k1h, k4h, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
+  D = { k5, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
     book: { bids: L(bk.levels[0]), asks: L(bk.levels[1]) }, spot: sp && +sp.price };
   EX.Hyperliquid.oi = D.ctx.openInterest * D.ctx.markPx; EX.Hyperliquid.ok = true;
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   await loadDJ();
-  D.cvd = series('cvd', '5m'); D.oiHist = series('oi', '5m');
-  R = Engine.analyze(D);
+  // run every style: the one you trade now each time, the others every few minutes
+  for (const st of Object.keys(Engine.STYLES)) {
+    if (st !== STYLE && RS[st] && Date.now() - RSat[st] < 3 * 60e3) continue;
+    runStyle(st);
+  }
+  R = RS[STYLE];
+}
+function runStyle(st) {
+  const s = Engine.STYLES[st];
+  RS[st] = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey) });
+  RSat[st] = Date.now();
 }
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -657,7 +692,7 @@ function render() {
   const xl = $('exlist'); xl.replaceChildren();
   for (const [n, v] of Object.entries(EX)) xl.append(zr(n, v.ok ? usd(v.oi) + ' open interest' + (v.stream ? ' · live feed on' : '') : v.ok === false ? "Blocked where you are" : 'Loading…', v.ok ? '' : 'sub'));
 
-  hedging(); track(); managePaper(); paper(); draw();
+  hedging(); track(); managePaper(); paper(); draw(); outlook();
   checkAlerts();
 }
 
@@ -679,12 +714,12 @@ function hedging() {
 }
 
 function track() {
-  let calls = store.get('btcsig.calls', []);
+  const allCalls = store.get('btcsig.calls', []), others = allCalls.filter(c => (c.style || 'day') !== STYLE); let calls = allCalls.filter(c => (c.style || 'day') === STYLE);
   const lastT = D.k5[D.k5.length - 2].t, firstT = D.k5[0].t;
   for (const c of calls) if (c.res === 'open') c.res = c.t < firstT ? 'expired' : Engine.grade(c, D.k5);
   const p = R.plan;
-  if (p && !calls.some(c => c.res === 'open' && c.side === p.side)) calls.push({ t: lastT, side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, res: 'open' });
-  calls = calls.slice(-200); store.set('btcsig.calls', calls);
+  if (p && !calls.some(c => c.res === 'open' && c.side === p.side)) calls.push({ t: lastT, side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, res: 'open', style: STYLE });
+  calls = calls.slice(-200); store.set('btcsig.calls', others.concat(calls));
   const n = r => calls.filter(c => c.res === r).length;
   $('wins').textContent = n('win'); $('losses').textContent = n('loss'); $('open').textContent = n('open');
   const box = $('calls'); if (!calls.length) return; box.replaceChildren();
@@ -1007,6 +1042,16 @@ $('pReset').addEventListener('click', () => {
 for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null) $(id).value = v; $(id).addEventListener('input', () => store.set('btcsig.' + id, $(id).value)); }
 
 
+// Trading style switch
+const HINT = { day: 'Holds a few hours. Uses 5m and 1h candles.', swing: 'Holds a few days. Uses 1h and 4h candles.', long: 'Holds weeks. Uses 4h and daily candles.' };
+function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
+document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
+  STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
+  if (D) { runStyle(STYLE); R = RS[STYLE]; }
+  await setTF(Engine.STYLES[STYLE].tE); if (R) render();
+  const bt = store.get('btcsig.bt.' + STYLE, null); if (bt) showBacktest(bt); else { $('btStats').replaceChildren(); $('btTrades').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
+}));
+paintStyle();
 // Alerts: sent by this page while it's open on any device. Each alert goes out once.
 async function sendAlert(key, title, body, tag) {
   const sent = store.get('btcsig.sent', {}); const now = Date.now();
@@ -1017,9 +1062,9 @@ async function sendAlert(key, title, body, tag) {
 }
 function checkAlerts() {
   const { side, plan, price, up, dn } = R, now = Date.now();
-  const prev = store.get('btcsig.lastSide', 0);
-  if (side && plan && side !== prev) sendAlert('call' + Math.floor(now / 6e4), (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.', side > 0 ? 'green_circle' : 'red_circle');
-  store.set('btcsig.lastSide', side);
+  const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term' }[STYLE];
+  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.', side > 0 ? 'green_circle' : 'red_circle');
+  store.set('btcsig.lastSide.' + STYLE, side);
   for (const [z, kind] of [...up.slice(0, 3).map(z => [z, 'short']), ...dn.slice(0, 3).map(z => [z, 'long'])])
     if (z.dist < 0.003 && z.usd > 3e6) sendAlert('z' + Math.round(z.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC near ' + usd(z.usd) + ' ' + kind + ' liquidations', 'Price ' + f0(price) + ' is ' + (z.dist * 100).toFixed(2) + '% from ' + f0(z.px) + '.', 'warning');
   for (const e of (DJ && DJ.news) || []) if (e.t > now && e.t - now < 40 * 6e4) sendAlert('n' + e.t + e.title, e.title + ' in ' + Math.round((e.t - now) / 6e4) + ' min', 'Big moves likely. Think twice before opening new trades.', 'calendar');
@@ -1058,26 +1103,69 @@ $('pExport').addEventListener('click', async () => {
 })();
 
 // Backtest
+const HC = {};
+const HN = { '5m': 5000, '1h': 5000, '4h': 3000, '1d': 1500, '1w': 300 };
+async function histFor(st) { const s = Engine.STYLES[st]; for (const tf of [s.tE, s.tT, s.tD]) if (!HC[tf]) HC[tf] = await histSeries(tf, HN[tf]); return [HC[s.tE], HC[s.tT], HC[s.tD]]; }
+const HZ = { day: [3, 6, 12], swing: [4, 24], long: [42] };
+function saveCal(st, res, kE) { const cal = store.get('btcsig.cal', {}); cal[st] = { t: Date.now(), from: res.start, to: res.end, h: {} }; for (const b of HZ[st]) cal[st].h[b] = Backtest.calibrate(res.samples, kE, b); store.set('btcsig.cal', cal); }
 async function histSeries(tf, n) {
   const out = new Map(), now = Date.now();
   for (let s = 0; s < n; s += 500) { const r = await HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - (s + 500) * TF[tf], endTime: now - s * TF[tf] } }); for (const x of r) out.set(x.t, x); }
   return K([...out.values()].sort((a, b) => a.t - b.t));
 }
 $('btRun').addEventListener('click', runBacktest);
+async function getFunding() {
+  let funding = HC.funding || [], t = funding.length ? funding[funding.length - 1].time + 1 : Date.now() - 520 * 864e5;
+  for (let g = 0; g < 40; g++) { const r = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: t }); if (!r.length) break; funding = funding.concat(r); t = r[r.length - 1].time + 1; if (r.length < 500) break; }
+  return (HC.funding = funding);
+}
+async function learn(st, progress = () => {}) {
+  const [k5, k1h, k4h] = await histFor(st), funding = await getFunding();
+  const res = await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, progress);
+  saveCal(st, res, k5);
+  const keep = { ...res, samples: undefined, curve: res.curve.filter((_, i) => i % 4 === 0) };
+  store.set('btcsig.bt.' + st, keep);
+  return keep;
+}
 async function runBacktest() {
-  const b = $('btRun'), m = $('btMsg'); b.disabled = true;
+  const b = $('btRun'), m = $('btMsg'), st = STYLE; b.disabled = true;
   try {
-    m.textContent = 'Getting 17 days of candles…';
-    const [k5, k1h, k4h] = await Promise.all([histSeries('5m', 5000), histSeries('1h', 5000), histSeries('4h', 3000)]);
-    let funding = [], t = k5[0].t - 864e5;
-    for (let g = 0; g < 10; g++) { const r = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: t }); if (!r.length) break; funding = funding.concat(r); t = r[r.length - 1].time + 1; if (r.length < 500) break; }
-    const res = await Backtest.run({ k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; });
-    showBacktest(res); store.set('btcsig.bt', { ...res, curve: res.curve.filter((_, i) => i % 4 === 0) });
-    m.textContent = 'Ran ' + new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' on ' + new Date(res.start).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' to ' + new Date(res.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.';
+    m.textContent = 'Getting past candles…';
+    const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; });
+    if (st === STYLE) { showBacktest(res); m.textContent = 'Ran ' + new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' on ' + new Date(res.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(res.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.'; }
+    outlook();
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
 }
+// Outlook: what happened in the past after scores like today's, per time window
+const ROWS = [['Next 15 min', 'day', 3], ['Next 30 min', 'day', 6], ['Next hour', 'day', 12], ['Next 4 hours', 'swing', 4], ['Next day', 'swing', 24], ['Next week', 'long', 42]];
+let learning = false;
+async function autoLearn() {
+  if (learning) return; learning = true;
+  for (const st of ['day', 'swing', 'long']) { const c = store.get('btcsig.cal', {})[st]; if (!c || Date.now() - c.t > 12 * 36e5) { try { await learn(st); outlook(); } catch {} } }
+  learning = false;
+}
+function outlook() {
+  const box = $('outlook'); if (!box || !R) return; box.replaceChildren();
+  const cal = store.get('btcsig.cal', {});
+  box.append(el('h3', '', 'Outlook'));
+  for (const [label, st, bars] of ROWS) {
+    const rs = RS[st], c = cal[st] && cal[st].h[bars], row = el('div', 'tr');
+    const left = el('div', 'm'); left.append(el('b', '', label));
+    if (!rs || !c) { left.append(document.createTextNode(learning ? ' · learning from past data…' : ' · waiting for data')); row.append(left); box.append(row); continue; }
+    const s = Backtest.lookup(c, rs.score), p = R.price, lo = p * (1 + s.q25), hi = p * (1 + s.q75);
+    const lean = s.up >= 0.55 ? ['Up', 'w'] : s.up <= 0.45 ? ['Down', 'l'] : ['Coin flip', ''];
+    const zs = [...rs.up.filter(z => z.px <= hi * 1.002), ...rs.dn.filter(z => z.px >= lo * 0.998)].sort((a, b) => b.usd - a.usd)[0];
+    left.append(document.createTextNode(' · likely ' + f0(lo) + ' to ' + f0(hi) + (zs ? ' · magnet ' + f0(zs.px) + ' (' + usd(zs.usd) + ')' : '')));
+    const right = el('span', 'p ' + lean[1], lean[0] + ' ' + Math.round(s.up * 100) + '%');
+    right.title = 'Price was higher ' + Math.round(s.up * 100) + '% of the time after scores like now (' + s.n + ' times).';
+    row.append(left, right); box.append(row);
+  }
+  box.append(el('p', 'fine', '"Up 58%" means price was higher that often after scores like today’s in the past. Near 50% is a coin flip. "Likely" is where price ended half the time. Magnet is the biggest liquidation zone inside that range. Learned from your backtests, refreshed every 12 hours.'));
+}
 function showBacktest(r) {
+  const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term' }[STYLE];
+  $('btMsg').textContent = sty + ' rules on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.';
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };
   const w = r.trades.filter(x => x.pnl > 0).length;
@@ -1101,8 +1189,8 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-{ const saved = store.get('btcsig.bt', null); if (saved) setTimeout(() => showBacktest(saved), 0); }
-document.querySelector('[data-tab="test"]').addEventListener('click', () => { const s = store.get('btcsig.bt', null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); });
+{ const saved = store.get('btcsig.bt.' + STYLE, null); if (saved) setTimeout(() => showBacktest(saved), 0); }
+document.querySelector('[data-tab="test"]').addEventListener('click', () => { const s = store.get('btcsig.bt.' + STYLE, null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); });
 
 async function tick() {
   try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
@@ -1116,7 +1204,7 @@ document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('c
 }));
 if (matchMedia('(min-width:900px)').matches) document.querySelector('[data-tab="why"]').click();
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
-openStreams(); tick(); setInterval(tick, 15000);
+openStreams(); tick().then(() => setTimeout(autoLearn, 3000)); setInterval(tick, 15000);
 </script>
 </body>
 </html>

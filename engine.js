@@ -15,8 +15,9 @@ const Engine = (() => {
     const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
     return last(ema(tr, n));
   }
-  function vwapToday(k) {
-    const d = new Date(last(k).t); const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  function vwapToday(k, anchor = 'day') {
+    const d = new Date(last(k).t);
+    const start = anchor === 'month' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : anchor === 'week' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * 864e5 : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     let pv = 0, v = 0;
     for (const x of k) if (x.t >= start) { pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; }
     return v ? pv / v : last(k).c;
@@ -58,8 +59,8 @@ const Engine = (() => {
     return { bin, longs: toArr(longs), shorts: toArr(shorts), items };
   }
   // Group neighbouring bins into zones, keep the biggest within range of price.
-  function zones(levels, price, side, atrV) {
-    const range = price * 0.05, width = Math.max(atrV * 1.5, price * 0.0015);
+  function zones(levels, price, side, atrV, rangePct = 0.05) {
+    const range = price * rangePct, width = Math.max(atrV * 1.5, price * 0.0015);
     const inR = levels.filter(x => side > 0 ? x.px > price && x.px < price + range : x.px < price && x.px > price - range);
     const out = new Map();
     for (const lv of inR) {
@@ -70,19 +71,26 @@ const Engine = (() => {
     return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
   }
 
+  // Trading styles: which candles drive entries, trend and the deep map
+  const STYLES = {
+    day: { tE: '5m', tT: '1h', tD: '4h', range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
+    swing: { tE: '1h', tT: '4h', tD: '1d', range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
+    long: { tE: '4h', tT: '1d', tD: '1w', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
+  };
   function analyze({ k5, k1h, ctx, book, spot }) {
+    const cfg = STYLES[arguments[0].style || 'day'];
     const price = ctx.markPx, c5 = k5.map(x => x.c), c1 = k1h.map(x => x.c);
     const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
-    const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
+    const vw = vwapToday(k5, cfg.anchor), a = atr(k5), r = rsi(c5);
     const oiUsd = arguments[0].oiTotal || ctx.openInterest * price;
     const D = arguments[0];
     let items = D.items;
     if (!items) {
-      const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t;
-      items = liqItems(k4h.filter(x => x.t + 144e5 <= t1).concat(k1h.filter(x => x.t + 36e5 <= t5), k5));
+      const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h.length > 1 ? k4h[1].t - k4h[0].t : 0;
+      items = liqItems(k4h.filter(x => x.t + msD <= t1).concat(k1h.filter(x => x.t + msT <= t5), k5));
     }
     const map = liqMap(items, price, oiUsd, D.now);
-    const up = zones(map.shorts, price, 1, a), dn = zones(map.longs, price, -1, a);
+    const up = zones(map.shorts, price, 1, a, cfg.range), dn = zones(map.longs, price, -1, a, cfg.range);
     const pull = z => z.slice(0, 3).reduce((s, x) => s + x.usd / Math.max(x.dist, 0.002), 0);
     const pu = pull(up), pd = pull(dn), pullUp = pu + pd ? pu / (pu + pd) : 0.5;
 
@@ -91,10 +99,10 @@ const Engine = (() => {
     let flow = 0, flowV = 0;
     for (const x of closed.slice(-12)) { const rg = x.h - x.l || 1; flow += x.v * (x.c - x.o) / rg; flowV += x.v; }
     let flowR = flowV ? flow / flowV : 0, flowSrc = 'candles';
-    if (D.cvd && D.cvd.length >= 6) { const r = D.cvd.slice(-12); const b = r.reduce((s, x) => s + x.buy, 0), s = r.reduce((s2, x) => s2 + x.sell, 0); if (b + s) { flowR = (b - s) / (b + s) * 2; flowSrc = 'trades'; } }
+    if (D.cvd && D.cvd.length >= Math.min(6, cfg.flowN)) { const r = D.cvd.slice(-cfg.flowN); const b = r.reduce((s, x) => s + x.buy, 0), s = r.reduce((s2, x) => s2 + x.sell, 0); if (b + s) { flowR = (b - s) / (b + s) * 2; flowSrc = 'trades'; } }
     // open interest change over the last hour vs price change
     let oiChg = null, pxChg = null;
-    if (D.oiHist && D.oiHist.length >= 13) { const h = D.oiHist, a0 = h[h.length - 13], a1 = h[h.length - 1]; oiChg = (a1.oi - a0.oi) / a0.oi; const p0 = k5.find(x => x.t >= a0.t); pxChg = p0 ? (price - p0.c) / p0.c : 0; }
+    if (D.oiHist && D.oiHist.length >= cfg.flowN + 1) { const h = D.oiHist, a0 = h[h.length - cfg.flowN - 1], a1 = h[h.length - 1]; oiChg = (a1.oi - a0.oi) / a0.oi; const p0 = k5.find(x => x.t >= a0.t); pxChg = p0 ? (price - p0.c) / p0.c : 0; }
     const band = price * 0.005;
     const bid = book.bids.filter(x => x.px > price - band).reduce((s, x) => s + x.sz, 0);
     const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
@@ -104,16 +112,16 @@ const Engine = (() => {
     const f = [];
     const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
     const slope = (h50 - h50s[h50s.length - 6]) / h50;
-    add('Big trend (1h)', 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
-      `Price is ${price > h50 ? 'above' : 'below'} the 1h average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
-    add('Short trend (5m)', 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
-      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} today's VWAP (${fmt(vw)}).`);
+    add(`Big trend (${cfg.tT})`, 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
+      `Price is ${price > h50 ? 'above' : 'below'} the ${cfg.tT} average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
+    add(`Short trend (${cfg.tE})`, 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
+      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} this ${cfg.anchor}'s VWAP (${fmt(vw)}).`);
     add('Liquidation pull', 25, (pullUp - 0.5) * 2.5,
       `${Math.round(pullUp * 100)}% of nearby estimated liquidations pull up, ${Math.round((1 - pullUp) * 100)}% pull down.`);
     add('Buy vs sell pressure', 15, clamp(flowR * 2.5) * Math.min(1, 0.5 + relV / 2),
-      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last hour${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
+      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last ${cfg.flowLabel}${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
     if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
-      `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last hour while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
+      `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last ${cfg.flowLabel} while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
     add('Order book', 5, imb * 1.5,
       `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
     add('Funding', 10, -clamp(fundYr / 0.4),
@@ -155,6 +163,6 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems };
+  return { analyze, grade, fmt, ema, liqItems, STYLES };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
