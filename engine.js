@@ -1,0 +1,160 @@
+// Signal engine. Pure functions, no network, no DOM.
+const Engine = (() => {
+  const ema = (arr, n) => { const k = 2 / (n + 1); let e = arr[0]; return arr.map((v, i) => (e = i ? v * k + e * (1 - k) : v)); };
+  const last = a => a[a.length - 1];
+  const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+  function rsi(c, n = 14) {
+    let g = 0, l = 0;
+    for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; d > 0 ? (g += d) : (l -= d); }
+    g /= n; l /= n;
+    for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; }
+    return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  function atr(k, n = 14) {
+    const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
+    return last(ema(tr, n));
+  }
+  function vwapToday(k) {
+    const d = new Date(last(k).t); const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    let pv = 0, v = 0;
+    for (const x of k) if (x.t >= start) { pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; }
+    return v ? pv / v : last(k).c;
+  }
+
+  // Estimated liquidation map. Volume traded at a price stands in for positions opened there.
+  // Each chunk is spread across common leverage tiers; levels price already hit are cleared.
+  const TIERS = [[10, 0.2], [25, 0.3], [50, 0.3], [100, 0.2]];
+  // Every candle leaves estimated liquidation levels behind, one per leverage tier and side.
+  // t1 is when price first traded through the level (those positions got wiped).
+  function liqItems(k) {
+    const n = k.length, items = [];
+    const clearAt = (i, px, side) => { for (let j = i + 1; j < n; j++) if (side > 0 ? k[j].l <= px : k[j].h >= px) return k[j].t; return null; };
+    for (let i = 0; i < n; i++) {
+      const p = (k[i].h + k[i].l + k[i].c) / 3, v = k[i].v;
+      for (const [lev, share] of TIERS) {
+        const dist = (1 / lev) * 0.9;
+        for (const side of [1, -1]) {
+          const px = side > 0 ? p * (1 - dist) : p * (1 + dist);
+          items.push({ px, w: v * share / 2, t0: k[i].t, t1: clearAt(i, px, side), lev, side });
+        }
+      }
+    }
+    return items;
+  }
+  // Turn items into a map as of time `now`, sized so the total matches open interest.
+  function liqMap(items, price, oiUsd, now) {
+    const bin = price > 20000 ? 50 : price > 2000 ? 5 : price * 0.001;
+    const longs = new Map(), shorts = new Map();
+    let total = 0;
+    for (const it of items) total += it.w;
+    const scale = total ? oiUsd / total : 0;
+    for (const it of items) {
+      it.usd = it.w * scale;
+      if (it.t1 != null && (now == null || it.t1 <= now)) continue;
+      const m = it.side > 0 ? longs : shorts, b = Math.round(it.px / bin) * bin; m.set(b, (m.get(b) || 0) + it.usd);
+    }
+    const toArr = m => [...m].map(([px, usd]) => ({ px, usd })).sort((a, b) => a.px - b.px);
+    return { bin, longs: toArr(longs), shorts: toArr(shorts), items };
+  }
+  // Group neighbouring bins into zones, keep the biggest within range of price.
+  function zones(levels, price, side, atrV) {
+    const range = price * 0.05, width = Math.max(atrV * 1.5, price * 0.0015);
+    const inR = levels.filter(x => side > 0 ? x.px > price && x.px < price + range : x.px < price && x.px > price - range);
+    const out = new Map();
+    for (const lv of inR) {
+      const i = Math.floor(Math.abs(lv.px - price) / width);
+      const z = out.get(i) || { usd: 0, sum: 0 };
+      z.usd += lv.usd; z.sum += lv.px * lv.usd; out.set(i, z);
+    }
+    return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
+  }
+
+  function analyze({ k5, k1h, ctx, book, spot }) {
+    const price = ctx.markPx, c5 = k5.map(x => x.c), c1 = k1h.map(x => x.c);
+    const e20 = last(ema(c5, 20)), e50 = last(ema(c5, 50)), h50s = ema(c1, 50), h50 = last(h50s);
+    const vw = vwapToday(k5), a = atr(k5), r = rsi(c5);
+    const oiUsd = arguments[0].oiTotal || ctx.openInterest * price;
+    const D = arguments[0];
+    let items = D.items;
+    if (!items) {
+      const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t;
+      items = liqItems(k4h.filter(x => x.t + 144e5 <= t1).concat(k1h.filter(x => x.t + 36e5 <= t5), k5));
+    }
+    const map = liqMap(items, price, oiUsd, D.now);
+    const up = zones(map.shorts, price, 1, a), dn = zones(map.longs, price, -1, a);
+    const pull = z => z.slice(0, 3).reduce((s, x) => s + x.usd / Math.max(x.dist, 0.002), 0);
+    const pu = pull(up), pd = pull(dn), pullUp = pu + pd ? pu / (pu + pd) : 0.5;
+
+    const closed = k5.slice(0, -1), avgV = closed.slice(-21, -1).reduce((s, x) => s + x.v, 0) / 20;
+    const relV = avgV ? last(closed).v / avgV : 1;
+    let flow = 0, flowV = 0;
+    for (const x of closed.slice(-12)) { const rg = x.h - x.l || 1; flow += x.v * (x.c - x.o) / rg; flowV += x.v; }
+    let flowR = flowV ? flow / flowV : 0, flowSrc = 'candles';
+    if (D.cvd && D.cvd.length >= 6) { const r = D.cvd.slice(-12); const b = r.reduce((s, x) => s + x.buy, 0), s = r.reduce((s2, x) => s2 + x.sell, 0); if (b + s) { flowR = (b - s) / (b + s) * 2; flowSrc = 'trades'; } }
+    // open interest change over the last hour vs price change
+    let oiChg = null, pxChg = null;
+    if (D.oiHist && D.oiHist.length >= 13) { const h = D.oiHist, a0 = h[h.length - 13], a1 = h[h.length - 1]; oiChg = (a1.oi - a0.oi) / a0.oi; const p0 = k5.find(x => x.t >= a0.t); pxChg = p0 ? (price - p0.c) / p0.c : 0; }
+    const band = price * 0.005;
+    const bid = book.bids.filter(x => x.px > price - band).reduce((s, x) => s + x.sz, 0);
+    const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
+    const imb = bid + ask ? (bid - ask) / (bid + ask) : 0;
+    const fundYr = ctx.funding * 24 * 365;
+
+    const f = [];
+    const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
+    const slope = (h50 - h50s[h50s.length - 6]) / h50;
+    add('Big trend (1h)', 20, clamp((price - h50) / (a * 6)) * 0.6 + clamp(slope * 300) * 0.4,
+      `Price is ${price > h50 ? 'above' : 'below'} the 1h average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
+    add('Short trend (5m)', 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
+      `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} today's VWAP (${fmt(vw)}).`);
+    add('Liquidation pull', 25, (pullUp - 0.5) * 2.5,
+      `${Math.round(pullUp * 100)}% of nearby estimated liquidations pull up, ${Math.round((1 - pullUp) * 100)}% pull down.`);
+    add('Buy vs sell pressure', 15, clamp(flowR * 2.5) * Math.min(1, 0.5 + relV / 2),
+      `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last hour${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
+    if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
+      `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last hour while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
+    add('Order book', 5, imb * 1.5,
+      `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
+    add('Funding', 10, -clamp(fundYr / 0.4),
+      `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
+    let score = f.reduce((s, x) => s + x.pts, 0);
+    const side = score >= 35 ? 1 : score <= -35 ? -1 : 0;
+
+    const mkPlan = s => {
+      const entry = price;
+      const swing = s > 0 ? Math.min(...k5.slice(-12).map(x => x.l)) : Math.max(...k5.slice(-12).map(x => x.h));
+      let stop = s > 0 ? Math.min(entry - 1.5 * a, swing - 0.25 * a) : Math.max(entry + 1.5 * a, swing + 0.25 * a);
+      if (Math.abs(entry - stop) > 3 * a) stop = entry - s * 3 * a;
+      const risk = Math.abs(entry - stop);
+      const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
+      const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
+      const t1 = zs[0] ?? entry + s * 2 * risk;
+      const t2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk) ?? t1 + s * 1.5 * risk;
+      const better = e20;
+      return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
+        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
+    };
+    const plan = side ? mkPlan(side) : null;
+    const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
+
+    return { price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+      ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
+      hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
+  }
+  function fmt(n, d = 0) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  // Grade a saved call against candles that came after it.
+  function grade(call, k5) {
+    for (const x of k5) {
+      if (x.t <= call.t) continue;
+      const hitStop = call.side > 0 ? x.l <= call.stop : x.h >= call.stop;
+      const hitT1 = call.side > 0 ? x.h >= call.t1 : x.l <= call.t1;
+      if (hitStop) return 'loss';
+      if (hitT1) return 'win';
+    }
+    return 'open';
+  }
+  return { analyze, grade, fmt, ema, liqItems };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
