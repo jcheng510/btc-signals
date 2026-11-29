@@ -4,6 +4,7 @@ const fs = require('fs');
 const Engine = require('../engine.js');
 const TOPIC = 'btcsig-jc-20ccea8869';
 const SITE = 'https://jcheng510.github.io/btc-signals/';
+const OUT = process.env.OUT || 'site';
 const j = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 const hl = b => j('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
@@ -14,6 +15,7 @@ const usd = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + f0(n);
 const merge = (old, add, key, max) => { const m = new Map((old || []).map(x => [x[key], x])); for (const x of add) m.set(x[key], x); return [...m.values()].sort((a, b) => a[key] - b[key]).slice(-max); };
 const okx = (ep, q) => j('https://www.okx.com/api/v5/rubik/stat/' + ep + '?ccy=BTC&' + q).then(r => r.data).catch(() => []);
 async function push(title, body, tags) {
+  if (process.env.NO_PUSH) return;
   try { await fetch('https://ntfy.sh/' + TOPIC, { method: 'POST', body, headers: { Title: title, Tags: tags, Click: SITE } }); console.log('sent:', title); } catch (e) { console.log('push failed', e.message); }
 }
 (async () => {
@@ -66,9 +68,9 @@ async function push(title, body, tags) {
       await push(e.title + ' in ' + Math.round((e.t - now) / 6e4) + ' min', 'Big moves likely. Think twice before opening new trades.', 'calendar');
     }
   }
-  fs.mkdirSync('site', { recursive: true });
-  fs.writeFileSync('site/data.json', JSON.stringify({ updated: now, cvd: cv, oi: oi, news, state: st, okxOi: okxOi[0] + okxOi[1] }));
-  fs.copyFileSync('index.html', 'site/index.html');
-  fs.writeFileSync('site/.nojekyll', '');
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.writeFileSync(OUT + '/data.json', JSON.stringify({ updated: now, cvd: cv, oi: oi, news, state: st, okxOi: okxOi[0] + okxOi[1] }));
+
+
   console.log('score', R.score, 'side', R.side, 'cvd5m', cv['5m'].length, 'oi5m', oi['5m'].length, 'news', news.length);
 })().catch(e => { console.error(e); process.exit(1); });

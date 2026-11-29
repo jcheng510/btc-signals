@@ -267,14 +267,15 @@ color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
-      <p class="note" style="display:block">You get a push when a new call fires, when price gets close to a big liquidation zone, and 40 minutes before big US news. They come from a free app called ntfy and work even when this page is closed.</p>
+      <p class="note" style="display:block">You get a push when a new call fires, when price gets close to a big liquidation zone, and 40 minutes before big US news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
       <ol class="steps">
         <li>Install <b>ntfy</b> from the App Store or Google Play.</li>
         <li>Tap <b>+</b> and type this topic: <code class="num" id="topicName"></code> <button class="btn sm" id="copyTopic">Copy</button></li>
       </ol>
       <p class="note" style="display:block">Or open <a id="topicLink" target="_blank" rel="noopener"></a> on any device and tap Subscribe.</p>
-      <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser while the page is open</label>
-      <p class="fine">Checks run about every 5 to 10 minutes.</p>
+      <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
+      <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
+      <p class="fine">Checks run every 15 seconds while the page is open.</p>
       <button class="btn" id="closeAlerts">Close</button>
     </div>
   </div>
@@ -540,6 +541,24 @@ async function loadExchanges(price) {
   };
   await Promise.all(Object.entries(jobs).map(async ([k, f]) => { try { EX[k].oi = await f(); EX[k].ok = true; } catch { EX[k].ok = false; } }));
   pruneLiq();
+  if (EX.OKX.ok) { const b = Math.floor(Date.now() / 3e5) * 3e5; LIVE.oi[b] = { t: b, oi: EX.OKX.oi }; }
+  saveLive();
+}
+// Live buy/sell from OKX trades, and open interest snapshots, saved on this device so history builds up
+let LIVE = store.get('btcsig.live', { cvd: {}, oi: {} });
+const saveLive = () => { const cut = Date.now() - 3 * 864e5; for (const k of ['cvd', 'oi']) for (const t in LIVE[k]) if (+t < cut) delete LIVE[k][t]; store.set('btcsig.live', LIVE); };
+function liveCvdTrade(ts, usdv, buy) { const b = Math.floor(ts / 3e5) * 3e5, o = LIVE.cvd[b] || (LIVE.cvd[b] = { t: b, buy: 0, sell: 0 }); buy ? o.buy += usdv : o.sell += usdv; }
+// Merge the saved history with what this page collected live
+function series(kind, key) {
+  const hist = (DJ && DJ[kind] && DJ[kind][key]) || [];
+  let live = Object.values(LIVE[kind]).sort((a, b) => a.t - b.t);
+  const lastH = hist.length ? hist[hist.length - 1].t : 0;
+  if (kind === 'oi' && hist.length && live.length) { const f = live.find(p => p.t > lastH); const s = f && Math.abs(f.t - lastH) < 18e5 ? hist[hist.length - 1].oi / f.oi : null; live = s ? live.map(p => ({ t: p.t, oi: p.oi * s })) : []; }
+  live = live.filter(p => p.t > lastH);
+  if (key === '5m') return hist.concat(live);
+  const ms = key === '1H' ? 36e5 : 864e5, m = new Map();
+  for (const p of live) { const b = Math.floor(p.t / ms) * ms, o = m.get(b); if (kind === 'cvd') { const q = o || { t: b, buy: 0, sell: 0 }; q.buy += p.buy; q.sell += p.sell; m.set(b, q); } else m.set(b, { t: b, oi: p.oi }); }
+  return hist.concat([...m.values()].filter(p => p.t > lastH));
 }
 // Live liquidation streams. If an exchange is blocked where you are, it just stays quiet.
 function openStreams() {
@@ -550,6 +569,8 @@ function openStreams() {
       s.onclose = () => { EX[name].stream = false; setTimeout(go, 15000); }; s.onerror = () => {}; };
     go();
   };
+  ws('OKX', 'wss://ws.okx.com:8443/ws/v5/public', s => { s.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: 'BTC-USDT-SWAP' }, { channel: 'trades', instId: 'BTC-USD-SWAP' }] })); setInterval(() => { try { s.send('ping'); } catch {} }, 25000); },
+    d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy'); } });
   ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@forceOrder', null, d => { const o = d.o; if (o) addLiq('Binance', o.S === 'SELL' ? 1 : -1, +o.ap || +o.p, (+o.ap || +o.p) * +o.q, +o.T); });
   ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
     d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
@@ -575,7 +596,7 @@ async function load() {
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   await loadDJ();
-  if (DJ) { D.cvd = DJ.cvd && DJ.cvd['5m']; D.oiHist = DJ.oi && DJ.oi['5m']; }
+  D.cvd = series('cvd', '5m'); D.oiHist = series('oi', '5m');
   R = Engine.analyze(D);
 }
 
@@ -637,10 +658,7 @@ function render() {
   for (const [n, v] of Object.entries(EX)) xl.append(zr(n, v.ok ? usd(v.oi) + ' open interest' + (v.stream ? ' · live feed on' : '') : v.ok === false ? "Blocked where you are" : 'Loading…', v.ok ? '' : 'sub'));
 
   hedging(); track(); managePaper(); paper(); draw();
-  if (lastSide != null && side && side !== lastSide && store.get('btcsig.balerts', false) && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification((side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(price), { body: plan ? 'Stop ' + f0(plan.stop) + ' · Exit 1 ' + f0(plan.t1) : '' }); } catch {}
-  }
-  lastSide = side;
+  checkAlerts();
 }
 
 function sizing() {
@@ -687,7 +705,7 @@ function draw() {
   const k = C[V.tf]; if (!k || !k.length) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const ax = 58, mapW = Math.min(150, w * 0.28), plotW = w - ax, top = 8, subs = DJ && DJ.cvd ? 2 : 0, subH = subs ? Math.max(34, (h - 28) * 0.13) : 0, bot = h - 20 - subs * (subH + 6);
+  const ax = 58, mapW = Math.min(150, w * 0.28), plotW = w - ax, top = 8, subs = 2, subH = subs ? Math.max(34, (h - 28) * 0.13) : 0, bot = h - 20 - subs * (subH + 6);
   V.n = Math.max(15, Math.min(k.length, V.n));
   V.end = Math.max(-V.n * 0.25, Math.min(k.length - V.n, V.end));
   const start = k.length - V.end - V.n, cw = (plotW - mapW * 0.15) / V.n;
@@ -789,7 +807,7 @@ function draw() {
   if (subs) {
     const key = TF[V.tf] <= 9e5 ? '5m' : TF[V.tf] < 864e5 ? '1H' : '1D';
     const bucket = (arr, f) => { const m = new Map(); for (const p of arr || []) { const i = Math.floor((p.t - k[0].t) / tfMs); if (i < 0 || i >= k.length) continue; m.set(i, f(m.get(i), p)); } return m; };
-    const cvdB = bucket(DJ.cvd[key], (o, p) => (o || 0) + p.buy - p.sell), oiB = bucket(DJ.oi[key], (o, p) => p.oi);
+    const cvdB = bucket(series('cvd', key), (o, p) => (o || 0) + p.buy - p.sell), oiB = bucket(series('oi', key), (o, p) => p.oi);
     const pane = (n, label, m, cum, fmtV, col) => {
       const y0 = bot + 6 + n * (subH + 6) + 10, y1 = y0 + subH - 10, pts = [];
       let acc = 0; for (let i = i0; i < i1; i++) if (m.has(i)) { acc = cum ? acc + m.get(i) : m.get(i); pts.push([i, acc]); }
@@ -989,10 +1007,28 @@ $('pReset').addEventListener('click', () => {
 for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null) $(id).value = v; $(id).addEventListener('input', () => store.set('btcsig.' + id, $(id).value)); }
 
 
+// Alerts: sent by this page while it's open on any device. Each alert goes out once.
+async function sendAlert(key, title, body, tag) {
+  const sent = store.get('btcsig.sent', {}); const now = Date.now();
+  for (const k in sent) if (now - sent[k] > 864e5) delete sent[k];
+  if (sent[key]) return; sent[key] = now; store.set('btcsig.sent', sent);
+  if (store.get('btcsig.push', true)) fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ topic: TOPIC, title, message: body, tags: [tag], click: location.origin + location.pathname }) }).catch(() => {});
+  if (store.get('btcsig.balerts', false) && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch {} }
+}
+function checkAlerts() {
+  const { side, plan, price, up, dn } = R, now = Date.now();
+  const prev = store.get('btcsig.lastSide', 0);
+  if (side && plan && side !== prev) sendAlert('call' + Math.floor(now / 6e4), (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.', side > 0 ? 'green_circle' : 'red_circle');
+  store.set('btcsig.lastSide', side);
+  for (const [z, kind] of [...up.slice(0, 3).map(z => [z, 'short']), ...dn.slice(0, 3).map(z => [z, 'long'])])
+    if (z.dist < 0.003 && z.usd > 3e6) sendAlert('z' + Math.round(z.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC near ' + usd(z.usd) + ' ' + kind + ' liquidations', 'Price ' + f0(price) + ' is ' + (z.dist * 100).toFixed(2) + '% from ' + f0(z.px) + '.', 'warning');
+  for (const e of (DJ && DJ.news) || []) if (e.t > now && e.t - now < 40 * 6e4) sendAlert('n' + e.t + e.title, e.title + ' in ' + Math.round((e.t - now) / 6e4) + ' min', 'Big moves likely. Think twice before opening new trades.', 'calendar');
+}
 // Alerts panel
 const TOPIC = 'btcsig-jc-20ccea8869';
 $('topicName').textContent = TOPIC; $('topicLink').href = 'https://ntfy.sh/' + TOPIC; $('topicLink').textContent = 'ntfy.sh/' + TOPIC;
-$('alertBtn').addEventListener('click', () => { $('alertBox').hidden = false; $('browserAlerts').checked = store.get('btcsig.balerts', false); });
+$('alertBtn').addEventListener('click', () => { $('alertBox').hidden = false; $('browserAlerts').checked = store.get('btcsig.balerts', false); $('phoneAlerts').checked = store.get('btcsig.push', true); });
+$('phoneAlerts').addEventListener('change', e => store.set('btcsig.push', e.target.checked));
 $('closeAlerts').addEventListener('click', () => { $('alertBox').hidden = true; });
 $('alertBox').addEventListener('click', e => { if (e.target.id === 'alertBox') $('alertBox').hidden = true; });
 $('copyTopic').addEventListener('click', async () => { try { await navigator.clipboard.writeText(TOPIC); $('copyTopic').textContent = 'Copied'; } catch { $('copyTopic').textContent = 'Select and copy'; } });
