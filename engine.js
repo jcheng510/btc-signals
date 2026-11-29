@@ -73,9 +73,9 @@ const Engine = (() => {
 
   // Trading styles: which candles drive entries, trend and the deep map
   const STYLES = {
-    day: { tE: '5m', tT: '1h', tD: '4h', range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
-    swing: { tE: '1h', tT: '4h', tD: '1d', range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
-    long: { tE: '4h', tT: '1d', tD: '1w', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
+    day: { tE: '5m', tT: '1h', tD: '4h', stopMult: 4, range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
+    swing: { tE: '1h', tT: '4h', tD: '1d', stopMult: 1.5, range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
+    long: { tE: '4h', tT: '1d', tD: '1w', stopMult: 3, mode: 'trend', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
   };
   function analyze({ k5, k1h, ctx, book, spot }) {
     const cfg = STYLES[arguments[0].style || 'day'];
@@ -127,13 +127,21 @@ const Engine = (() => {
     add('Funding', 10, -clamp(fundYr / 0.4),
       `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
     let score = f.reduce((s, x) => s + x.pts, 0);
-    const side = score >= 35 ? 1 : score <= -35 ? -1 : 0;
+    let side = score >= 35 ? 1 : score <= -35 ? -1 : 0, trend = null;
+    if (cfg.mode === 'trend') {
+      // Long-term: follow the 20/50 average cross on 4h candles. In since the last cross, out on the next one.
+      const a20 = ema(c5, 20), a50 = ema(c5, 50), n = c5.length;
+      side = a20[n - 1] > a50[n - 1] ? 1 : -1;
+      let j = n - 1; while (j > 1 && Math.sign(a20[j - 1] - a50[j - 1]) === side) j--;
+      trend = { since: k5[j].t, crossPx: c5[j], flipAt: a50[n - 1], gap: (a20[n - 1] - a50[n - 1]) / a50[n - 1] };
+    }
 
     const mkPlan = s => {
       const entry = price;
       const swing = s > 0 ? Math.min(...k5.slice(-12).map(x => x.l)) : Math.max(...k5.slice(-12).map(x => x.h));
-      let stop = s > 0 ? Math.min(entry - 1.5 * a, swing - 0.25 * a) : Math.max(entry + 1.5 * a, swing + 0.25 * a);
-      if (Math.abs(entry - stop) > 3 * a) stop = entry - s * 3 * a;
+      const sm = D.stopMult || cfg.stopMult || 1.5;
+      let stop = s > 0 ? Math.min(entry - sm * a, swing - 0.25 * a) : Math.max(entry + sm * a, swing + 0.25 * a);
+      if (Math.abs(entry - stop) > 2 * sm * a) stop = entry - s * 2 * sm * a;
       const risk = Math.abs(entry - stop);
       const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
       const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
@@ -143,7 +151,12 @@ const Engine = (() => {
       return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
     };
-    const plan = side ? mkPlan(side) : null;
+    let plan = side ? mkPlan(side) : null;
+    if (trend) {
+      const sm = D.stopMult || cfg.stopMult, from = trend.crossPx, stop = from - side * sm * a;
+      const late = Math.abs(price - from) > sm * a, live = late || side * (price - stop) <= 0 ? price - side * sm * a : stop;
+      plan = { side, entry: price, stop: live, t1: null, t2: null, risk: Math.abs(price - live), trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late };
+    }
     const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
