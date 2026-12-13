@@ -262,7 +262,7 @@ a{color:var(--accent)}
       <div class="gap"></div>
       <h3>Our trades</h3>
       <div id="btTrades" class="sub"></div>
-      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. Past results don't promise future ones.</p>
+      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. Past results don't promise future ones.</p>
     </section>
 
     <section class="card pane" id="pane-record" role="tabpanel">
@@ -616,6 +616,10 @@ const Backtest = (() => {
     trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
       stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    combo: { name: 'Trend, half at 1R', note: 'Same 20/50 cross. Sells half at 1x risk, moves the stop to entry, and lets the rest run until the opposite cross. Higher win rate, smaller drawdowns.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], partial: true, t1r: 1,
+      exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     breakout: { name: 'Breakout (20-bar high or low)', note: 'Buy a close above the last 20 bars’ high, short a close below the low. Exits on a 10-bar low (high for shorts) or a 2x swing stop.',
       entry: (I, i, k) => k[i].c > I.hiN(i, 20) ? 1 : k[i].c < I.loN(i, 20) ? -1 : 0,
       stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side > 0 ? k[i].c < I.loN(i, 10) : k[i].c > I.hiN(i, 10) },
@@ -636,11 +640,15 @@ const Backtest = (() => {
       const c = k[i];
       if (pos && i > pos.i) {
         const s = pos.side, past = (a, b) => s * (a - b) >= 0;
-        let px = null, why = '';
-        if (past(pos.stop, s > 0 ? c.l : c.h)) { px = pos.stop; why = 'Stop'; }
-        else if (pos.tgt && past(s > 0 ? c.h : c.l, pos.tgt)) { px = pos.tgt; why = 'Target'; }
-        else if (S.exit && S.exit(I, i, pos, k)) { px = c.c; why = 'Exit signal'; }
-        if (px != null) { const pnl = s * (px - pos.entry) * pos.qty - pos.qty * px * FEE; eq += pnl; pos.pnl += pnl; trades.push({ side: s, t: pos.t, entry: pos.entry, pnl: pos.pnl, r: pos.pnl / pos.riskUsd, why }); pos = null; }
+        const close = (qty, px, why) => { const pnl = s * (px - pos.entry) * qty - qty * px * FEE; eq += pnl; pos.pnl += pnl; pos.qty -= qty; pos.why.push(why); };
+        if (past(pos.stop, s > 0 ? c.l : c.h)) close(pos.qty, pos.stop, pos.half ? 'Stop at entry' : 'Stop');
+        else if (S.partial) {
+          if (!pos.half && past(s > 0 ? c.h : c.l, pos.t1)) { close(pos.qty / 2, pos.t1, 'Exit 1'); pos.half = true; pos.stop = pos.entry; }
+          if (pos.qty > 1e-12 && S.exit(I, i, pos, k)) close(pos.qty, c.c, 'Trail');
+        }
+        else if (pos.tgt && past(s > 0 ? c.h : c.l, pos.tgt)) close(pos.qty, pos.tgt, 'Target');
+        else if (S.exit && S.exit(I, i, pos, k)) close(pos.qty, c.c, 'Exit signal');
+        if (pos.qty <= 1e-12) { trades.push({ side: s, t: pos.t, entry: pos.entry, pnl: pos.pnl, r: pos.pnl / pos.riskUsd, why: pos.why.join(' + ') }); pos = null; }
       }
       peak = Math.max(peak, eq); maxDD = Math.max(maxDD, (peak - eq) / peak);
       if (i % 3 === 0) curve.push({ t: c.t, eq: eq + (pos ? pos.side * (c.c - pos.entry) * pos.qty : 0) });
@@ -648,7 +656,7 @@ const Backtest = (() => {
       const side = S.entry(I, i, k); if (!side) continue;
       const entry = k[i + 1].o, stop = S.stop(I, i, side, entry, stopMult), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
-      pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, qty, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd };
+      pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, t1: S.partial ? entry + side * (S.t1r || 1) * risk : null, qty, half: false, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd, why: [] };
     }
     return summary(trades, curve, eq, maxDD, k[300].t, k[k.length - 1].t);
   }
