@@ -16,8 +16,8 @@
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
-main{min-height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
+main{height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
 h1{margin:0;font-size:18px;font-weight:700}
@@ -26,7 +26,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
 .live.on{background:var(--up)} .live.err{background:var(--down)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
-.top{flex:none;display:flex;flex-direction:column;gap:8px}
+.top{flex:none;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
 .call{display:flex;align-items:center;gap:12px}
 .badge{font-size:20px;font-weight:700;padding:3px 14px;border-radius:8px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(47,208,138,.1)}
@@ -43,13 +43,17 @@ h1{margin:0;font-size:18px;font-weight:700}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
 .note{margin:0;color:var(--muted);font-size:12.5px}
 .note b{color:var(--text);font-weight:600}
-.ordwrap{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
-.ordtop{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;flex:1;min-width:0}
-.ordline{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ordline b{color:var(--muted);font-weight:600}
-.grid2{display:grid;grid-template-columns:1fr;gap:8px}
-.chartcard{display:flex;flex-direction:column;gap:6px}
-.chartcard .chartbox{height:clamp(300px,52vh,560px);flex:none}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;gap:4px;flex:none}
+.tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.pane{flex:1;min-height:0;overflow:auto;display:none;flex-direction:column}
+.pane.on{display:flex}
+.livegrid{display:grid;grid-template-columns:1fr;gap:8px;flex:1;min-height:0}
+.testgrid{display:grid;grid-template-columns:1fr;gap:8px}
+.context{min-height:0;overflow:auto}
+.chartcard{display:flex;flex-direction:column;gap:6px;min-height:0}
+.chartcard .chartbox{flex:1;min-height:260px}
 .more summary{cursor:pointer;color:var(--accent);font:600 12.5px var(--sans);padding:2px 0}
 .more[open] summary{margin-bottom:6px}
 .sizebar{margin:0}
@@ -79,7 +83,6 @@ canvas{touch-action:none;cursor:grab}
 .chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
 .chip.up{color:var(--up)} .chip.down{color:var(--down)}
 .row strong{font-weight:600;font-size:13px}
-.row p{margin:0;color:var(--muted);font-size:12.5px}
 h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
 .z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
 .z span:last-child{color:var(--muted)}
@@ -130,10 +133,11 @@ a{color:var(--accent)}
 .cmp.ours>span:first-child{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
-/* Wide screens: two columns of cards */
-@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+/* Wide screens: chart and context side by side */
+@media(min-width:900px){.livegrid{grid-template-columns:1.6fr 1fr}.testgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:899px){.livegrid{flex:none}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
-@media(max-width:480px){.ordtop{grid-template-columns:1fr}.spotx{display:none}}
+@media(max-width:480px){.spotx{display:none}}
 </style>
 </head>
 <body>
@@ -161,16 +165,15 @@ a{color:var(--accent)}
     <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div><span class="sub" id="styleHint"></span></div>
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
-    <div class="ordwrap" id="ordwrap" hidden><div class="ordtop" id="ordersTop"></div><button class="btn sm" id="copyOrdersTop">Copy orders</button></div>
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
+      <button class="btn sm" id="copyOrders">Copy orders</button>
     </div>
     <details class="more">
-      <summary>Order details and hedge</summary>
+      <summary>Orders and hedge</summary>
       <div id="orders" class="sub"></div>
       <p class="out" id="size"></p>
-      <div class="fields"><button class="btn sm" id="copyOrders">Copy orders</button></div>
       <div class="gap"></div>
       <h3>Hedge</h3>
       <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
@@ -179,108 +182,95 @@ a{color:var(--accent)}
     </details>
   </section>
 
-    <section class="card chartcard">
-      <div class="tools">
-        <div class="seg" role="group" aria-label="Timeframe">
-          <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
-        </div>
-        <div class="seg" role="group" aria-label="Zoom and move">
-          <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
-          <button data-act="up" title="Move up" aria-label="Move up">▲</button><button data-act="down" title="Move down" aria-label="Move down">▼</button>
-          <button data-act="left" title="Go back in time" aria-label="Go back in time">◀</button><button data-act="right" title="Go forward in time" aria-label="Go forward in time">▶</button>
-          <button data-act="fit" title="Reset view" aria-label="Reset view">Reset</button>
-          <button data-act="heat" id="heatBtn" title="Show or hide the heatmap">Heatmap</button>
-        </div>
-      </div>
-      <div class="chartbox"><div class="info" id="info" hidden></div><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
-      <div class="legend">
-        <span><i style="background:var(--accent)"></i>Short liquidations</span>
-        <span><i style="background:#7c8cff"></i>Long liquidations</span>
-        <span><i style="background:#5fb3ff"></i>VWAP</span>
-        <span><i style="background:var(--muted)"></i>Fast average</span>
-        <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
-        <span><i style="background:#ff5d6c;border-radius:50%"></i>Longs liquidated</span>
-        <span><i style="background:#2fd08a;border-radius:50%"></i>Shorts liquidated</span>
-        <span><i style="background:var(--up)"></i>Buy wall</span>
-        <span><i style="background:var(--down)"></i>Sell wall</span>
-        <span>Tap a level for details</span>
-        <span class="num" id="range" style="margin-left:auto"></span>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="live" aria-selected="true">Live</button>
+    <button role="tab" data-tab="test" aria-selected="false">Test</button>
+  </nav>
+
+  <div class="body">
+    <section class="pane on" id="pane-live" role="tabpanel">
+      <div class="livegrid">
+        <section class="card chartcard">
+          <div class="tools">
+            <div class="seg" role="group" aria-label="Timeframe">
+              <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
+            </div>
+            <div class="seg" role="group" aria-label="Zoom and move">
+              <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
+              <button data-act="up" title="Move up" aria-label="Move up">▲</button><button data-act="down" title="Move down" aria-label="Move down">▼</button>
+              <button data-act="left" title="Go back in time" aria-label="Go back in time">◀</button><button data-act="right" title="Go forward in time" aria-label="Go forward in time">▶</button>
+              <button data-act="fit" title="Reset view" aria-label="Reset view">Reset</button>
+              <button data-act="heat" id="heatBtn" title="Show or hide the heatmap">Heatmap</button>
+            </div>
+          </div>
+          <div class="chartbox"><div class="info" id="info" hidden></div><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
+          <div class="legend">
+            <span><i style="background:var(--accent)"></i>Short liquidations</span>
+            <span><i style="background:#7c8cff"></i>Long liquidations</span>
+            <span><i style="background:#5fb3ff"></i>VWAP</span>
+            <span><i style="background:var(--muted)"></i>Fast average</span>
+            <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
+            <span><i style="background:#ff5d6c;border-radius:50%"></i>Longs liquidated</span>
+            <span><i style="background:#2fd08a;border-radius:50%"></i>Shorts liquidated</span>
+            <span><i style="background:var(--up)"></i>Buy wall</span>
+            <span><i style="background:var(--down)"></i>Sell wall</span>
+            <span>Tap a level for details</span>
+            <span class="num" id="range" style="margin-left:auto"></span>
+          </div>
+        </section>
+
+        <section class="card context">
+          <h2>Why this call</h2>
+          <div id="why"></div>
+          <div id="newsBox"></div>
+          <h2>Levels</h2>
+          <div id="levels"></div>
+          <p class="sub" id="exstatus"></p>
+        </section>
       </div>
     </section>
 
-    <div class="grid2">
-      <section class="card">
-        <h2>Why this call</h2>
-        <div id="outlook"></div>
-        <div id="newsBox"></div>
-        <h3>What moved the score</h3>
-        <div id="why"></div>
-        <details class="more">
-          <summary>How entry, stop and exits are picked</summary>
-          <p class="out">A call fires when the score passes +35 or −35. Entry is the current price, or a better fill near the fast average.</p>
-          <p class="out">The stop goes 1.5x the normal 5-minute swing away, or just past the last hour's low (high for shorts), whichever is wider.</p>
-          <p class="out">Exit 1 is the biggest liquidation zone in your direction that pays at least as much as you risk, up to 6x. If there isn't one, it's 2x your risk. Exit 2 is the next big zone after that, or 1.5x your risk past exit 1. Price tends to get pulled toward big zones because those liquidations fire as forced buys or sells.</p>
-          <p class="out">Big resting orders are walls. A buy wall below price is support; a sell wall above is resistance. A big wall nearby leans the score toward that side, and Exit 1 moves just before the nearest wall when it is closer than a liquidation zone.</p>
-          <p class="out">The Trend style ignores the score. It stays long while the 20/50 average on the entry candles is crossed up, short while it is crossed down, and exits on the opposite cross or a 2x swing stop. It wins less often, but its winners run.</p>
-        </details>
-      </section>
+    <section class="pane" id="pane-test" role="tabpanel">
+      <div class="testgrid">
+        <section class="card">
+          <h2>Backtest</h2>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="stats" id="btStats"></div>
+          <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
+          <div class="gap"></div>
+          <h3>Compare strategies</h3>
+          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
+          <div id="cmpBox"></div>
+          <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
+        </section>
 
-      <section class="card">
-        <h2>Levels</h2>
-        <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
-        <div class="gap"></div>
-        <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
-        <div class="gap"></div>
-        <h3>Buy and sell walls (live order book)</h3><div id="walls"></div>
-        <div class="gap"></div>
-        <h3>Real liquidations, last hour</h3><div id="lqsum"></div><div id="lqlist"></div>
-        <div class="gap"></div>
-        <h3>Exchanges</h3><div id="exlist"></div>
-        <details class="more"><summary>How these levels are estimated</summary><p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Map sized to open interest across every exchange that loads. Real liquidations come from OKX, Binance and Bybit while this page is open.</p></details>
-      </section>
-    </div>
-
-    <div class="grid2">
-      <section class="card">
-        <h2>Backtest</h2>
-        <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
-        <div class="stats" id="btStats"></div>
-        <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
-        <div class="gap"></div>
-        <h3>Compare strategies</h3>
-        <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
-        <div id="cmpBox"></div>
-        <div class="gap"></div>
-        <h3>Our trades</h3>
-        <div id="btTrades" class="sub"></div>
-        <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
-      </section>
-
-      <section class="card">
-        <h2>Practice</h2>
-        <div class="stats" id="pstats"></div>
-        <div class="ticket">
-          <button class="btn main wide" id="takeCall">Take the call</button>
-          <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
-          <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
-          <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
-          <button class="btn buy" id="pBuy">Buy</button>
-          <button class="btn sell" id="pSell">Sell</button>
-        </div>
-        <p class="out" id="pmsg"></p>
-        <h3>Open trades</h3>
-        <div id="popen" class="sub">No open trades.</div>
-        <div class="gap"></div>
-        <h3>Closed trades</h3>
-        <div id="phist" class="sub">Closed trades show up here.</div>
-        <div class="gap"></div>
-        <h3>Signal calls (automatic)</h3>
-        <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
-        <div id="calls" class="sub"></div>
-        <details class="more"><summary>How practice works</summary><p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p></details>
-        <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
-      </section>
-    </div>
+        <section class="card">
+          <h2>Practice</h2>
+          <div class="stats" id="pstats"></div>
+          <div class="ticket">
+            <button class="btn main wide" id="takeCall">Take the call</button>
+            <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
+            <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
+            <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
+            <button class="btn buy" id="pBuy">Buy</button>
+            <button class="btn sell" id="pSell">Sell</button>
+          </div>
+          <p class="out" id="pmsg"></p>
+          <h3>Open trades</h3>
+          <div id="popen" class="sub">No open trades.</div>
+          <div class="gap"></div>
+          <h3>Closed trades</h3>
+          <div id="phist" class="sub">Closed trades show up here.</div>
+          <div class="gap"></div>
+          <h3>Signal calls (automatic)</h3>
+          <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
+          <div id="calls" class="sub"></div>
+          <details class="more"><summary>How practice works</summary><p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p></details>
+          <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
+        </section>
+      </div>
+    </section>
+  </div>
 
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
@@ -825,18 +815,9 @@ function render() {
   const W = $('why'); W.replaceChildren();
   for (const f of factors) {
     const r = el('div', 'row'); const t = el('div');
-    t.append(el('strong', '', f.name), el('p', '', f.text));
+    t.append(el('strong', '', f.name)); t.title = f.text;
     r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
-  const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
-    for (const z of zs.slice(0, 5)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
-  zl('zup', up); zl('zdn', dn);
-  const wbox = $('walls'); wbox.replaceChildren();
-  if (R.walls && (R.walls.bids.length || R.walls.asks.length)) {
-    const wrow = (w, cls, label) => { const d = el('div', 'z num'); d.append(el('span', cls, label + ' ' + f0(w.px)), el('span', '', usd(w.usd) + ' · ' + ((w.px - price) / price * 100).toFixed(2) + '% away')); return d; };
-    for (const w of R.walls.bids.slice(0, 3)) wbox.append(wrow(w, 'w', 'Buy'));
-    for (const w of R.walls.asks.slice(0, 3)) wbox.append(wrow(w, 'l', 'Sell'));
-  } else wbox.append(el('div', 'sub', 'No clear walls in the top of the book.'));
   const nb = $('newsBox'); nb.replaceChildren();
   const upc = (DJ && DJ.news || []).filter(e => e.t > Date.now() - 15 * 6e4).slice(0, 4);
   if (upc.length) { nb.append(el('h3', '', 'Big US news coming up'));
@@ -845,45 +826,46 @@ function render() {
     nb.append(el('div', 'gap')); }
   const soon = upc.find(e => Math.abs(e.t - Date.now()) < 60 * 6e4);
   if (soon) { const w = el('b', 'warn', ' ' + soon.title + (soon.t > Date.now() ? ' in ' + Math.round((soon.t - Date.now()) / 6e4) + ' min.' : ' just came out.') + ' Expect big swings.'); $('rule').append(w); }
-  const hr = LQ.filter(l => l.t > Date.now() - 36e5), sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
-  const ls = $('lqsum'); ls.replaceChildren();
+  const levels = $('levels'); levels.replaceChildren();
   const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
-  ls.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
-  const ll = $('lqlist'); ll.replaceChildren();
-  for (const l of [...hr].sort((a, b) => b.usd - a.usd).slice(0, 5)) ll.append(zr((l.side > 0 ? 'Long ' : 'Short ') + f0(l.px) + ' · ' + l.ex, usd(l.usd) + ' · ' + new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), l.side > 0 ? 'l' : 'w'));
-  if (!hr.length) ll.append(el('div', 'sub', 'None caught yet. They show up as they happen.'));
-  const xl = $('exlist'); xl.replaceChildren();
-  for (const [n, v] of Object.entries(EX)) xl.append(zr(n, v.ok ? usd(v.oi) + ' open interest' + (v.stream ? ' · live feed on' : '') : v.ok === false ? "Blocked where you are" : 'Loading…', v.ok ? '' : 'sub'));
+  const w = R.walls || { bids: [], asks: [] }, buyW = w.bids[0], sellW = w.asks[0];
+  const wall = (x, cls, label) => zr(label, x ? f0(x.px) + ' · ' + usd(x.usd) + ' · ' + ((x.px - price) / price * 100).toFixed(2) + '% away' : 'none', cls);
+  levels.append(wall(buyW, 'w', 'Buy wall'), wall(sellW, 'l', 'Sell wall'));
+  const hr = LQ.filter(l => l.t > Date.now() - 36e5);
+  const sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
+  levels.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
+  const big = side => [...hr].filter(l => l.side === side).sort((a, b) => b.usd - a.usd)[0];
+  const bl = big(1), bs = big(-1);
+  levels.append(zr('Biggest long', bl ? f0(bl.px) + ' · ' + usd(bl.usd) : 'none', 'l'), zr('Biggest short', bs ? f0(bs.px) + ' · ' + usd(bs.usd) : 'none', 'w'));
+  const live = Object.entries(EX).filter(([, v]) => v.ok).map(([n]) => n), blocked = Object.entries(EX).filter(([, v]) => v.ok === false).map(([n]) => n);
+  $('exstatus').textContent = (live.length ? live.join(' + ') + ' live' : 'Connecting') + (blocked.length ? ' · ' + blocked.join('/') + ' blocked' : '');
 
-  hedging(); track(); managePaper(); paper(); draw(); outlook();
+  hedging(); track(); managePaper(); paper(); draw();
   checkAlerts();
 }
 
 function orders() {
-  const p = R && R.plan, box = $('orders'), top = $('ordersTop'), wrap = $('ordwrap'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
-  box.replaceChildren(); top.replaceChildren(); ORD = []; wrap.hidden = true;
+  const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
+  box.replaceChildren(); ORD = [];
   if (!p) { box.textContent = 'Orders show up with the next call.'; return; }
-  if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk below.'; return; }
-  wrap.hidden = false;
+  if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
-  const line = (what, how, note, label, short) => {
+  const line = (what, how, note) => {
     ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : ''));
     const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d);
-    const t = el('div', 'ordline'); t.append(el('b', '', label), document.createTextNode(' ' + short)); top.append(t);
   };
-  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '', buy ? 'Buy' : 'Sell', q.toFixed(4) + ' BTC ' + (p.better ? 'at ' + f0(p.better) : 'at market'));
-  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.', 'Stop', q.toFixed(4) + ' BTC at ' + f0(p.stop));
-  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.', 'Exit', 'all at ~' + f0(p.flipAt) + ' or the cross');
+  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
+  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
+  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.');
   else {
-    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).', 'Exit 1', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1));
-    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '', 'Exit 2', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2));
+    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
+    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '');
   }
 }
 let ORD = [];
 const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy orders', 1500); } catch { btn.textContent = 'Select and copy'; } };
 $('copyOrders').addEventListener('click', () => copyOrders($('copyOrders')));
-$('copyOrdersTop').addEventListener('click', () => copyOrders($('copyOrdersTop')));
 function sizing() {
   orders();
   const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
@@ -1252,7 +1234,7 @@ document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
   await setTF(Engine.STYLES[STYLE].tE); if (R) render();
   const cm = store.get('btcsig.cmp.' + STYLE, null); showCompare(cm && cm.rows);
-  const bt = store.get('btcsig.bt.' + STYLE, null); if (bt) showBacktest(bt); else { $('btStats').replaceChildren(); $('btTrades').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
+  const bt = store.get('btcsig.bt.' + STYLE, null); if (bt) showBacktest(bt); else { $('btStats').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
 }));
 paintStyle();
 // Alerts: sent by this page while it's open on any device. Each alert goes out once.
@@ -1340,7 +1322,6 @@ async function runBacktest() {
     m.textContent = 'Getting past candles…';
     const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; });
     if (st === STYLE) { showBacktest(res); m.textContent = 'Ran ' + new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' on ' + new Date(res.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(res.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.'; }
-    outlook();
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
 }
@@ -1380,32 +1361,6 @@ $('cmpRun').addEventListener('click', async () => {
   b.disabled = false;
 });
 { const c = store.get('btcsig.cmp.' + STYLE, null); if (c) showCompare(c.rows); }
-// Outlook: what happened in the past after scores like today's, per time window
-const ROWS = [['Next 15 min', 'day', 3], ['Next 30 min', 'day', 6], ['Next hour', 'day', 12], ['Next 4 hours', 'swing', 4], ['Next day', 'swing', 24], ['Next week', 'long', 42]];
-let learning = false;
-async function autoLearn() {
-  if (learning) return; learning = true;
-  for (const st of ['day', 'swing', 'long']) { const c = store.get('btcsig.cal', {})[st]; if (!c || Date.now() - c.t > 12 * 36e5) { try { await learn(st); outlook(); } catch {} } }
-  learning = false;
-}
-function outlook() {
-  const box = $('outlook'); if (!box || !R) return; box.replaceChildren();
-  const cal = store.get('btcsig.cal', {});
-  box.append(el('h3', '', 'Outlook'));
-  for (const [label, st, bars] of ROWS) {
-    const rs = RS[st], c = cal[st] && cal[st].h[bars], row = el('div', 'tr');
-    const left = el('div', 'm'); left.append(el('b', '', label));
-    if (!rs || !c) { left.append(document.createTextNode(learning ? ' · learning from past data…' : ' · waiting for data')); row.append(left); box.append(row); continue; }
-    const s = Backtest.lookup(c, rs.score), p = R.price, lo = p * (1 + s.q25), hi = p * (1 + s.q75);
-    const lean = s.up >= 0.55 ? ['Up', 'w'] : s.up <= 0.45 ? ['Down', 'l'] : ['Coin flip', ''];
-    const zs = [...rs.up.filter(z => z.px <= hi * 1.002), ...rs.dn.filter(z => z.px >= lo * 0.998)].sort((a, b) => b.usd - a.usd)[0];
-    left.append(document.createTextNode(' · likely ' + f0(lo) + ' to ' + f0(hi) + (zs ? ' · magnet ' + f0(zs.px) + ' (' + usd(zs.usd) + ')' : '')));
-    const right = el('span', 'p ' + lean[1], lean[0] + ' ' + Math.round(s.up * 100) + '%');
-    right.title = 'Price was higher ' + Math.round(s.up * 100) + '% of the time after scores like now (' + s.n + ' times).';
-    row.append(left, right); box.append(row);
-  }
-  const more = el('details', 'more'); more.append(el('summary', '', 'How to read this'), el('p', 'fine', '"Up 58%" means price was higher that often after scores like today’s in the past. Near 50% is a coin flip. "Likely" is where price ended half the time. Magnet is the biggest liquidation zone inside that range. Learned from your backtests, refreshed every 12 hours.')); box.append(more);
-}
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   $('btMsg').textContent = sty + ' rules on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.';
@@ -1418,10 +1373,6 @@ function showBacktest(r) {
   stat('Avg per trade', (r.avgR >= 0 ? '+' : '') + r.avgR.toFixed(2) + 'R', r.avgR >= 0 ? 'w' : 'l');
   stat('Profit factor', r.pf == null ? '—' : r.pf.toFixed(2));
   stat('Worst drop', '−' + (r.maxDD * 100).toFixed(1) + '%', 'l');
-  const tb = $('btTrades'); tb.replaceChildren();
-  for (const x of r.trades.slice(-15).reverse()) { const row = el('div', 'tr'), mm = el('div', 'm');
-    mm.append(el('b', '', (x.side > 0 ? 'Long ' : 'Short ') + f0(x.entry)), document.createTextNode(' · ' + x.why + ' · ' + new Date(x.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
-    row.append(mm, el('span', 'p ' + (x.pnl > 0 ? 'w' : 'l'), money(x.pnl, true) + ' · ' + (x.r >= 0 ? '+' : '') + x.r.toFixed(1) + 'R')); tb.append(row); }
   const cv = $('btCurve'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -1440,8 +1391,13 @@ async function tick() {
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
+document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
+  if (btn.dataset.tab === 'test') { const s = store.get('btcsig.bt.' + STYLE, null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); }
+}));
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
-openStreams(); tick().then(() => setTimeout(autoLearn, 3000)); setInterval(tick, 15000);
+openStreams(); tick(); setInterval(tick, 15000);
 </script>
 </body>
 </html>
