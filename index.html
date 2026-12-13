@@ -26,23 +26,29 @@ h1{margin:0;font-size:18px;font-weight:700}
 .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
 .live.on{background:var(--up)} .live.err{background:var(--down)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
-.top{flex:none;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
-.call{display:flex;align-items:center;gap:12px}
-.badge{font-size:20px;font-weight:700;padding:3px 14px;border-radius:8px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
+.top{flex:none;display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;padding:8px}
+.toprow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.toprow .call{flex:1;min-width:260px}
+.toprow .stylebar{flex:none}
+.toprow .plan{flex:1;min-width:0}
+.toprow .sizebar{flex:none}
+.call{display:flex;align-items:center;gap:10px}
+.badge{font-size:17px;font-weight:700;padding:2px 11px;border-radius:7px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(47,208,138,.1)}
 .badge.short{border-color:var(--down);color:var(--down);background:rgba(255,93,108,.1)}
 .meter{flex:1;min-width:0}
 .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--down),#3a4566 35%,#3a4566 65%,var(--up))}
 .bar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
-.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.plan div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 7px;min-width:0}
-.plan b{display:block;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plan span{display:block;font-size:15px;font-weight:600}
-.plan small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.plan div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}
+.plan b{display:block;font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan span{display:block;font-size:14px;font-weight:600}
+.plan small{display:block;color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
-.note{margin:0;color:var(--muted);font-size:12.5px}
+.note{margin:0;color:var(--muted);font-size:12px}
 .note b{color:var(--text);font-weight:600}
+.top #rule{font-size:11px;line-height:1.3}
 .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .tabs{display:flex;gap:4px;flex:none}
 .tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
@@ -54,10 +60,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .context{min-height:0;overflow:auto}
 .chartcard{display:flex;flex-direction:column;gap:6px;min-height:0}
 .chartcard .chartbox{flex:1;min-height:260px}
-.more summary{cursor:pointer;color:var(--accent);font:600 12.5px var(--sans);padding:2px 0}
+.more summary{cursor:pointer;color:var(--accent);font:600 11.5px var(--sans);padding:1px 0}
 .more[open] summary{margin-bottom:6px}
 .sizebar{margin:0}
-.sizebar input{width:112px}
+.sizebar input{width:92px;font-size:13px;padding:4px 6px}
 input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 h2{margin:0 0 6px;font-size:16px;font-weight:700}
 .chartbox{flex:1;min-height:0;position:relative}
@@ -125,8 +131,9 @@ a{color:var(--accent)}
 .newsrow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
 .warn{color:var(--accent);font-weight:600}
 .out+.out{margin-top:6px}
-.stylebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.stylebar .seg button{font-family:var(--sans)}
+.stylebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stylebar .seg button{font-family:var(--sans);font-size:11px;padding:3px 6px}
+.stylebar .sub{font-size:11px}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px 38px 34px 56px;gap:6px;align-items:start}
 .cmp>span{text-align:right;font-size:12px}.cmp>span:first-child{text-align:left;font-size:12.5px;font-weight:600}
 .cmp small{display:none;font-weight:400;margin-top:2px}.cmp:hover small,.cmp.open small{display:block}
@@ -135,7 +142,7 @@ a{color:var(--accent)}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
 @media(min-width:900px){.livegrid{grid-template-columns:1.6fr 1fr}.testgrid{grid-template-columns:1fr 1fr}}
-@media(max-width:899px){.livegrid{flex:none}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}}
+@media(max-width:899px){.livegrid{flex:none}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
@@ -155,6 +162,7 @@ a{color:var(--accent)}
   </header>
 
   <section class="card top" aria-live="polite">
+    <div class="toprow">
     <div class="call">
       <div class="badge" id="badge">WAIT</div>
       <div class="meter">
@@ -163,13 +171,16 @@ a{color:var(--accent)}
       </div>
     </div>
     <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div><span class="sub" id="styleHint"></span></div>
+    </div>
+    <div class="toprow">
     <div class="plan" id="plan"></div>
-    <p class="note" id="rule"></p>
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
       <button class="btn sm" id="copyOrders">Copy orders</button>
     </div>
+    </div>
+    <p class="note" id="rule"></p>
     <details class="more">
       <summary>Orders and hedge</summary>
       <div id="orders" class="sub"></div>
@@ -793,16 +804,14 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', '~' + f0(plan.flipAt), pct(plan.flipAt));
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
-    $('rule').replaceChildren('Trend following on ' + Engine.STYLES[STYLE].tE + ' candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. Out on the opposite cross or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop. ', el('b', '', 'Orders to place are below.'));
+    $('rule').textContent = '20/50 cross on ' + Engine.STYLES[STYLE].tE + ' · exit on the flip or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop.';
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit 1', f0(plan.t1), plan.rr1.toFixed(1) + 'R · ' + pct(plan.t1));
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
-    $('rule').innerHTML = '';
-    $('rule').append('Sell half at exit 1, then move your stop to entry. ',
-      el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are below.'));
+    $('rule').textContent = 'Half off at Exit 1, stop to entry. ' + (plan.t1FromWall ? 'Exit 1 is just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 is on a liquidation zone.' : 'Exit 1 is 2x risk.');
   } else {
     cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
     cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
@@ -1227,7 +1236,7 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: 'Holds a few hours. 5m and 1h candles.', swing: 'Holds a few days. 1h and 4h candles.', long: 'Holds weeks. Follows the 4h trend.', trend: 'Follows the 20/50 cross on 1h. Out on the flip or a 2x swing stop.' };
+const HINT = { day: '5m + 1h · hours', swing: '1h + 4h · days', long: '4h trend · weeks', trend: '20/50 cross · 1h · flip or 2x stop' };
 function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
