@@ -53,10 +53,14 @@ h1{margin:0;font-size:18px;font-weight:700}
 .tabs{display:flex;gap:4px;flex:none}
 .tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
 .tabs button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
-.pane{flex:1;min-height:0;overflow:auto;display:none;flex-direction:column}
-.pane.on{display:flex}
-.livegrid{display:grid;grid-template-columns:1fr;gap:8px;flex:1;min-height:0}
-.testgrid{display:grid;grid-template-columns:1fr;gap:8px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.practice{display:none;min-height:0;overflow:auto}
+body.test .practice{display:block}
+.btOverlay{display:none;position:absolute;left:8px;bottom:8px;width:min(370px,58%);max-height:calc(100% - 16px);overflow:auto;z-index:3;background:rgba(11,16,32,.95);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+body.test .btOverlay{display:block}
+.btOverlay h3{margin:8px 0 4px}
+.btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.btHead h2{margin:0}
 .context{min-height:0;overflow:auto}
 .chartcard{display:flex;flex-direction:column;gap:6px;min-height:0}
 .chartcard .chartbox{flex:1;min-height:260px}
@@ -93,7 +97,9 @@ canvas{touch-action:none;cursor:grab}
 .row strong{font-weight:600;font-size:13px}
 h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
 .z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
-.z span:last-child{color:var(--muted)}
+.z span:first-child{white-space:nowrap;flex:none}
+.z span:last-child{color:var(--muted);text-align:right}
+.context .z{font-size:12.5px}
 .fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
 label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
 input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:500 14px var(--mono)}
@@ -143,8 +149,8 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.livegrid{grid-template-columns:1.6fr 1fr}.testgrid{grid-template-columns:1fr 1fr}}
-@media(max-width:899px){.livegrid{flex:none}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 250px}body.test .workspace{grid-template-columns:minmax(0,1fr) 300px 250px}}
+@media(max-width:899px){.workspace{grid-template-columns:1fr;flex:none}body.test .workspace{grid-template-columns:1fr}.btOverlay{width:calc(100% - 16px)}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
@@ -189,9 +195,8 @@ a{color:var(--accent)}
   </nav>
 
   <div class="body">
-    <section class="pane on" id="pane-live" role="tabpanel">
-      <div class="livegrid">
-        <section class="card chartcard">
+    <div class="workspace">
+<section class="card chartcard">
           <div class="tools">
             <div class="seg" role="group" aria-label="Timeframe">
               <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
@@ -204,7 +209,21 @@ a{color:var(--accent)}
               <button data-act="heat" id="heatBtn" title="Show or hide the heatmap">Heatmap</button>
             </div>
           </div>
-          <div class="chartbox"><div class="info" id="info" hidden></div><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
+          <div class="chartbox">
+            <div class="info" id="info" hidden></div>
+            <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
+            <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
+   <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="stats" id="btStats"></div>
+          <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
+          <div class="gap"></div>
+          <h3>Compare strategies</h3>
+          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
+          <div id="cmpBox"></div>
+          <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
+            </div>
+          </div>
           <div class="legend">
             <span class="lgroup">Your trade</span>
             <span><i style="background:#ff8f3f"></i>Stop</span>
@@ -225,44 +244,7 @@ a{color:var(--accent)}
           </div>
         </section>
 
-        <section class="card context">
-          <h2>Why this call</h2>
-          <div id="why"></div>
-          <div id="newsBox"></div>
-          <h2>Levels</h2>
-          <div id="levels"></div>
-          <p class="sub" id="exstatus"></p>
-          <p class="sub" id="styleHint"></p>
-          <p class="note" id="rule"></p>
-    <details class="more">
-      <summary>Orders and hedge</summary>
-      <div id="orders" class="sub"></div>
-      <p class="out" id="size"></p>
-      <div class="gap"></div>
-      <h3>Hedge</h3>
-      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
-      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
-      <p class="out" id="hedge"></p>
-    </details>
-        </section>
-      </div>
-    </section>
-
-    <section class="pane" id="pane-test" role="tabpanel">
-      <div class="testgrid">
-        <section class="card">
-          <h2>Backtest</h2>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
-          <div class="stats" id="btStats"></div>
-          <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
-          <div class="gap"></div>
-          <h3>Compare strategies</h3>
-          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
-          <div id="cmpBox"></div>
-          <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
-        </section>
-
-        <section class="card">
+<section class="card practice" id="practiceCard">
           <h2>Practice</h2>
           <div class="stats" id="pstats"></div>
           <div class="ticket">
@@ -286,8 +268,28 @@ a{color:var(--accent)}
           <details class="more"><summary>How practice works</summary><p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p></details>
           <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
         </section>
-      </div>
-    </section>
+
+<section class="card context">
+          <h2>Why this call</h2>
+          <div id="why"></div>
+          <div id="newsBox"></div>
+          <h2>Levels</h2>
+          <div id="levels"></div>
+          <p class="sub" id="exstatus"></p>
+          <p class="sub" id="styleHint"></p>
+          <p class="note" id="rule"></p>
+    <details class="more">
+      <summary>Orders and hedge</summary>
+      <div id="orders" class="sub"></div>
+      <p class="out" id="size"></p>
+      <div class="gap"></div>
+      <h3>Hedge</h3>
+      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
+      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
+      <p class="out" id="hedge"></p>
+    </details>
+        </section>
+    </div>
   </div>
 
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
@@ -995,10 +997,12 @@ function draw() {
   const e20 = Engine.ema(k.map(c => c.c), 20), e50 = Engine.ema(k.map(c => c.c), 50);
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
   // Level labels sit on a dark plate so they stay readable over candles and heatmap.
+  const usedY = [];
   const lbl = (text, px, py, col, align = 'left') => {
     x.font = '600 12px ' + css('--sans');
     const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
-    const ly = Math.max(top + 12, Math.min(bot - 2, py));
+    let ly = Math.max(top + 12, Math.min(bot - 2, py));
+    if (align !== 'right') { for (let k = 0; k < 5 && usedY.some(u => Math.abs(u - ly) < 15); k++) ly += 15; ly = Math.min(bot - 2, ly); usedY.push(ly); }
     x.fillStyle = 'rgba(11,16,32,.90)'; x.fillRect(lx, ly - 11, tw, 15);
     x.fillStyle = col; x.textAlign = 'left'; x.fillText(text, lx + 5, ly);
   };
@@ -1435,9 +1439,10 @@ for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['h
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
 document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
+  document.body.classList.toggle('test', btn.dataset.tab === 'test');
   if (btn.dataset.tab === 'test') { const s = store.get('btcsig.bt.' + STYLE, null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); }
 }));
+$('btClose').addEventListener('click', () => document.querySelector('.tabs button[data-tab="live"]').click());
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
 openStreams(); tick(); setInterval(tick, 15000);
 </script>
