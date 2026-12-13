@@ -61,6 +61,9 @@ body.test .btOverlay{display:block}
 .btOverlay h3{margin:8px 0 4px}
 .btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .btHead h2{margin:0}
+.filterrow{display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 0}
+.filterrow label{flex-direction:row;align-items:center;gap:4px;font-size:11px;color:var(--muted);margin:0}
+.filterrow input{margin:0}
 .context{min-height:0;overflow:auto}
 .chartcard{display:flex;flex-direction:column;gap:6px;min-height:0}
 .chartcard .chartbox{flex:1;min-height:260px}
@@ -216,6 +219,14 @@ a{color:var(--accent)}
             <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
           <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
+            <label><input type="checkbox" id="fVol"> Volume 1x+</label>
+            <label><input type="checkbox" id="fTrend1h"> Big trend agrees</label>
+            <label><input type="checkbox" id="fDaily"> Daily trend agrees</label>
+            <label><input type="checkbox" id="fHours"> US hours 13-21 UTC</label>
+            <label><input type="checkbox" id="fChop"> Skip chop</label>
+            <label><input type="checkbox" id="fWall"> No wall ahead</label>
+          </div><p class="fine">Applies to live calls and to both backtest depths. Walls need the live order book, so that one only works on live calls.</p></details>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
           <div class="gap"></div>
@@ -475,6 +486,10 @@ const Engine = (() => {
         : `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids. No clear walls.`);
     add('Funding', 5, -clamp(fundYr / 0.4),
       `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
+    if (spot) { const basis = (price - spot) / spot; add('Basis', 8, -clamp(basis / 0.0003),
+      `Perp is ${basis >= 0 ? 'above' : 'below'} spot by ${(Math.abs(basis) * 100).toFixed(3)}%. ${basis > 0.0002 ? 'Longs pay up.' : basis < -0.0002 ? 'Shorts pay up.' : 'Nothing stretched.'}`); }
+    if (D.fundingPrev != null && ctx.funding != null) { const fchg = ctx.funding - D.fundingPrev; add('Funding change', 6, -clamp(fchg / 0.0002),
+      `Funding ${fchg >= 0 ? 'rose' : 'fell'} ${(Math.abs(fchg) * 100).toFixed(3)} points in a day. ${fchg > 0.0001 ? 'Longs are crowding in.' : fchg < -0.0001 ? 'Crowding is unwinding.' : 'Little change.'}`); }
     let score = f.reduce((s, x) => s + x.pts, 0);
     let side = score >= 35 ? 1 : score <= -35 ? -1 : 0, trend = null;
     if (cfg.mode === 'trend') {
@@ -484,6 +499,15 @@ const Engine = (() => {
       let j = n - 1; while (j > 1 && Math.sign(a20[j - 1] - a50[j - 1]) === side) j--;
       trend = { since: k5[j].t, crossPx: c5[j], flipAt: a50[n - 1], gap: (a20[n - 1] - a50[n - 1]) / a50[n - 1] };
     }
+    // Optional filters, off unless switched on. A blocked call shows why.
+    const F = D.filters || {}, hr = new Date(D.now || Date.now()).getUTCHours();
+    const blocked = why => { f.push({ name: 'Filter', weight: 0, v: 0, pts: 0, text: why }); side = 0; };
+    if (side && F.hours && !(hr >= 13 && hr < 21)) blocked('Outside the US session (13:00 to 21:00 UTC).');
+    if (side && F.vol && relV < 1) blocked(`Volume is ${relV.toFixed(1)}x normal. The filter wants 1x or more.`);
+    if (side && F.trend1h) { const h20 = last(ema(c1, 20)); if (Math.sign(h20 - h50) !== side) blocked(`The ${cfg.tT} trend is ${h20 > h50 ? 'up' : 'down'}, so this ${side > 0 ? 'long' : 'short'} waits.`); }
+    if (side && F.chop && !(Math.abs(e20 - e50) >= 0.25 * a && (side > 0 ? price > vw : price < vw))) blocked('The 20 and 50 are too close, or price is on the wrong side of VWAP.');
+    if (side && F.wall && (side > 0 ? wl.ask && (wl.ask.px - price) / price <= 0.003 : wl.bid && (price - wl.bid.px) / price <= 0.003)) blocked('A wall sits within 0.3% of the entry.');
+    if (side && F.daily && D.k1d && D.k1d.length > 60) { const dc = D.k1d.map(x => x.c), dt = Math.sign(last(ema(dc, 20)) - last(ema(dc, 50))); if (dt && dt !== side) blocked(`The daily trend is ${dt > 0 ? 'up' : 'down'}, so this ${side > 0 ? 'long' : 'short'} waits.`); }
 
     const mkPlan = s => {
       const entry = price;
@@ -508,11 +532,12 @@ const Engine = (() => {
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
     };
     let plan = side ? mkPlan(side) : null;
-    if (trend) {
+    if (trend && side) {
       const sm = D.stopMult || cfg.stopMult, from = trend.crossPx, stop = from - side * sm * a;
       const late = Math.abs(price - from) > sm * a, live = late || side * (price - stop) <= 0 ? price - side * sm * a : stop;
       plan = { side, entry: price, stop: live, t1: null, t2: null, risk: Math.abs(price - live), trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late };
     }
+    if (plan && !(plan.risk > 0)) plan = null;
     const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
@@ -544,9 +569,27 @@ if (typeof module !== 'undefined') module.exports = Engine;
 const Backtest = (() => {
   const FEE = 0.00045, STEP = 3;
   const lowerBound = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; a[m].t0 < t ? lo = m + 1 : hi = m; } return lo; };
-  async function run({ k5, k1h, k4h, funding, oiUsd, style = 'day', rule = 'score', seed = 0 }, progress = () => {}) {
+  const rs = (k, ms) => { const out = []; let cur = null; for (const x of k) { const b = Math.floor(x.t / ms) * ms; if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v || 0 }; } else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cur.v += x.v || 0; } } if (cur) out.push(cur); return out; };
+  const emaArr = (c, p) => { const a = 2 / (p + 1); let e = c[0]; return c.map(v => (e = v * a + e * (1 - a))); };
+  function gateArrays(k) {
+    const n = k.length, vAvg = new Array(n), vw = new Array(n), t1 = new Array(n), dt = new Array(n);
+    let sum = 0;
+    for (let i = 0; i < n; i++) { sum += k[i].v || 0; if (i >= 20) sum -= k[i - 20].v || 0; vAvg[i] = sum / Math.min(20, i + 1); }
+    let day = -1, pv = 0, vv = 0;
+    for (let i = 0; i < n; i++) { const d = Math.floor(k[i].t / 864e5); if (d !== day) { day = d; pv = 0; vv = 0; } pv += (k[i].h + k[i].l + k[i].c) / 3 * (k[i].v || 0); vv += k[i].v || 0; vw[i] = vv ? pv / vv : k[i].c; }
+    const h1 = rs(k, 36e5), hc = h1.map(x => x.c), h20 = emaArr(hc, 20), h50 = emaArr(hc, 50);
+    let j = 0;
+    for (let i = 0; i < n; i++) { while (j + 1 < h1.length && h1[j + 1].t <= k[i].t) j++; t1[i] = Math.sign(h20[j] - h50[j]); }
+    const d1 = rs(k, 864e5), dc = d1.map(x => x.c), d20 = emaArr(dc, 20), d50 = emaArr(dc, 50);
+    j = 0;
+    for (let i = 0; i < n; i++) { while (j + 1 < d1.length && d1[j + 1].t + 864e5 <= k[i].t) j++; dt[i] = Math.sign(d20[j] - d50[j]); }
+    return { vAvg, vw, t1, dt };
+  }
+  async function run({ k5, k1h, k4h, funding, oiUsd, style = 'day', rule = 'score', seed = 0, filters = null }, progress = () => {}) {
     let sd = seed || 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const msE = k5[1].t - k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h[1].t - k4h[0].t, H20 = 500 * msT, H5 = 500 * msE;
+    const k1d = resample(k4h, 864e5);
+    const dClosed = t => { let lo = 0, hi = k1d.length; while (lo < hi) { const m = (lo + hi) >> 1; k1d[m].t + 864e5 <= t ? lo = m + 1 : hi = m; } return k1d.slice(0, lo); };
     const it4 = Engine.liqItems(k4h).sort((a, b) => a.t0 - b.t0);
     const it1 = Engine.liqItems(k1h).sort((a, b) => a.t0 - b.t0);
     const it5 = Engine.liqItems(k5).sort((a, b) => a.t0 - b.t0);
@@ -579,7 +622,7 @@ const Backtest = (() => {
       if (h1.length < 60 || h4.length < 2) continue;
       const s5 = k5.slice(Math.max(0, i - 499), i + 1);
       const items = win(it4, 0, now - H20).concat(win(it1, now - H20, now - H5), win(it5, now - H5, now));
-      const R = Engine.analyze({ style, k5: s5, k1h: h1, k4h: h4, items, now, oiTotal: oiUsd,
+      const R = Engine.analyze({ style, k5: s5, k1h: h1, k4h: h4, items, now, oiTotal: oiUsd, k1d: dClosed(now), filters,
         ctx: { markPx: c.c, funding: fundAt(now), openInterest: 0, dayNtlVlm: 0 }, book: { bids: [], asks: [] } });
       samples.push({ i, s: R.score });
       if (pos) continue;
@@ -641,8 +684,9 @@ const Backtest = (() => {
       entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
   };
-  function simple(k, key, stopMult) {
+  function simple(k, key, stopMult, filters) {
     const S = STRATS[key], I = indicators(k);
+    const G = filters && Object.values(filters).some(Boolean) ? gateArrays(k) : null;
     let eq = 10000, peak = eq, maxDD = 0, pos = null, pending = 0, until = 0; const trades = [], curve = [];
     for (let i = 300; i < k.length - 1; i++) {
       const c = k[i];
@@ -669,6 +713,14 @@ const Backtest = (() => {
         if (pending && (pending > 0 ? c.l <= I.e20[i] : c.h >= I.e20[i])) { side = pending; pending = 0; }
       } else side = S.entry(I, i, k);
       if (!side) continue;
+      if (G) {
+        const hr = new Date(c.t).getUTCHours();
+        if (filters.hours && !(hr >= 13 && hr < 21)) continue;
+        if (filters.vol && !(c.v >= G.vAvg[i])) continue;
+        if (filters.chop && !(Math.abs(I.e20[i] - I.e50[i]) >= 0.25 * I.atr[i] && (side > 0 ? c.c > G.vw[i] : c.c < G.vw[i]))) continue;
+        if (filters.trend1h && G.t1[i] && G.t1[i] !== side) continue;
+        if (filters.daily && G.dt[i] && G.dt[i] !== side) continue;
+      }
       const entry = k[i + 1].o, stop = S.stop(I, i, side, entry, stopMult), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
       pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, t1: S.partial ? entry + side * (S.t1r || 1) * risk : null, qty, half: false, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd, why: [] };
@@ -764,6 +816,12 @@ let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
 if (store.get('btcsig.rules', 0) < 3) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 3); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
+const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
+for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
+  const box = document.getElementById(id); if (!box) continue;
+  box.checked = !!FILTERS[key];
+  box.addEventListener('change', () => { FILTERS[key] = box.checked ? 1 : 0; store.set('btcsig.filters', FILTERS); });
+}
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
   const [k5, k1h, k4h, k1d, k1w, mc, bk, sp] = await Promise.all([
@@ -783,6 +841,7 @@ async function load() {
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   await loadDJ();
+  if (!HC.fprev || Date.now() - HC.fprev.at > 10 * 60e3) { try { const fh = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: Date.now() - 2 * 864e5 }); HC.fprev = { at: Date.now(), rate: fh.length ? +fh[0].fundingRate : null }; } catch {} }
   // run every style: the one you trade now each time, the others every few minutes
   for (const st of Object.keys(Engine.STYLES)) {
     if (st !== STYLE && RS[st] && Date.now() - RSat[st] < 3 * 60e3) continue;
@@ -792,7 +851,7 @@ async function load() {
 }
 function runStyle(st) {
   const s = Engine.STYLES[st];
-  RS[st] = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey) });
+  RS[st] = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
   RSat[st] = Date.now();
 }
 
@@ -837,6 +896,7 @@ function render() {
   for (const f of factors) {
     const r = el('div', 'row'); const t = el('div');
     t.append(el('strong', '', f.name)); t.title = f.text;
+    if (f.name === 'Filter') t.append(el('div', 'sub', f.text));
     r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
   const nb = $('newsBox'); nb.replaceChildren();
@@ -875,7 +935,7 @@ function render() {
 function orders() {
   const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
   box.replaceChildren(); ORD = [];
-  if (!p) { box.textContent = 'Orders show up with the next call.'; return; }
+  if (!p || !(p.risk > 0)) { box.textContent = 'Orders show up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
@@ -1348,15 +1408,15 @@ async function histSeries(tf, n) {
   return K([...out.values()].sort((a, b) => a.t - b.t));
 }
 // Five years of 5m candles from Binance's public monthly files, packed as
-// uint32 seconds plus price deltas in cents. Hyperliquid only keeps about
-// 17 days of 5m, so the long replay reads this file instead.
+// uint32 seconds, price deltas in cents and volume in hundredths of a BTC.
+// Hyperliquid only keeps about 17 days of 5m, so the long replay reads this file.
 let DEEP5 = null;
 function resample(k, ms) {
   const out = []; let cur = null;
   for (const x of k) {
     const b = Math.floor(x.t / ms) * ms;
-    if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: 0 }; }
-    else { if (x.h > cur.h) cur.h = x.h; if (x.l < cur.l) cur.l = x.l; cur.c = x.c; }
+    if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v || 0 }; }
+    else { if (x.h > cur.h) cur.h = x.h; if (x.l < cur.l) cur.l = x.l; cur.c = x.c; cur.v += x.v || 0; }
   }
   if (cur) out.push(cur);
   return out;
@@ -1374,11 +1434,11 @@ async function loadDeep(onProgress = () => {}) {
   const dv = new DataView(buf), n = dv.getUint32(4, true);
   let t = dv.getUint32(8, true), p = dv.getUint32(24, true);
   const k = new Array(n);
-  k[0] = { t: t * 1000, o: dv.getUint32(12, true) / 100, h: dv.getUint32(16, true) / 100, l: dv.getUint32(20, true) / 100, c: p / 100, v: 0 };
-  for (let i = 1, off = 28; i < n; i++, off += 20) {
+  k[0] = { t: t * 1000, o: dv.getUint32(12, true) / 100, h: dv.getUint32(16, true) / 100, l: dv.getUint32(20, true) / 100, c: p / 100, v: dv.getUint32(28, true) / 100 };
+  for (let i = 1, off = 32; i < n; i++, off += 24) {
     t += dv.getUint32(off, true);
     const o = p + dv.getInt32(off + 4, true), h = p + dv.getInt32(off + 8, true), l = p + dv.getInt32(off + 12, true), c = p + dv.getInt32(off + 16, true);
-    k[i] = { t: t * 1000, o: o / 100, h: h / 100, l: l / 100, c: c / 100, v: 0 };
+    k[i] = { t: t * 1000, o: o / 100, h: h / 100, l: l / 100, c: c / 100, v: dv.getUint32(off + 20, true) / 100 };
     p = c;
   }
   return (DEEP5 = k);
@@ -1395,7 +1455,7 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   if (depth === 5) {
     const base = await loadDeep(load), tE = Engine.STYLES[st].tE, ms = TF[tE];
     const k5 = ms === TF['5m'] ? base : resample(base, ms);
-    const shown = Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult);
+    const shown = Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult, FILTERS);
     const step = Math.max(1, Math.ceil(shown.curve.length / 600));
     const keep = { ...shown, samples: undefined, label: '5-year trend replay (20/50 cross, ' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
     store.set('btcsig.bt.' + st, keep);
@@ -1403,9 +1463,9 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   }
   const [k5, k1h, k4h] = await histFor(st), funding = await getFunding();
   // The pure trend style has no score to calibrate; its own replay is the result.
-  const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, progress);
+  const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9, filters: FILTERS }, progress);
   if (res) saveCal(st, res, k5);
-  const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult) : res;
+  const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult, FILTERS) : res;
   const keep = { ...shown, samples: undefined, curve: shown.curve.filter((_, i) => i % 4 === 0) };
   store.set('btcsig.bt.' + st, keep);
   return keep;
@@ -1441,13 +1501,13 @@ $('cmpRun').addEventListener('click', async () => {
     m.textContent = 'Testing our signals…';
     if (Engine.STYLES[st].mode === 'trend') {
       const sm = Engine.STYLES[st].stopMult;
-      add('Our signals (trend, ' + sm + 'x stop)', 'Follows the ' + Engine.STYLES[st].tE + ' 20/50 average cross with a ' + sm + 'x swing stop.', Backtest.simple(k5, 'trend', sm), true);
-      add('Score signals', 'The day/swing score used on the same candles.', await Backtest.run({ style: 'day', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }));
+      add('Our signals (trend, ' + sm + 'x stop)', 'Follows the ' + Engine.STYLES[st].tE + ' 20/50 average cross with a ' + sm + 'x swing stop.', Backtest.simple(k5, 'trend', sm, FILTERS), true);
+      add('Score signals', 'The day/swing score used on the same candles.', await Backtest.run({ style: 'day', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }));
     }
-    else add('Our signals', 'Score from trend, liquidations, buy/sell pressure and funding. Exits at liquidation zones.', await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }), true);
+    else add('Our signals', 'Score from trend, liquidations, buy/sell pressure and funding. Exits at liquidation zones.', await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }), true);
     m.textContent = 'Testing liquidation magnet…';
-    add('Liquidation magnet only', 'Trade toward whichever side has more nearby liquidations. Nothing else.', await Backtest.run({ style: st, rule: 'magnet', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }));
-    for (const [key, s] of Object.entries(Backtest.STRATS)) { if (st === 'trend' && key === 'trend') continue; m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key)); }
+    add('Liquidation magnet only', 'Trade toward whichever side has more nearby liquidations. Nothing else.', await Backtest.run({ style: st, rule: 'magnet', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }));
+    for (const [key, s] of Object.entries(Backtest.STRATS)) { if (st === 'trend' && key === 'trend') continue; m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key, 0, FILTERS)); }
     add('Just buy and hold', 'Buy BTC at the start and do nothing.', Backtest.hold(k5));
     rows.sort((a, b) => b.ret - a.ret);
     store.set('btcsig.cmp.' + st, { t: Date.now(), rows, from: k5[300].t, to: k5[k5.length - 1].t });
