@@ -43,6 +43,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
 .note{margin:0;color:var(--muted);font-size:12.5px}
 .note b{color:var(--text);font-weight:600}
+.ordwrap{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.ordtop{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;flex:1;min-width:0}
+.ordline{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ordline b{color:var(--muted);font-weight:600}
 .body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
@@ -119,7 +123,7 @@ a{color:var(--accent)}
 .out+.out{margin-top:6px}
 .stylebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stylebar .seg button{font-family:var(--sans)}
-.cmp{display:grid;grid-template-columns:minmax(0,1fr) 62px 46px 40px 62px;gap:6px;align-items:start}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px 38px 34px 56px;gap:6px;align-items:start}
 .cmp>span{text-align:right;font-size:12px}.cmp>span:first-child{text-align:left;font-size:12.5px;font-weight:600}
 .cmp small{display:none;font-weight:400;margin-top:2px}.cmp:hover small,.cmp.open small{display:block}
 .cmp.ours>span:first-child{color:var(--accent)}
@@ -133,7 +137,7 @@ a{color:var(--accent)}
   .pane:not(#pane-chart){grid-column:2;grid-row:2}
   .tabs [data-tab="chart"]{display:none}
 }
-@media(max-width:480px){.spotx{display:none}}
+@media(max-width:480px){.ordtop{grid-template-columns:1fr}.spotx{display:none}}
 @media(max-height:640px){.plan small{display:none}.note{display:none}}
 </style>
 </head>
@@ -159,9 +163,10 @@ a{color:var(--accent)}
         <div class="scale num"><span>Short</span><span id="score">Score 0</span><span>Long</span></div>
       </div>
     </div>
-    <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button></div><span class="sub" id="styleHint"></span></div>
+    <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div><span class="sub" id="styleHint"></span></div>
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
+    <div class="ordwrap" id="ordwrap" hidden><div class="ordtop" id="ordersTop"></div><button class="btn sm" id="copyOrdersTop">Copy orders</button></div>
   </section>
 
   <div class="body">
@@ -196,6 +201,8 @@ a{color:var(--accent)}
         <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
         <span><i style="background:#ff5d6c;border-radius:50%"></i>Longs liquidated</span>
         <span><i style="background:#2fd08a;border-radius:50%"></i>Shorts liquidated</span>
+        <span><i style="background:var(--up)"></i>Buy wall</span>
+        <span><i style="background:var(--down)"></i>Sell wall</span>
         <span>Tap a level for details</span>
         <span class="num" id="range" style="margin-left:auto"></span>
       </div>
@@ -212,12 +219,16 @@ a{color:var(--accent)}
       <p class="out">A call fires when the score passes +35 or −35. Entry is the current price, or a better fill near the fast average.</p>
       <p class="out">The stop goes 1.5x the normal 5-minute swing away, or just past the last hour's low (high for shorts), whichever is wider.</p>
       <p class="out">Exit 1 is the biggest liquidation zone in your direction that pays at least as much as you risk, up to 6x. If there isn't one, it's 2x your risk. Exit 2 is the next big zone after that, or 1.5x your risk past exit 1. Price tends to get pulled toward big zones because those liquidations fire as forced buys or sells.</p>
+      <p class="out">Big resting orders are walls. A buy wall below price is support; a sell wall above is resistance. A big wall nearby leans the score toward that side, and Exit 1 moves just before the nearest wall when it is closer than a liquidation zone.</p>
+      <p class="out">The Trend style ignores the score. It stays long while the 20/50 average on the entry candles is crossed up, short while it is crossed down, and exits on the opposite cross or a 2x swing stop. It wins less often, but its winners run.</p>
     </section>
 
     <section class="card pane" id="pane-zones" role="tabpanel">
       <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
       <div class="gap"></div>
       <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
+      <div class="gap"></div>
+      <h3>Buy and sell walls (live order book)</h3><div id="walls"></div>
       <div class="gap"></div>
       <h3>Real liquidations, last hour</h3><div id="lqsum"></div><div id="lqlist"></div>
       <div class="gap"></div>
@@ -256,7 +267,7 @@ a{color:var(--accent)}
       <div class="gap"></div>
       <h3>Our trades</h3>
       <div id="btTrades" class="sub"></div>
-      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book, open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term. Past results don't promise future ones.</p>
+      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p>
     </section>
 
     <section class="card pane" id="pane-record" role="tabpanel">
@@ -381,11 +392,37 @@ const Engine = (() => {
     return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
   }
 
+  // Big resting orders ("walls") in the live order book. A level is a wall when
+  // its notional dwarfs the typical level; the nearest one each side marks
+  // support and resistance. The book has no history, so walls never enter a backtest.
+  function walls(book, price) {
+    const levels = (arr, side) => (arr || []).map(x => ({ px: +x.px, usd: +x.px * +x.sz, side })).filter(x => x.px > 0 && x.usd > 0);
+    const all = levels(book && book.bids, 1).concat(levels(book && book.asks, -1));
+    const none = { bids: [], asks: [], bid: null, ask: null, bias: 0, range: 0, median: 0, floor: 0 };
+    if (!all.length) return none;
+    const range = price * 0.02;
+    const near = all.filter(x => Math.abs(x.px - price) <= range);
+    if (near.length < 6) return none;
+    const sorted = near.map(x => x.usd).sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const floor = median * 2.2;
+    const isWall = x => x.usd >= floor;
+    const bids = near.filter(x => x.side > 0 && x.px < price && isWall(x)).sort((a, b) => b.px - a.px);
+    const asks = near.filter(x => x.side < 0 && x.px > price && isWall(x)).sort((a, b) => a.px - b.px);
+    const bid = bids[0] || null, ask = asks[0] || null;
+    // A wall just below price supports it; one just above resists. Bigger and
+    // closer wins, so divide the notional by distance.
+    const pull = w => w ? w.usd / Math.max(Math.abs(w.px - price) / price, 0.001) : 0;
+    const bw = pull(bid), aw = pull(ask);
+    return { bids, asks, bid, ask, bias: bw + aw ? (bw - aw) / (bw + aw) : 0, range, median, floor };
+  }
+
   // Trading styles: which candles drive entries, trend and the deep map
   const STYLES = {
     day: { tE: '5m', tT: '1h', tD: '4h', stopMult: 4, range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
     swing: { tE: '1h', tT: '4h', tD: '1d', stopMult: 1.5, range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
-    long: { tE: '4h', tT: '1d', tD: '1w', stopMult: 3, mode: 'trend', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
+    long: { tE: '4h', tT: '1d', tD: '1w', stopMult: 3, mode: 'trend', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' },
+    trend: { tE: '1h', tT: '4h', tD: '1d', stopMult: 2, mode: 'trend', range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' }
   };
   function analyze({ k5, k1h, ctx, book, spot }) {
     const cfg = STYLES[arguments[0].style || 'day'];
@@ -418,6 +455,7 @@ const Engine = (() => {
     const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
     const imb = bid + ask ? (bid - ask) / (bid + ask) : 0;
     const fundYr = ctx.funding * 24 * 365;
+    const wl = walls(book, price);
 
     const f = [];
     const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
@@ -432,14 +470,16 @@ const Engine = (() => {
       `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last ${cfg.flowLabel}${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
     if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
       `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last ${cfg.flowLabel} while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
-    add('Order book', 5, imb * 1.5,
-      `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
-    add('Funding', 10, -clamp(fundYr / 0.4),
+    add('Buy and sell walls', 10, clamp((wl.bid || wl.ask ? wl.bias : imb) * 2.5),
+      wl.bid || wl.ask
+        ? `${wl.bid ? 'Buy wall ' + usd(wl.bid.usd) + ' at ' + fmt(wl.bid.px) + ' supports price' : 'No big buy wall below'} · ${wl.ask ? 'sell wall ' + usd(wl.ask.usd) + ' at ' + fmt(wl.ask.px) + ' caps it' : 'no big sell wall above'}. ${wl.bias > 0.15 ? 'Support is closer or bigger.' : wl.bias < -0.15 ? 'Resistance is closer or bigger.' : 'The two sides are balanced.'}`
+        : `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids. No clear walls.`);
+    add('Funding', 5, -clamp(fundYr / 0.4),
       `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
     let score = f.reduce((s, x) => s + x.pts, 0);
     let side = score >= 35 ? 1 : score <= -35 ? -1 : 0, trend = null;
     if (cfg.mode === 'trend') {
-      // Long-term: follow the 20/50 average cross on 4h candles. In since the last cross, out on the next one.
+      // Trend styles: follow the 20/50 average cross on the entry candles. In since the last cross, out on the next one.
       const a20 = ema(c5, 20), a50 = ema(c5, 50), n = c5.length;
       side = a20[n - 1] > a50[n - 1] ? 1 : -1;
       let j = n - 1; while (j > 1 && Math.sign(a20[j - 1] - a50[j - 1]) === side) j--;
@@ -455,11 +495,18 @@ const Engine = (() => {
       const risk = Math.abs(entry - stop);
       const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
       const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
-      const t1 = zs[0] ?? entry + s * 2 * risk;
+      let t1 = zs[0] ?? entry + s * 2 * risk, t1FromWall = false;
+      // Take profit just before the nearest wall on the way, if it is closer
+      // than the liquidation zone. Walls are where resting orders absorb the move.
+      const wallT = s > 0 ? wl.ask : wl.bid;
+      if (wallT) {
+        const cand = wallT.px - s * 0.15 * a;
+        if (s * (cand - entry) >= risk && Math.abs(cand - entry) <= 6 * risk && Math.abs(cand - entry) < Math.abs(t1 - entry)) { t1 = cand; t1FromWall = true; }
+      }
       const t2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk) ?? t1 + s * 1.5 * risk;
       const better = e20;
       return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
-        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
+        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
     };
     let plan = side ? mkPlan(side) : null;
     if (trend) {
@@ -470,11 +517,12 @@ const Engine = (() => {
     const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
-    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp, walls: wl,
       ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
       hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
   }
   function fmt(n, d = 0) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function usd(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + Math.round(n).toLocaleString('en-US'); }
 
   // Grade a saved call against candles that came after it.
   function grade(call, k5) {
@@ -487,7 +535,7 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, STYLES, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -573,6 +621,14 @@ const Backtest = (() => {
     trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
       stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    combo: { name: 'Trend, half at 1R', note: 'Same 20/50 cross. Sells half at 1x risk, moves the stop to entry, and lets the rest run until the opposite cross. Higher win rate, smaller drawdowns.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], partial: true, t1r: 1,
+      exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    pullback: { name: 'Trend pullback, half at 2R', note: 'After the 20/50 cross, wait for price to come back to the 20 average, then enter. Half off at 2x risk, stop to entry, rest trails the opposite cross. Better entry price, more money, lower win rate.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], partial: true, t1r: 2, entryMode: 'pullback',
+      exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     breakout: { name: 'Breakout (20-bar high or low)', note: 'Buy a close above the last 20 bars’ high, short a close below the low. Exits on a 10-bar low (high for shorts) or a 2x swing stop.',
       entry: (I, i, k) => k[i].c > I.hiN(i, 20) ? 1 : k[i].c < I.loN(i, 20) ? -1 : 0,
       stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side > 0 ? k[i].c < I.loN(i, 10) : k[i].c > I.hiN(i, 10) },
@@ -588,24 +644,35 @@ const Backtest = (() => {
   };
   function simple(k, key, stopMult) {
     const S = STRATS[key], I = indicators(k);
-    let eq = 10000, peak = eq, maxDD = 0, pos = null; const trades = [], curve = [];
+    let eq = 10000, peak = eq, maxDD = 0, pos = null, pending = 0, until = 0; const trades = [], curve = [];
     for (let i = 300; i < k.length - 1; i++) {
       const c = k[i];
       if (pos && i > pos.i) {
         const s = pos.side, past = (a, b) => s * (a - b) >= 0;
-        let px = null, why = '';
-        if (past(pos.stop, s > 0 ? c.l : c.h)) { px = pos.stop; why = 'Stop'; }
-        else if (pos.tgt && past(s > 0 ? c.h : c.l, pos.tgt)) { px = pos.tgt; why = 'Target'; }
-        else if (S.exit && S.exit(I, i, pos, k)) { px = c.c; why = 'Exit signal'; }
-        if (px != null) { const pnl = s * (px - pos.entry) * pos.qty - pos.qty * px * FEE; eq += pnl; pos.pnl += pnl; trades.push({ side: s, t: pos.t, entry: pos.entry, pnl: pos.pnl, r: pos.pnl / pos.riskUsd, why }); pos = null; }
+        const close = (qty, px, why) => { const pnl = s * (px - pos.entry) * qty - qty * px * FEE; eq += pnl; pos.pnl += pnl; pos.qty -= qty; pos.why.push(why); };
+        if (past(pos.stop, s > 0 ? c.l : c.h)) close(pos.qty, pos.stop, pos.half ? 'Stop at entry' : 'Stop');
+        else if (S.partial) {
+          if (!pos.half && past(s > 0 ? c.h : c.l, pos.t1)) { close(pos.qty / 2, pos.t1, 'Exit 1'); pos.half = true; pos.stop = pos.entry; }
+          if (pos.qty > 1e-12 && S.exit(I, i, pos, k)) close(pos.qty, c.c, 'Trail');
+        }
+        else if (pos.tgt && past(s > 0 ? c.h : c.l, pos.tgt)) close(pos.qty, pos.tgt, 'Target');
+        else if (S.exit && S.exit(I, i, pos, k)) close(pos.qty, c.c, 'Exit signal');
+        if (pos.qty <= 1e-12) { trades.push({ side: s, t: pos.t, entry: pos.entry, pnl: pos.pnl, r: pos.pnl / pos.riskUsd, why: pos.why.join(' + ') }); pos = null; }
       }
       peak = Math.max(peak, eq); maxDD = Math.max(maxDD, (peak - eq) / peak);
       if (i % 3 === 0) curve.push({ t: c.t, eq: eq + (pos ? pos.side * (c.c - pos.entry) * pos.qty : 0) });
       if (pos) continue;
-      const side = S.entry(I, i, k); if (!side) continue;
+      let side = 0;
+      if (S.entryMode === 'pullback') {
+        const cross = S.entry(I, i, k);
+        if (cross) { pending = cross; until = i + 20; }
+        if (pending && (i > until || (pending > 0 ? !(I.e20[i] > I.e50[i]) : !(I.e20[i] < I.e50[i])))) pending = 0;
+        if (pending && (pending > 0 ? c.l <= I.e20[i] : c.h >= I.e20[i])) { side = pending; pending = 0; }
+      } else side = S.entry(I, i, k);
+      if (!side) continue;
       const entry = k[i + 1].o, stop = S.stop(I, i, side, entry, stopMult), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
-      pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, qty, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd };
+      pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, t1: S.partial ? entry + side * (S.t1r || 1) * risk : null, qty, half: false, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd, why: [] };
     }
     return summary(trades, curve, eq, maxDD, k[300].t, k[k.length - 1].t);
   }
@@ -696,7 +763,7 @@ function openStreams() {
 }
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
-if (store.get('btcsig.rules', 0) < 2) { for (const s of ['day', 'swing', 'long']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 2); }
+if (store.get('btcsig.rules', 0) < 3) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 3); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
@@ -748,7 +815,7 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', '~' + f0(plan.flipAt), pct(plan.flipAt));
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
-    $('rule').replaceChildren('Trend following on 4h candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. No fixed target. ', el('b', '', 'Orders to place are in the Size tab.'));
+    $('rule').replaceChildren('Trend following on ' + Engine.STYLES[STYLE].tE + ' candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. Out on the opposite cross or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop. ', el('b', '', 'Orders to place are below.'));
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
@@ -757,7 +824,7 @@ function render() {
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
     $('rule').innerHTML = '';
     $('rule').append('Sell half at exit 1, then move your stop to entry. ',
-      el('b', '', (plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are in the Size tab.'));
+      el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are below.'));
   } else {
     cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
     cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
@@ -776,6 +843,12 @@ function render() {
   const zl = (id, zs) => { const box = $(id); box.replaceChildren(); if (!zs.length) box.append(el('div', 'sub', 'None within 5%.'));
     for (const z of zs.slice(0, 5)) { const d = el('div', 'z num'); d.append(el('span', '', f0(z.px)), el('span', '', usd(z.usd) + ' · ' + (z.dist * 100).toFixed(1) + '% away')); box.append(d); } };
   zl('zup', up); zl('zdn', dn);
+  const wbox = $('walls'); wbox.replaceChildren();
+  if (R.walls && (R.walls.bids.length || R.walls.asks.length)) {
+    const wrow = (w, cls, label) => { const d = el('div', 'z num'); d.append(el('span', cls, label + ' ' + f0(w.px)), el('span', '', usd(w.usd) + ' · ' + ((w.px - price) / price * 100).toFixed(2) + '% away')); return d; };
+    for (const w of R.walls.bids.slice(0, 3)) wbox.append(wrow(w, 'w', 'Buy'));
+    for (const w of R.walls.asks.slice(0, 3)) wbox.append(wrow(w, 'l', 'Sell'));
+  } else wbox.append(el('div', 'sub', 'No clear walls in the top of the book.'));
   const nb = $('newsBox'); nb.replaceChildren();
   const upc = (DJ && DJ.news || []).filter(e => e.t > Date.now() - 15 * 6e4).slice(0, 4);
   if (upc.length) { nb.append(el('h3', '', 'Big US news coming up'));
@@ -799,23 +872,30 @@ function render() {
 }
 
 function orders() {
-  const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
-  box.replaceChildren(); ORD = [];
+  const p = R && R.plan, box = $('orders'), top = $('ordersTop'), wrap = $('ordwrap'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
+  box.replaceChildren(); top.replaceChildren(); ORD = []; wrap.hidden = true;
   if (!p) { box.textContent = 'Orders show up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk below.'; return; }
+  wrap.hidden = false;
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
-  const line = (what, how, note) => { ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : '')); const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d); };
-  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
-  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
-  if (p.trend) line('3. Exit', 'Close everything when the 4h fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'Check once a day. This level moves.');
+  const line = (what, how, note, label, short) => {
+    ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : ''));
+    const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d);
+    const t = el('div', 'ordline'); t.append(el('b', '', label), document.createTextNode(' ' + short)); top.append(t);
+  };
+  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '', buy ? 'Buy' : 'Sell', q.toFixed(4) + ' BTC ' + (p.better ? 'at ' + f0(p.better) : 'at market'));
+  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.', 'Stop', q.toFixed(4) + ' BTC at ' + f0(p.stop));
+  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.', 'Exit', 'all at ~' + f0(p.flipAt) + ' or the cross');
   else {
-    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
-    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only');
+    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).', 'Exit 1', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1));
+    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '', 'Exit 2', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2));
   }
 }
 let ORD = [];
-$('copyOrders').addEventListener('click', async () => { try { await navigator.clipboard.writeText(ORD.join('\n')); $('copyOrders').textContent = 'Copied'; setTimeout(() => $('copyOrders').textContent = 'Copy orders', 1500); } catch { $('copyOrders').textContent = 'Select and copy'; } });
+const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy orders', 1500); } catch { btn.textContent = 'Select and copy'; } };
+$('copyOrders').addEventListener('click', () => copyOrders($('copyOrders')));
+$('copyOrdersTop').addEventListener('click', () => copyOrders($('copyOrdersTop')));
 function sizing() {
   orders();
   const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
@@ -937,6 +1017,18 @@ function draw() {
     x.lineWidth = 1; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
   }
   x.restore();
+  // live order-book walls: big resting orders below (buy) and above (sell)
+  if (R.walls) {
+    const wallLine = (w, col, label) => {
+      if (!w || w.px < lo || w.px > hi) return;
+      x.strokeStyle = col; x.lineWidth = 1.4; x.setLineDash([9, 4]);
+      x.beginPath(); x.moveTo(0, y(w.px)); x.lineTo(plotW, y(w.px)); x.stroke(); x.setLineDash([]);
+      x.fillStyle = col; x.textAlign = 'left'; x.font = '10px ' + css('--sans');
+      x.fillText(label + ' ' + usd(w.usd), 4, y(w.px) - 4);
+    };
+    wallLine(R.walls.bid, css('--up'), 'Buy wall');
+    wallLine(R.walls.ask, css('--down'), 'Sell wall');
+  }
   // plan lines + price tag
   const tag = (v, label, col) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
     x.fillStyle = col; x.fillRect(plotW, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v)); };
@@ -1165,7 +1257,7 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: 'Holds a few hours. 5m and 1h candles.', swing: 'Holds a few days. 1h and 4h candles.', long: 'Holds weeks. Follows the 4h trend.' };
+const HINT = { day: 'Holds a few hours. 5m and 1h candles.', swing: 'Holds a few days. 1h and 4h candles.', long: 'Holds weeks. Follows the 4h trend.', trend: 'Follows the 20/50 cross on 1h. Out on the flip or a 2x swing stop.' };
 function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
@@ -1185,11 +1277,13 @@ async function sendAlert(key, title, body, tag) {
 }
 function checkAlerts() {
   const { side, plan, price, up, dn } = R, now = Date.now();
-  const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term' }[STYLE];
+  const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.trend ? 'Exit when the trend flips, about ' + f0(plan.flipAt) + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
   store.set('btcsig.lastSide.' + STYLE, side);
   for (const [z, kind] of [...up.slice(0, 3).map(z => [z, 'short']), ...dn.slice(0, 3).map(z => [z, 'long'])])
     if (z.dist < 0.003 && z.usd > 3e6) sendAlert('z' + Math.round(z.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC near ' + usd(z.usd) + ' ' + kind + ' liquidations', 'Price ' + f0(price) + ' is ' + (z.dist * 100).toFixed(2) + '% from ' + f0(z.px) + '.', 'warning');
+  for (const [w, kind] of [[R.walls.bid, 'buy'], [R.walls.ask, 'sell']])
+    if (w && Math.abs(w.px - price) / price < 0.003 && w.usd > 5e6) sendAlert('w' + Math.round(w.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC at a ' + usd(w.usd) + ' ' + kind + ' wall', 'Price ' + f0(price) + ' is ' + (Math.abs(w.px - price) / price * 100).toFixed(2) + '% from ' + f0(w.px) + '.', 'warning');
   for (const e of (DJ && DJ.news) || []) if (e.t > now && e.t - now < 40 * 6e4) sendAlert('n' + e.t + e.title, e.title + ' in ' + Math.round((e.t - now) / 6e4) + ' min', 'Big moves likely. Think twice before opening new trades.', 'calendar');
 }
 // Alerts panel
@@ -1244,8 +1338,9 @@ async function getFunding() {
 }
 async function learn(st, progress = () => {}) {
   const [k5, k1h, k4h] = await histFor(st), funding = await getFunding();
-  const res = await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, progress);
-  saveCal(st, res, k5);
+  // The pure trend style has no score to calibrate; its own replay is the result.
+  const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, progress);
+  if (res) saveCal(st, res, k5);
   const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult) : res;
   const keep = { ...shown, samples: undefined, curve: shown.curve.filter((_, i) => i % 4 === 0) };
   store.set('btcsig.bt.' + st, keep);
@@ -1264,11 +1359,11 @@ async function runBacktest() {
 // Compare classic strategies on the same history
 function showCompare(rows) {
   const box = $('cmpBox'); box.replaceChildren(); if (!rows) return;
-  const head = el('div', 'tr cmp'); ['Strategy', 'Return', 'Trades', 'Wins', 'Worst drop'].forEach(h => head.append(el('span', 'sub', h))); box.append(head);
+  const head = el('div', 'tr cmp'); ['Strategy', 'Return', 'Trades', 'Wins', 'PF', 'Worst drop'].forEach(h => head.append(el('span', 'sub', h))); box.append(head);
   for (const r of rows) {
     const row = el('div', 'tr cmp' + (r.ours ? ' ours' : '')); row.title = r.note;
     const name = el('span', '', r.name); name.append(el('small', 'sub', r.note));
-    row.append(name, el('span', 'p ' + (r.ret >= 0 ? 'w' : 'l'), (r.ret >= 0 ? '+' : '') + (r.ret * 100).toFixed(1) + '%'), el('span', 'num', r.n == null ? '—' : String(r.n)), el('span', 'num', r.win == null ? '—' : Math.round(r.win * 100) + '%'), el('span', 'num l', '−' + (r.dd * 100).toFixed(1) + '%'));
+    row.append(name, el('span', 'p ' + (r.ret >= 0 ? 'w' : 'l'), (r.ret >= 0 ? '+' : '') + (r.ret * 100).toFixed(1) + '%'), el('span', 'num', r.n == null ? '—' : String(r.n)), el('span', 'num', r.win == null ? '—' : Math.round(r.win * 100) + '%'), el('span', 'num', r.pf == null ? '—' : r.pf.toFixed(2)), el('span', 'num l', '−' + (r.dd * 100).toFixed(1) + '%'));
     box.append(row);
   }
 }
@@ -1278,13 +1373,17 @@ $('cmpRun').addEventListener('click', async () => {
   try {
     m.textContent = 'Getting past candles…';
     const [k5, k1h, k4h] = await histFor(st), funding = await getFunding(), rows = [];
-    const add = (name, note, r, ours) => rows.push({ name, note, ret: r.ret, n: r.trades ? r.trades.length : null, win: r.trades && r.trades.length ? r.winRate : null, dd: r.maxDD, ours });
+    const add = (name, note, r, ours) => rows.push({ name, note, ret: r.ret, n: r.trades ? r.trades.length : null, win: r.trades && r.trades.length ? r.winRate : null, pf: r.pf, dd: r.maxDD, ours });
     m.textContent = 'Testing our signals…';
-    if (Engine.STYLES[st].mode === 'trend') { add('Our signals (trend, 3x stop)', 'Long-term now follows the 4h average cross with a 3x swing stop.', Backtest.simple(k5, 'trend', 3), true); add('Score signals', 'The day/swing score used on 4h candles.', await Backtest.run({ style: 'day', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 })); }
+    if (Engine.STYLES[st].mode === 'trend') {
+      const sm = Engine.STYLES[st].stopMult;
+      add('Our signals (trend, ' + sm + 'x stop)', 'Follows the ' + Engine.STYLES[st].tE + ' 20/50 average cross with a ' + sm + 'x swing stop.', Backtest.simple(k5, 'trend', sm), true);
+      add('Score signals', 'The day/swing score used on the same candles.', await Backtest.run({ style: 'day', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }));
+    }
     else add('Our signals', 'Score from trend, liquidations, buy/sell pressure and funding. Exits at liquidation zones.', await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }), true);
     m.textContent = 'Testing liquidation magnet…';
     add('Liquidation magnet only', 'Trade toward whichever side has more nearby liquidations. Nothing else.', await Backtest.run({ style: st, rule: 'magnet', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9 }));
-    for (const [key, s] of Object.entries(Backtest.STRATS)) { m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key)); }
+    for (const [key, s] of Object.entries(Backtest.STRATS)) { if (st === 'trend' && key === 'trend') continue; m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key)); }
     add('Just buy and hold', 'Buy BTC at the start and do nothing.', Backtest.hold(k5));
     rows.sort((a, b) => b.ret - a.ret);
     store.set('btcsig.cmp.' + st, { t: Date.now(), rows, from: k5[300].t, to: k5[k5.length - 1].t });
@@ -1320,7 +1419,7 @@ function outlook() {
   box.append(el('p', 'fine', '"Up 58%" means price was higher that often after scores like today’s in the past. Near 50% is a coin flip. "Likely" is where price ended half the time. Magnet is the biggest liquidation zone inside that range. Learned from your backtests, refreshed every 12 hours.'));
 }
 function showBacktest(r) {
-  const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term' }[STYLE];
+  const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   $('btMsg').textContent = sty + ' rules on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.';
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };

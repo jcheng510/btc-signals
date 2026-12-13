@@ -60,7 +60,16 @@ async function push(title, body, tags) {
       await push('BTC near ' + usd(z.usd) + ' ' + kind + ' liquidations', 'Price ' + f0(R.price) + ' is ' + (z.dist * 100).toFixed(2) + '% from ' + f0(z.px) + '.', 'warning');
     }
   }
-  // 3. big news coming up
+  // 3. price close to a big buy or sell wall
+  for (const [w, kind] of [[R.walls.bid, 'buy'], [R.walls.ask, 'sell']]) {
+    if (!w) continue;
+    const key = 'w' + Math.round(w.px / 100);
+    if (Math.abs(w.px - R.price) / R.price < 0.003 && w.usd > 5e6 && !(st.sent[key] > now - 3 * 36e5)) {
+      st.sent[key] = now;
+      await push('BTC at a ' + usd(w.usd) + ' ' + kind + ' wall', 'Price ' + f0(R.price) + ' is ' + (Math.abs(w.px - R.price) / R.price * 100).toFixed(2) + '% from ' + f0(w.px) + '.', 'warning');
+    }
+  }
+  // 4. big news coming up
   for (const e of news) {
     const key = 'n' + e.t + e.title;
     if (e.t > now && e.t - now < 40 * 6e4 && !st.sent[key]) {
