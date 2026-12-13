@@ -1567,7 +1567,7 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-function btHint() { $('btStats').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
+function btHint() { $('btStats').replaceChildren(); const r = ($('btRules') && $('btRules').value) || 'trend'; $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.' + (r === 'score' ? ' Score entry wants the US hours filter on; that is the version that held up every year.' : ''); }
 { const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
 
 async function tick() {
