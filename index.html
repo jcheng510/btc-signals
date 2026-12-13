@@ -8,15 +8,19 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* One dark trading desk that fits one screen. Call on top, chart and tabs below. */
+  /* One dark trading desk that fits one screen. Call on top, chart and tabs below.
+     Deep violet night, mint for long, rose for short, gold only for actions. */
   color-scheme:dark;
-  --bg:#0b1020; --panel:#121a2e; --line:#223052; --text:#e8ecf6; --muted:#8a96b3;
-  --accent:#f5b83d; --up:#2fd08a; --down:#ff5d6c;
+  --bg:#08070f; --panel:#141130; --panel2:#191539; --line:#2b2452; --line2:#3d3475;
+  --text:#eeebfb; --muted:#9b93c4;
+  --accent:#f5b83d; --violet:#a78bfa; --pink:#f472b6; --cyan:#38d6ff;
+  --up:#3ddc97; --down:#ff6b8a;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35;
+  background:radial-gradient(1200px 720px at 50% -18%,#241a4d 0%,#100d22 48%,#08070f 100%) fixed}
 main{height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
@@ -25,7 +29,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .price{font-size:22px;font-weight:600;text-align:right}
 .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
 .live.on{background:var(--up)} .live.err{background:var(--down)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.card{background:linear-gradient(180deg,rgba(28,23,58,.94),rgba(17,14,38,.94));border:1px solid var(--line);border-radius:12px;padding:10px;
+  box-shadow:0 14px 34px rgba(4,2,12,.45),inset 0 1px 0 rgba(255,255,255,.045)}
 .top{flex:none;display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;padding:8px}
 .top{display:flex;flex-direction:column;gap:6px}
 .toprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -34,19 +39,19 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow .sizebar{flex:none;margin-left:auto}
 .call{display:flex;align-items:center;gap:10px}
 .badge{font-size:17px;font-weight:700;padding:2px 11px;border-radius:7px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
-.badge.long{border-color:var(--up);color:var(--up);background:rgba(47,208,138,.1)}
-.badge.short{border-color:var(--down);color:var(--down);background:rgba(255,93,108,.1)}
+.badge.long{border-color:var(--up);color:var(--up);background:rgba(61,220,151,.12);box-shadow:0 0 0 3px rgba(61,220,151,.07)}
+.badge.short{border-color:var(--down);color:var(--down);background:rgba(255,107,138,.12);box-shadow:0 0 0 3px rgba(255,107,138,.07)}
 .meter{flex:1;min-width:0}
-.bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--down),#3a4566 35%,#3a4566 65%,var(--up))}
+.bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pink),#3b3270 35%,#3b3270 65%,var(--up))}
 .bar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
 .plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.plan div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px;min-width:0}
+.plan div{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .plan b{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan span{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .plan small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plan div.stop{border-color:#4a3226}.plan div.stop span{color:#ff8f3f}
-.plan div.tgt{border-color:#1d3d4a}.plan div.tgt span{color:#38d6ff}
+.plan div.stop{border-color:rgba(255,143,63,.4);background:rgba(255,143,63,.06)}.plan div.stop span{color:#ff9d55}
+.plan div.tgt{border-color:rgba(56,214,255,.38);background:rgba(56,214,255,.05)}.plan div.tgt span{color:var(--cyan)}
 .plan .wait{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:transparent;border:0;padding:2px 0}
 .plan .wait b{font-size:15px}
 .plan .wait span{font-size:13px}
@@ -58,8 +63,9 @@ h1{margin:0;font-size:18px;font-weight:700}
 .top #rule{font-size:11px;line-height:1.3}
 .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .tabs{display:flex;gap:4px;flex:none}
-.tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
-.tabs button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.tabs button{flex:1;white-space:nowrap;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
+.tabs button:hover{color:var(--text);border-color:var(--line2)}
+.tabs button[aria-selected="true"]{color:#0b0818;background:linear-gradient(90deg,var(--violet),var(--pink));border-color:transparent;box-shadow:0 6px 18px rgba(167,139,250,.25)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .practice{display:none;min-height:0;overflow:auto}
 body.test .practice{display:block}
@@ -84,36 +90,45 @@ h2{margin:0 0 6px;font-size:16px;font-weight:700}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none;cursor:grab}
 .tools{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;flex:none;margin-bottom:6px}
-.seg{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg{display:flex;gap:2px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:2px}
 .seg button{background:none;border:0;color:var(--muted);font:600 12px var(--mono);padding:4px 7px;border-radius:6px;cursor:pointer;min-width:26px}
 .seg button:hover{color:var(--text)}
-.seg button[aria-pressed="true"]{background:var(--line);color:var(--text)}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(167,139,250,.3),rgba(244,114,182,.18));color:#fff}
 .seg button:focus-visible{outline:2px solid var(--accent)}
-.info{position:absolute;left:6px;top:6px;z-index:2;background:rgba(11,16,32,.94);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:11.5px;line-height:1.3;min-width:180px;max-width:calc(100% - 80px);pointer-events:none}
+.info{position:absolute;left:6px;top:6px;z-index:2;background:rgba(18,14,40,.94);border:1px solid var(--line2);border-radius:10px;padding:6px 9px;font-size:11.5px;line-height:1.3;min-width:180px;max-width:calc(100% - 80px);pointer-events:none}
 .info .h{font:600 15px var(--mono);display:flex;justify-content:space-between;gap:10px}
 .info .r{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
 .info .r b{color:var(--text);font:500 12px var(--mono)}
 .info .big b{font-size:14px;font-weight:600}
 .info hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .info.low{top:auto;bottom:6px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#c3ccdd;margin-top:6px;flex:none}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#c9c2ea;margin-top:6px;flex:none}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-.legend .lgroup{color:var(--text);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;align-self:center}
+.legend .lgroup{color:var(--violet);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.07em;align-self:center}
 .legend .lbr{flex-basis:100%;height:0}
 .row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
+.chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:rgba(255,255,255,.04);color:var(--muted)}
 .chip.up{color:var(--up)} .chip.down{color:var(--down)}
 .row strong{font-weight:600;font-size:13px}
-h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
+h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
+.wallrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"label price" "label meta";gap:1px 9px;align-items:center;
+  padding:5px 9px;border-radius:9px;border:1px solid;margin:0 0 6px}
+.wallrow.buy{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.32)}
+.wallrow.sell{background:rgba(244,114,182,.08);border-color:rgba(244,114,182,.32)}
+.wallrow .wlabel{grid-area:label;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.15;max-width:64px}
+.wallrow.buy .wlabel{color:var(--up)} .wallrow.sell .wlabel{color:var(--pink)}
+.wallrow b{grid-area:price;font:600 16px var(--mono);letter-spacing:-.01em}
+.wallrow .wmeta{grid-area:meta;font-size:11px;color:var(--muted)}
 .z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
 .z span:first-child{white-space:nowrap;flex:none}
 .z span:last-child{color:var(--muted);text-align:right}
 .context .z{font-size:12.5px}
 .fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
-.fields select{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 6px;font:600 12px var(--sans);margin-left:4px}
+.fields select{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 6px;font:600 12px var(--sans);margin-left:4px}
 label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
-input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:500 14px var(--mono)}
+input{width:120px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:500 14px var(--mono)}
+input:hover{border-color:var(--line2)}
 .out{font-size:13px;margin:0}
 .tally{display:flex;gap:16px;font-size:13px;margin-bottom:4px}
 .tally b{font:600 16px var(--mono)}
@@ -250,11 +265,11 @@ a{color:var(--accent)}
             <span class="lbr"></span>
             <span class="lgroup">Market</span>
             <span><i style="background:#fff"></i>Price</span>
-            <span><i style="background:#a9b8ff"></i>VWAP</span>
-            <span><i style="background:#ffe066"></i>20</span>
-            <span><i style="background:#c9d4e8"></i>50</span>
-            <span><i style="background:#2ee6c8"></i>Buy wall</span>
-            <span><i style="background:#ff7ad9"></i>Sell wall</span>
+            <span><i style="background:#9aa8ff"></i>VWAP</span>
+            <span><i style="background:#ffd166"></i>20</span>
+            <span><i style="background:#c8cfe8"></i>50</span>
+            <span><i style="background:#3ddc97"></i>Buy wall</span>
+            <span><i style="background:#f472b6"></i>Sell wall</span>
             <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
             <span><i style="background:transparent;border:1px solid #2fd08a;border-radius:50%"></i>Shorts liquidated</span>
             <span><i style="background:linear-gradient(90deg,#1b1240,#4c2a8f,#8a4fd0,#d46bd8)"></i>Heatmap</span>
@@ -943,8 +958,13 @@ function render() {
   const levels = $('levels'); levels.replaceChildren();
   const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
   const w = R.walls || { bids: [], asks: [] }, buyW = w.bids[0], sellW = w.asks[0];
-  const wall = (x, cls, label) => zr(label, x ? f0(x.px) + ' · ' + usd(x.usd) + ' · ' + ((x.px - price) / price * 100).toFixed(2) + '% away' : 'none', cls);
-  levels.append(wall(buyW, 'w', 'Buy wall'), wall(sellW, 'l', 'Sell wall'));
+  const wallCard = (x, kind, label) => {
+    const d = el('div', 'wallrow ' + kind);
+    d.append(el('span', 'wlabel', label), el('b', 'num', x ? f0(x.px) : 'none'));
+    d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') : 'nothing big in the book'));
+    return d;
+  };
+  levels.append(wallCard(buyW, 'buy', 'Buy wall'), wallCard(sellW, 'sell', 'Sell wall'));
   const hr = LQ.filter(l => l.t > Date.now() - 36e5);
   const sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
   levels.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
@@ -1102,22 +1122,43 @@ function draw() {
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
   // Level labels sit on a dark plate so they stay readable over candles and heatmap.
   const usedY = [], usedYR = [];
+  // Wall chips claim their spot first, so the 20, 50 and VWAP labels never land under one.
+  const pillYs = [];
+  const wallBox = (w, label) => {
+    if (!w || w.px < lo || w.px > hi) return null;
+    const size = usd(w.usd);
+    x.font = '700 11px ' + css('--sans'); const w1 = x.measureText(label).width;
+    x.font = '600 11px ' + css('--mono'); const w2 = x.measureText(size).width;
+    const pw = w1 + w2 + 18, ph = 18;
+    let py = Math.max(top + 2, Math.min(bot - ph - 2, y(w.px) - ph - 3));
+    for (let n = 0; n < 6 && pillYs.some(u => Math.abs(u - py) < ph + 3); n++) py = Math.min(bot - ph - 2, py + ph + 3);
+    pillYs.push(py);
+    return { px0: plotW - pw, py, pw, ph, w1, label, size };
+  };
+  const buyBox = R.walls ? wallBox(R.walls.bid, 'Buy wall') : null;
+  const sellBox = R.walls ? wallBox(R.walls.ask, 'Sell wall') : null;
   const lbl = (text, px, py, col, align = 'left') => {
     x.font = '600 12px ' + css('--sans');
     const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
     let ly = Math.max(top + 12, Math.min(bot - 2, py));
-    if (align === 'right') { for (let n = 0; n < 8 && usedYR.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
+    if (align === 'right') { for (let n = 0; n < 8 && (usedYR.some(u => Math.abs(u - ly) < 16) || pillYs.some(u => Math.abs(u + 9 - ly) < 19)); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
     else { for (let n = 0; n < 10 && usedY.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
+    // A label pushed off its line gets a leader back to it, so the price it names stays clear.
+    if (align === 'right' && Math.abs(ly - Math.max(top + 12, Math.min(bot - 2, py))) > 4) {
+      x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(lx + tw, ly - 4); x.lineTo(px, Math.max(top + 2, Math.min(bot - 2, py))); x.stroke();
+      x.globalAlpha = 1;
+    }
     x.fillStyle = 'rgba(11,16,32,.90)'; x.fillRect(lx, ly - 11, tw, 15);
     x.fillStyle = col; x.textAlign = 'left'; x.fillText(text, lx + 5, ly);
   };
   const avg = (arr, col) => { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); let st = false;
     for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(arr[i])) : x.moveTo(X(i), y(arr[i])); st = true; } x.stroke(); };
-  avg(e50, '#c9d4e8'); avg(e20, '#ffe066');
+  avg(e50, '#c8cfe8'); avg(e20, '#ffd166');
   const li = Math.min(k.length - 1, Math.ceil(start + V.n));
-  lbl('50', plotW - 4, y(e50[li]) - 3, '#c9d4e8', 'right');
-  lbl('20', plotW - 4, y(e20[li]) + 10, '#ffe066', 'right');
-  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#a9b8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', plotW - 4, y(R.ind.vw) - 12, '#a9b8ff', 'right'); }
+  lbl('50', plotW - 4, y(e50[li]) - 3, '#c8cfe8', 'right');
+  lbl('20', plotW - 4, y(e20[li]) + 10, '#ffd166', 'right');
+  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#9aa8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', plotW - 4, y(R.ind.vw) - 12, '#9aa8ff', 'right'); }
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
@@ -1135,14 +1176,18 @@ function draw() {
   x.restore();
   // live order-book walls: big resting orders below (buy) and above (sell)
   if (R.walls) {
-    const wallLine = (w, col, label) => {
-      if (!w || w.px < lo || w.px > hi) return;
-      x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([9, 4]);
+    const drawWall = (w, box, bg, fg) => {
+      if (!w || !box) return;
+      x.strokeStyle = bg; x.lineWidth = 2; x.setLineDash([10, 5]);
       x.beginPath(); x.moveTo(0, y(w.px)); x.lineTo(plotW, y(w.px)); x.stroke(); x.setLineDash([]);
-      lbl(label + ' ' + usd(w.usd), plotW - 4, y(w.px) - 12, col, 'right');
+      const { px0, py, pw, ph, w1, label, size } = box;
+      x.beginPath(); x.roundRect(px0, py, pw, ph, 5); x.fillStyle = bg; x.fill();
+      x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = fg;
+      x.font = '700 11px ' + css('--sans'); x.fillText(label, px0 + 6, py + ph / 2 + .5);
+      x.font = '600 11px ' + css('--mono'); x.fillText(size, px0 + 6 + w1 + 6, py + ph / 2 + .5);
     };
-    wallLine(R.walls.bid, '#2ee6c8', 'Buy wall');
-    wallLine(R.walls.ask, '#ff7ad9', 'Sell wall');
+    drawWall(R.walls.bid, buyBox, '#3ddc97', '#04160e');
+    drawWall(R.walls.ask, sellBox, '#f472b6', '#22091a');
   }
   // plan lines + price tag: the trade levels are the loudest lines on the chart
   const tagYs = [];
