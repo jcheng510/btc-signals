@@ -218,7 +218,7 @@ a{color:var(--accent)}
             <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
             <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
           <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
             <label><input type="checkbox" id="fVol"> Volume 1x+</label>
             <label><input type="checkbox" id="fTrend1h"> Big trend agrees</label>
@@ -817,6 +817,10 @@ async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ =
 if (store.get('btcsig.rules', 0) < 3) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 3); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
+function btSig() {
+  return [store.get('btcsig.depth', 0), ($('btRules') && $('btRules').value) || 'trend', FILTERS.vol, FILTERS.trend1h, FILTERS.daily, FILTERS.hours, FILTERS.chop, FILTERS.wall].join('|');
+}
+function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
   const box = document.getElementById(id); if (!box) continue;
   box.checked = !!FILTERS[key];
@@ -1341,7 +1345,7 @@ document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
   await setTF(Engine.STYLES[STYLE].tE); if (R) render();
   const cm = store.get('btcsig.cmp.' + STYLE, null); showCompare(cm && cm.rows);
-  const bt = store.get('btcsig.bt.' + STYLE, null); if (bt) showBacktest(bt); else { $('btStats').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
+  const bt = btSaved(); if (bt) showBacktest(bt); else btHint();
 }));
 paintStyle();
 // Alerts: sent by this page while it's open on any device. Each alert goes out once.
@@ -1444,20 +1448,22 @@ async function loadDeep(onProgress = () => {}) {
   return (DEEP5 = k);
 }
 $('btRun').addEventListener('click', runBacktest);
-{ const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); }
-$('btDepth').addEventListener('change', e => store.set('btcsig.depth', +e.target.value));
+{ const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); const r = store.get('btcsig.ruleset', 'trend'); if ($('btRules')) $('btRules').value = r; }
+$('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.target.value); btHint(); });
+$('btRules').addEventListener('change', e => { store.set('btcsig.ruleset', e.target.value); btHint(); });
 async function getFunding() {
   let funding = HC.funding || [], t = funding.length ? funding[funding.length - 1].time + 1 : Date.now() - 520 * 864e5;
   for (let g = 0; g < 40; g++) { const r = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: t }); if (!r.length) break; funding = funding.concat(r); t = r[r.length - 1].time + 1; if (r.length < 500) break; }
   return (HC.funding = funding);
 }
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
+  const rules = ($('btRules') && $('btRules').value) || 'trend';
   if (depth === 5) {
     const base = await loadDeep(load), tE = Engine.STYLES[st].tE, ms = TF[tE];
     const k5 = ms === TF['5m'] ? base : resample(base, ms);
-    const shown = Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult, FILTERS);
+    const shown = Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS);
     const step = Math.max(1, Math.ceil(shown.curve.length / 600));
-    const keep = { ...shown, samples: undefined, label: '5-year trend replay (20/50 cross, ' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
+    const keep = { ...shown, samples: undefined, sig: btSig(), label: '5-year ' + Backtest.STRATS[rules].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
     store.set('btcsig.bt.' + st, keep);
     return keep;
   }
@@ -1465,8 +1471,8 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // The pure trend style has no score to calibrate; its own replay is the result.
   const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9, filters: FILTERS }, progress);
   if (res) saveCal(st, res, k5);
-  const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult, FILTERS) : res;
-  const keep = { ...shown, samples: undefined, curve: shown.curve.filter((_, i) => i % 4 === 0) };
+  const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS) : res;
+  const keep = { ...shown, samples: undefined, sig: btSig(), curve: shown.curve.filter((_, i) => i % 4 === 0) };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
@@ -1538,7 +1544,8 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-{ const saved = store.get('btcsig.bt.' + STYLE, null); if (saved) setTimeout(() => showBacktest(saved), 0); }
+function btHint() { $('btStats').replaceChildren(); $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.'; }
+{ const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
 
 async function tick() {
   try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
@@ -1549,7 +1556,7 @@ $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input'
 document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
   document.body.classList.toggle('test', btn.dataset.tab === 'test');
-  if (btn.dataset.tab === 'test') { const s = store.get('btcsig.bt.' + STYLE, null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); }
+  if (btn.dataset.tab === 'test') { const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else { btHint(); if (!$('btRun').disabled) runBacktest(); } }
 }));
 $('btClose').addEventListener('click', () => document.querySelector('.tabs button[data-tab="live"]').click());
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
