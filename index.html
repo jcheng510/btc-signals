@@ -218,7 +218,7 @@ a{color:var(--accent)}
             <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
             <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option><option value="score">Score entry</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
           <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
             <label><input type="checkbox" id="fVol"> Volume 1x+</label>
             <label><input type="checkbox" id="fTrend1h"> Big trend agrees</label>
@@ -657,7 +657,27 @@ const Backtest = (() => {
     const bbM = [], bbU = [], bbL = [];
     for (let i = 0; i < n; i++) { const s = c.slice(Math.max(0, i - 19), i + 1), m = s.reduce((a, b) => a + b, 0) / s.length, sd = Math.sqrt(s.reduce((a, b) => a + (b - m) ** 2, 0) / s.length); bbM.push(m); bbU.push(m + 2 * sd); bbL.push(m - 2 * sd); }
     const hiN = (i, p) => Math.max(...k.slice(Math.max(0, i - p), i).map(x => x.h)), loN = (i, p) => Math.min(...k.slice(Math.max(0, i - p), i).map(x => x.l));
-    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, rsi, bbM, bbU, bbL, hiN, loN };
+    const volAvg = []; for (let i = 0; i < n; i++) { const w = k.slice(Math.max(0, i - 19), i + 1); volAvg.push(w.reduce((a, x) => a + (x.v || 0), 0) / w.length); }
+    const atr50 = []; let as = 0; for (let i = 0; i < n; i++) { as += atr[i]; if (i >= 50) as -= atr[i - 50]; atr50.push(as / Math.min(i + 1, 50)); }
+    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, atr50, rsi, volAvg, bbM, bbU, bbL, hiN, loN };
+  }
+  // One score from price and volume alone, so it can be replayed over years.
+  // Weights were fixed by hand; the threshold was picked on the first 60% of the
+  // five years (highest profit factor with at least 150 trades) and then left
+  // alone. The last 40% is the check, not the tuning set.
+  const SCORE = { th: 90, w: { trend: 2, mom: 1, rsi: 0.5, vol: 1, regime: 0.5, body: 0 } };
+  function scoreAt(I, i, k) {
+    const w = SCORE.w, a = I.atr[i] || 1e-9, c = k[i].c, o = k[i].o, e20 = I.e20[i], e50 = I.e50[i];
+    const cl = x => Math.max(-1, Math.min(1, x)), dir = Math.sign(e20 - e50);
+    const trend = dir * cl(Math.abs(e20 - e50) / (0.5 * a));
+    const mom = cl((c - e20) / (1.5 * a));
+    const rsi = cl((I.rsi[i] - 50) / 25);
+    const rv = I.volAvg[i] ? k[i].v / I.volAvg[i] : 1;
+    const vol = Math.sign(c - o) * cl((rv - 1) / 1.5);
+    const reg = cl((I.atr50[i] ? I.atr[i] / I.atr50[i] - 1 : 0)) * dir;
+    const body = cl((c - o) / a);
+    const sum = w.trend * trend + w.mom * mom + w.rsi * rsi + w.vol * vol + w.regime * reg + w.body * body;
+    return 100 * sum / (w.trend + w.mom + w.rsi + w.vol + w.regime + w.body);
   }
   const STRATS = {
     trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
@@ -680,6 +700,9 @@ const Backtest = (() => {
     bands: { name: 'Bollinger band bounce', note: 'Buy when price closes back inside the lower band, short back inside the upper band. Target the middle band. Stop 1.5x swing.',
       entry: (I, i) => I.c[i - 1] < I.bbL[i - 1] && I.c[i] > I.bbL[i] ? 1 : I.c[i - 1] > I.bbU[i - 1] && I.c[i] < I.bbU[i] ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], exit: (I, i, p, k) => p.side * (k[i].c - I.bbM[i]) >= 0 },
+    score: { name: 'Score entry (trend, volume, RSI, ATR)', note: 'Adds the 20/50 trend, distance from the 20, RSI, relative volume, the ATR regime and the candle body into one score. Buys at the threshold, shorts at the negative one, exits when the score crosses back or the 2x stop hits.',
+      entry: (I, i, k) => { const s = scoreAt(I, i, k); return s >= SCORE.th ? 1 : s <= -SCORE.th ? -1 : 0; },
+      stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p, k) => p.side * scoreAt(I, i, k) <= 0 },
     trendDip: { name: 'Dip in an uptrend', note: 'Only trade with the 200-bar trend: buy when RSI dips under 35 above the 200 average, short when RSI tops 65 below it. Stop 1.5x swing, target 2x risk.',
       entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
@@ -742,7 +765,7 @@ const Backtest = (() => {
     return { all: all.length ? stat(all) : null, groups: groups.map(g => g.length >= 25 ? stat(g) : null) };
   }
   function lookup(cal, score) { const j = BUCKETS.findIndex((b, i) => score >= b && score < BUCKETS[i + 1]); return (cal.groups[j] && { ...cal.groups[j], own: true }) || (cal.all && { ...cal.all, own: false }); }
-  return { run, calibrate, lookup, simple, hold, STRATS };
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
