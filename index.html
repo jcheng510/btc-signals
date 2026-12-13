@@ -45,6 +45,11 @@ h1{margin:0;font-size:18px;font-weight:700}
 .plan b{display:block;font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan span{display:block;font-size:14px;font-weight:600}
 .plan small{display:block;color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .wait{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:transparent;border:0;padding:2px 0}
+.plan .wait b{font-size:15px}
+.plan .wait span{font-size:13px}
+.copyhint{display:flex;flex-direction:column;gap:2px}
+.copyhint small{font-size:10px;color:var(--muted);max-width:120px;line-height:1.2}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
 .note{margin:0;color:var(--muted);font-size:12px}
 .note b{color:var(--text);font-weight:600}
@@ -187,7 +192,7 @@ a{color:var(--accent)}
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
-      <button class="btn sm" id="copyOrders">Copy orders</button>
+      <div class="copyhint"><button class="btn sm" id="copyOrders">Copy order text</button><small id="copyMsg">to your clipboard</small></div>
     </div>
     </div>
 
@@ -238,8 +243,9 @@ a{color:var(--accent)}
           </div>
           <div class="legend">
             <span class="lgroup">Your trade</span>
+            <span><i style="background:#e9eefb"></i>Entry</span>
             <span><i style="background:#ff8f3f"></i>Stop</span>
-            <span><i style="background:#38d6ff"></i>Target</span>
+            <span><i style="background:#38d6ff"></i>Target / flip</span>
             <span class="lbr"></span>
             <span class="lgroup">Market</span>
             <span><i style="background:#fff"></i>Price</span>
@@ -911,10 +917,9 @@ function render() {
     $('rule').append('Sell half at exit 1, then move your stop to entry. ',
       el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are in Orders and hedge.'));
   } else {
-    cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
-    cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
-    cell('tgt', 'Zone above', up[0] ? f0([...up].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'shorts squeezed');
-    cell('stop', 'Zone below', dn[0] ? f0([...dn].sort((a, c) => a.dist - c.dist)[0].px) : '—', 'longs flushed');
+    const d = el('div', 'wait');
+    d.append(el('b', '', 'No trade'), el('span', '', 'The signals disagree, so there is nothing to order.'), el('small', '', 'A call shows up here the moment they line up.'));
+    P.append(d);
     $('rule').textContent = 'No trade yet. Signals disagree.';
   }
   sizing();
@@ -979,7 +984,7 @@ function orders() {
   }
 }
 let ORD = [];
-const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy orders', 1500); } catch { btn.textContent = 'Select and copy'; } };
+const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); $('copyMsg').textContent = 'Copied. Paste into your exchange.'; setTimeout(() => $('copyMsg').textContent = 'to your clipboard', 2500); } catch { $('copyMsg').textContent = 'Select the text under Orders and hedge.'; } };
 $('copyOrders').addEventListener('click', () => copyOrders($('copyOrders')));
 function sizing() {
   orders();
@@ -1035,7 +1040,7 @@ function draw() {
   let lo, hi;
   if (V.lo == null) {
     lo = Math.min(...vis.map(c => c.l), R.price); hi = Math.max(...vis.map(c => c.h), R.price);
-    const p = R.plan; if (p) for (const v of [p.stop, p.t1]) if (Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const p = R.plan; if (p) for (const v of [p.stop, p.t1, p.flipAt, p.entry]) if (v && Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   } else { lo = V.lo; hi = V.hi; }
   V.cur = { lo, hi, cw, plotW, ax, w, h, top, bot };
@@ -1090,7 +1095,7 @@ function draw() {
     x.font = '600 12px ' + css('--sans');
     const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
     let ly = Math.max(top + 12, Math.min(bot - 2, py));
-    if (align !== 'right') { for (let k = 0; k < 5 && usedY.some(u => Math.abs(u - ly) < 15); k++) ly += 15; ly = Math.min(bot - 2, ly); usedY.push(ly); }
+    if (align !== 'right') { for (let n = 0; n < 10 && usedY.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
     x.fillStyle = 'rgba(11,16,32,.90)'; x.fillRect(lx, ly - 11, tw, 15);
     x.fillStyle = col; x.textAlign = 'left'; x.fillText(text, lx + 5, ly);
   };
@@ -1128,14 +1133,28 @@ function draw() {
     wallLine(R.walls.ask, '#ff7ad9', 'Sell wall');
   }
   // plan lines + price tag: the trade levels are the loudest lines on the chart
+  const tagYs = [];
   const tag = (v, label, col, w = 1, dash = [2, 3]) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
-    x.fillStyle = col; x.fillRect(plotW, y(v) - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v) + 4); };
+    // Price tags stack instead of overlapping, with a short lead back to the line.
+    let ty = Math.max(top + 9, Math.min(bot - 9, y(v)));
+    for (let n = 0; n < 8 && tagYs.some(u => Math.abs(u - ty) < 19); n++) ty = Math.min(bot - 9, ty + 19);
+    tagYs.push(ty);
+    if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
+    x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, ty + 4); };
   const p = R.plan;
   if (p) {
-    tag(p.stop, '', '#ff8f3f', 2, []); tag(p.t1, '', '#38d6ff', 2, []); tag(p.t2, '', '#38d6ff', 2, []);
+    const exit = p.trend ? p.flipAt : p.t1;
+    const band = (a, b, col) => { const y1 = y(a), y2 = y(b); if (!isFinite(y1) || !isFinite(y2)) return; x.fillStyle = col; x.fillRect(0, Math.min(y1, y2), plotW, Math.abs(y2 - y1)); };
+    band(p.entry, p.stop, 'rgba(255,93,108,.07)');
+    band(p.entry, exit, 'rgba(47,208,138,.06)');
+    tag(p.entry, '', '#e9eefb', 1.5, []);
+    tag(p.stop, '', '#ff8f3f', 2, []);
+    if (p.trend) tag(p.flipAt, '', '#38d6ff', 2, [6, 4]);
+    else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
+    lbl('Entry ' + f0(p.entry), 4, y(p.entry) + 12, '#e9eefb');
     lbl('Stop ' + f0(p.stop), 4, y(p.stop) + 12, '#ff8f3f');
-    lbl('Target ' + f0(p.t1), 4, y(p.t1) + 12, '#38d6ff');
-    if (p.t2 !== p.t1) lbl('Target ' + f0(p.t2), 4, y(p.t2) + 12, '#38d6ff');
+    if (p.trend) lbl('Exit on flip ' + f0(p.flipAt), 4, y(p.flipAt) + 12, '#38d6ff');
+    else { lbl('Target 1 ' + f0(p.t1), 4, y(p.t1) + 12, '#38d6ff'); if (p.t2 !== p.t1) lbl('Target 2 ' + f0(p.t2), 4, y(p.t2) + 12, '#38d6ff'); }
   }
   tag(R.price, '', css('--text'));
   // cumulative lines: how much gets wiped as price travels from here to each level
