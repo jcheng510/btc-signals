@@ -214,6 +214,32 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, planFor: (R, s) => R.planFor(s) };
+  // Manipulation tells: things that look like a move is being pushed or faded rather than bought.
+  // These are warnings beside the call, never a call on their own.
+  function watchFlags({ factors = [], up = [], dn = [], candle, atr, book, lastWalls, price } = {}) {
+    const fv = n => (factors.find(f => f.name.startsWith(n)) || {}).v || 0;
+    const out = [];
+    const trend = fv('Big trend'), flow = fv('Buy vs sell pressure'), oi = fv('Open interest change');
+    if (trend > .2 && flow < -.2) out.push('Price up, CVD down — buyers not behind it');
+    if (trend < -.2 && flow > .2) out.push('Price down, CVD up — sellers not behind it');
+    if (trend > .2 && oi < -.2) out.push('Price up, OI down — short covering');
+    if (trend < -.2 && oi > .2) out.push('Price down, OI up — new shorts');
+    if (candle && atr) {
+      const uw = candle.h - Math.max(candle.o, candle.c), dw = Math.min(candle.o, candle.c) - candle.l;
+      if (uw > 1.5 * atr && candle.c < candle.h - .5 * atr) out.push('Upper wick $' + fmt(uw) + ' rejected');
+      if (dw > 1.5 * atr && candle.c > candle.l + .5 * atr) out.push('Lower wick $' + fmt(dw) + ' rejected');
+    }
+    if (lastWalls && book) for (const side of ['bid', 'ask']) {
+      const w = lastWalls[side]; if (!w) continue;
+      const rows = (side === 'bid' ? book.bids : book.asks) || [];
+      const still = rows.filter(x => Math.abs(x.px - w.px) <= .1).reduce((s, x) => s + x.sz * x.px, 0);
+      if (w.usd > 1e6 && still < w.usd * .2 && (side === 'bid' ? price > w.px : price < w.px))
+        out.push('Wall pulled at ' + fmt(w.px) + ' (' + usd(w.usd) + ')');
+    }
+    const near = [...up, ...dn].sort((a, b) => a.dist - b.dist)[0];
+    if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
+    return out;
+  }
+  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
