@@ -16,8 +16,8 @@
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
-main{height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+html,body{margin:0;min-height:100%;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35}
+main{min-height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
 h1{margin:0;font-size:18px;font-weight:700}
@@ -47,13 +47,14 @@ h1{margin:0;font-size:18px;font-weight:700}
 .ordtop{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;flex:1;min-width:0}
 .ordline{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ordline b{color:var(--muted);font-weight:600}
-.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
-.tabs button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
-.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.pane{min-height:0;overflow:auto;display:none}
-.pane.on{display:flex;flex-direction:column}
+.grid2{display:grid;grid-template-columns:1fr;gap:8px}
+.chartcard{display:flex;flex-direction:column;gap:6px}
+.chartcard .chartbox{height:clamp(300px,52vh,560px);flex:none}
+.more summary{cursor:pointer;color:var(--accent);font:600 12.5px var(--sans);padding:2px 0}
+.more[open] summary{margin-bottom:6px}
+.sizebar{margin:0}
+.sizebar input{width:112px}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 h2{margin:0 0 6px;font-size:16px;font-weight:700}
 .chartbox{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -129,16 +130,10 @@ a{color:var(--accent)}
 .cmp.ours>span:first-child{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
-/* Wide screens: chart left, tabs right */
-@media(min-width:900px){
-  .body{grid-template-columns:1.6fr 1fr;grid-template-rows:auto 1fr}
-  #pane-chart{display:flex !important;flex-direction:column;grid-column:1;grid-row:1 / 3}
-  .tabs{grid-column:2;grid-row:1}
-  .pane:not(#pane-chart){grid-column:2;grid-row:2}
-  .tabs [data-tab="chart"]{display:none}
-}
+/* Wide screens: two columns of cards */
+@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.ordtop{grid-template-columns:1fr}.spotx{display:none}}
-@media(max-height:640px){.plan small{display:none}.note{display:none}}
 </style>
 </head>
 <body>
@@ -167,19 +162,24 @@ a{color:var(--accent)}
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
     <div class="ordwrap" id="ordwrap" hidden><div class="ordtop" id="ordersTop"></div><button class="btn sm" id="copyOrdersTop">Copy orders</button></div>
+    <div class="fields sizebar">
+      <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
+      <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
+    </div>
+    <details class="more">
+      <summary>Order details and hedge</summary>
+      <div id="orders" class="sub"></div>
+      <p class="out" id="size"></p>
+      <div class="fields"><button class="btn sm" id="copyOrders">Copy orders</button></div>
+      <div class="gap"></div>
+      <h3>Hedge</h3>
+      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
+      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
+      <p class="out" id="hedge"></p>
+    </details>
   </section>
 
-  <div class="body">
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="chart" aria-selected="true">Chart</button>
-      <button role="tab" data-tab="why" aria-selected="false">Outlook</button>
-      <button role="tab" data-tab="zones" aria-selected="false">Zones</button>
-      <button role="tab" data-tab="size" aria-selected="false">Size</button>
-      <button role="tab" data-tab="record" aria-selected="false">Practice</button>
-      <button role="tab" data-tab="test" aria-selected="false">Backtest</button>
-    </div>
-
-    <section class="card pane on" id="pane-chart" role="tabpanel">
+    <section class="card chartcard">
       <div class="tools">
         <div class="seg" role="group" aria-label="Timeframe">
           <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
@@ -208,92 +208,80 @@ a{color:var(--accent)}
       </div>
     </section>
 
-    <section class="card pane" id="pane-why" role="tabpanel">
-      <div id="outlook"></div>
-      <div class="gap"></div>
-      <div id="newsBox"></div>
-      <h3>Why this call</h3>
-      <div id="why"></div>
-      <div class="gap"></div>
-      <h3>How entry, stop and exits are picked</h3>
-      <p class="out">A call fires when the score passes +35 or −35. Entry is the current price, or a better fill near the fast average.</p>
-      <p class="out">The stop goes 1.5x the normal 5-minute swing away, or just past the last hour's low (high for shorts), whichever is wider.</p>
-      <p class="out">Exit 1 is the biggest liquidation zone in your direction that pays at least as much as you risk, up to 6x. If there isn't one, it's 2x your risk. Exit 2 is the next big zone after that, or 1.5x your risk past exit 1. Price tends to get pulled toward big zones because those liquidations fire as forced buys or sells.</p>
-      <p class="out">Big resting orders are walls. A buy wall below price is support; a sell wall above is resistance. A big wall nearby leans the score toward that side, and Exit 1 moves just before the nearest wall when it is closer than a liquidation zone.</p>
-      <p class="out">The Trend style ignores the score. It stays long while the 20/50 average on the entry candles is crossed up, short while it is crossed down, and exits on the opposite cross or a 2x swing stop. It wins less often, but its winners run.</p>
-    </section>
+    <div class="grid2">
+      <section class="card">
+        <h2>Why this call</h2>
+        <div id="outlook"></div>
+        <div id="newsBox"></div>
+        <h3>What moved the score</h3>
+        <div id="why"></div>
+        <details class="more">
+          <summary>How entry, stop and exits are picked</summary>
+          <p class="out">A call fires when the score passes +35 or −35. Entry is the current price, or a better fill near the fast average.</p>
+          <p class="out">The stop goes 1.5x the normal 5-minute swing away, or just past the last hour's low (high for shorts), whichever is wider.</p>
+          <p class="out">Exit 1 is the biggest liquidation zone in your direction that pays at least as much as you risk, up to 6x. If there isn't one, it's 2x your risk. Exit 2 is the next big zone after that, or 1.5x your risk past exit 1. Price tends to get pulled toward big zones because those liquidations fire as forced buys or sells.</p>
+          <p class="out">Big resting orders are walls. A buy wall below price is support; a sell wall above is resistance. A big wall nearby leans the score toward that side, and Exit 1 moves just before the nearest wall when it is closer than a liquidation zone.</p>
+          <p class="out">The Trend style ignores the score. It stays long while the 20/50 average on the entry candles is crossed up, short while it is crossed down, and exits on the opposite cross or a 2x swing stop. It wins less often, but its winners run.</p>
+        </details>
+      </section>
 
-    <section class="card pane" id="pane-zones" role="tabpanel">
-      <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
-      <div class="gap"></div>
-      <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
-      <div class="gap"></div>
-      <h3>Buy and sell walls (live order book)</h3><div id="walls"></div>
-      <div class="gap"></div>
-      <h3>Real liquidations, last hour</h3><div id="lqsum"></div><div id="lqlist"></div>
-      <div class="gap"></div>
-      <h3>Exchanges</h3><div id="exlist"></div>
-      <p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Map sized to open interest across every exchange that loads. Real liquidations come from OKX, Binance and Bybit while this page is open.</p>
-    </section>
+      <section class="card">
+        <h2>Levels</h2>
+        <h3>Above price (shorts get squeezed)</h3><div id="zup"></div>
+        <div class="gap"></div>
+        <h3>Below price (longs get flushed)</h3><div id="zdn"></div>
+        <div class="gap"></div>
+        <h3>Buy and sell walls (live order book)</h3><div id="walls"></div>
+        <div class="gap"></div>
+        <h3>Real liquidations, last hour</h3><div id="lqsum"></div><div id="lqlist"></div>
+        <div class="gap"></div>
+        <h3>Exchanges</h3><div id="exlist"></div>
+        <details class="more"><summary>How these levels are estimated</summary><p class="fine">Estimates built from about 80 days of traded volume, open interest and common leverage (10x to 100x). Map sized to open interest across every exchange that loads. Real liquidations come from OKX, Binance and Bybit while this page is open.</p></details>
+      </section>
+    </div>
 
-    <section class="card pane" id="pane-size" role="tabpanel">
-      <h2>Orders to place</h2>
-      <div id="orders" class="sub"></div>
-      <div class="fields"><button class="btn sm" id="copyOrders">Copy orders</button></div>
-      <div class="gap"></div>
-      <h2>Position size</h2>
-      <div class="fields">
-        <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
-        <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
-      </div>
-      <p class="out" id="size"></p>
-      <div class="gap"></div>
-      <h2>Hedge</h2>
-      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
-      <div class="fields">
-        <label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label>
-      </div>
-      <p class="out" id="hedge"></p>
-    </section>
+    <div class="grid2">
+      <section class="card">
+        <h2>Backtest</h2>
+        <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+        <div class="stats" id="btStats"></div>
+        <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
+        <div class="gap"></div>
+        <h3>Compare strategies</h3>
+        <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
+        <div id="cmpBox"></div>
+        <div class="gap"></div>
+        <h3>Our trades</h3>
+        <div id="btTrades" class="sub"></div>
+        <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
+      </section>
 
-    <section class="card pane" id="pane-test" role="tabpanel">
-      <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
-      <div class="stats" id="btStats"></div>
-      <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
-      <div class="gap"></div>
-      <h3>Compare strategies</h3>
-      <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
-      <div id="cmpBox"></div>
-      <div class="gap"></div>
-      <h3>Our trades</h3>
-      <div id="btTrades" class="sub"></div>
-      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p>
-    </section>
+      <section class="card">
+        <h2>Practice</h2>
+        <div class="stats" id="pstats"></div>
+        <div class="ticket">
+          <button class="btn main wide" id="takeCall">Take the call</button>
+          <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
+          <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
+          <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
+          <button class="btn buy" id="pBuy">Buy</button>
+          <button class="btn sell" id="pSell">Sell</button>
+        </div>
+        <p class="out" id="pmsg"></p>
+        <h3>Open trades</h3>
+        <div id="popen" class="sub">No open trades.</div>
+        <div class="gap"></div>
+        <h3>Closed trades</h3>
+        <div id="phist" class="sub">Closed trades show up here.</div>
+        <div class="gap"></div>
+        <h3>Signal calls (automatic)</h3>
+        <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
+        <div id="calls" class="sub"></div>
+        <details class="more"><summary>How practice works</summary><p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p></details>
+        <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
+      </section>
+    </div>
 
-    <section class="card pane" id="pane-record" role="tabpanel">
-      <div class="stats" id="pstats"></div>
-      <div class="ticket">
-        <button class="btn main wide" id="takeCall">Take the call</button>
-        <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
-        <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
-        <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
-        <button class="btn buy" id="pBuy">Buy</button>
-        <button class="btn sell" id="pSell">Sell</button>
-      </div>
-      <p class="out" id="pmsg"></p>
-      <h3>Open trades</h3>
-      <div id="popen" class="sub">No open trades.</div>
-      <div class="gap"></div>
-      <h3>Closed trades</h3>
-      <div id="phist" class="sub">Closed trades show up here.</div>
-      <div class="gap"></div>
-      <h3>Signal calls (automatic)</h3>
-      <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
-      <div id="calls" class="sub"></div>
-      <p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p>
-      <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
-    </section>
-  </div>
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
@@ -1416,7 +1404,7 @@ function outlook() {
     right.title = 'Price was higher ' + Math.round(s.up * 100) + '% of the time after scores like now (' + s.n + ' times).';
     row.append(left, right); box.append(row);
   }
-  box.append(el('p', 'fine', '"Up 58%" means price was higher that often after scores like today’s in the past. Near 50% is a coin flip. "Likely" is where price ended half the time. Magnet is the biggest liquidation zone inside that range. Learned from your backtests, refreshed every 12 hours.'));
+  const more = el('details', 'more'); more.append(el('summary', '', 'How to read this'), el('p', 'fine', '"Up 58%" means price was higher that often after scores like today’s in the past. Near 50% is a coin flip. "Likely" is where price ended half the time. Magnet is the biggest liquidation zone inside that range. Learned from your backtests, refreshed every 12 hours.')); box.append(more);
 }
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
@@ -1445,7 +1433,6 @@ function showBacktest(r) {
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
 { const saved = store.get('btcsig.bt.' + STYLE, null); if (saved) setTimeout(() => showBacktest(saved), 0); }
-document.querySelector('[data-tab="test"]').addEventListener('click', () => { const s = store.get('btcsig.bt.' + STYLE, null); if (s) setTimeout(() => showBacktest(s), 0); else if (!$('btRun').disabled) runBacktest(); });
 
 async function tick() {
   try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
@@ -1453,11 +1440,6 @@ async function tick() {
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
-document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
-}));
-if (matchMedia('(min-width:900px)').matches) document.querySelector('[data-tab="why"]').click();
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
 openStreams(); tick().then(() => setTimeout(autoLearn, 3000)); setInterval(tick, 15000);
 </script>
