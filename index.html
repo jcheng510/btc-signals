@@ -30,7 +30,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .toprow .call{flex:1;min-width:260px}
 .toprow .stylebar{flex:none}
-.toprow .plan{flex:1;min-width:0}
+.toprow .plan{flex:2;min-width:0}
 .toprow .sizebar{flex:none}
 .call{display:flex;align-items:center;gap:10px}
 .badge{font-size:17px;font-weight:700;padding:2px 11px;border-radius:7px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
@@ -170,9 +170,7 @@ a{color:var(--accent)}
         <div class="scale num"><span>Short</span><span id="score">Score 0</span><span>Long</span></div>
       </div>
     </div>
-    <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div><span class="sub" id="styleHint"></span></div>
-    </div>
-    <div class="toprow">
+    <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div></div>
     <div class="plan" id="plan"></div>
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
@@ -180,17 +178,7 @@ a{color:var(--accent)}
       <button class="btn sm" id="copyOrders">Copy orders</button>
     </div>
     </div>
-    <p class="note" id="rule"></p>
-    <details class="more">
-      <summary>Orders and hedge</summary>
-      <div id="orders" class="sub"></div>
-      <p class="out" id="size"></p>
-      <div class="gap"></div>
-      <h3>Hedge</h3>
-      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
-      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
-      <p class="out" id="hedge"></p>
-    </details>
+
   </section>
 
   <nav class="tabs" role="tablist">
@@ -237,6 +225,18 @@ a{color:var(--accent)}
           <h2>Levels</h2>
           <div id="levels"></div>
           <p class="sub" id="exstatus"></p>
+          <p class="sub" id="styleHint"></p>
+          <p class="note" id="rule"></p>
+    <details class="more">
+      <summary>Orders and hedge</summary>
+      <div id="orders" class="sub"></div>
+      <p class="out" id="size"></p>
+      <div class="gap"></div>
+      <h3>Hedge</h3>
+      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
+      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
+      <p class="out" id="hedge"></p>
+    </details>
         </section>
       </div>
     </section>
@@ -804,14 +804,16 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', '~' + f0(plan.flipAt), pct(plan.flipAt));
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
-    $('rule').textContent = '20/50 cross on ' + Engine.STYLES[STYLE].tE + ' · exit on the flip or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop.';
+    $('rule').replaceChildren('Trend following on ' + Engine.STYLES[STYLE].tE + ' candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. Out on the opposite cross or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop. ', el('b', '', 'Orders are in Orders and hedge.'));
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit 1', f0(plan.t1), plan.rr1.toFixed(1) + 'R · ' + pct(plan.t1));
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
-    $('rule').textContent = 'Half off at Exit 1, stop to entry. ' + (plan.t1FromWall ? 'Exit 1 is just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 is on a liquidation zone.' : 'Exit 1 is 2x risk.');
+    $('rule').innerHTML = '';
+    $('rule').append('Sell half at exit 1, then move your stop to entry. ',
+      el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are in Orders and hedge.'));
   } else {
     cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
     cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
@@ -1236,7 +1238,7 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: '5m + 1h · hours', swing: '1h + 4h · days', long: '4h trend · weeks', trend: '20/50 cross · 1h · flip or 2x stop' };
+const HINT = { day: 'Holds a few hours. 5m and 1h candles.', swing: 'Holds a few days. 1h and 4h candles.', long: 'Holds weeks. Follows the 4h trend.', trend: 'Follows the 20/50 cross on 1h. Out on the flip or a 2x swing stop.' };
 function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
