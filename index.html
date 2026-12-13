@@ -101,6 +101,7 @@ h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
 .z span:last-child{color:var(--muted);text-align:right}
 .context .z{font-size:12.5px}
 .fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
+.fields select{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 6px;font:600 12px var(--sans);margin-left:4px}
 label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
 input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:500 14px var(--mono)}
 .out{font-size:13px;margin:0}
@@ -214,7 +215,7 @@ a{color:var(--accent)}
             <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
             <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
           <div class="gap"></div>
@@ -1346,13 +1347,60 @@ async function histSeries(tf, n) {
   for (let s = 0; s < n; s += 500) { const r = await HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - (s + 500) * TF[tf], endTime: now - s * TF[tf] } }); for (const x of r) out.set(x.t, x); }
   return K([...out.values()].sort((a, b) => a.t - b.t));
 }
+// Five years of 5m candles from Binance's public monthly files, packed as
+// uint32 seconds plus price deltas in cents. Hyperliquid only keeps about
+// 17 days of 5m, so the long replay reads this file instead.
+let DEEP5 = null;
+function resample(k, ms) {
+  const out = []; let cur = null;
+  for (const x of k) {
+    const b = Math.floor(x.t / ms) * ms;
+    if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: 0 }; }
+    else { if (x.h > cur.h) cur.h = x.h; if (x.l < cur.l) cur.l = x.l; cur.c = x.c; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function loadDeep(onProgress = () => {}) {
+  if (DEEP5) return DEEP5;
+  const r = await fetch('history/btc-5m-5y.bin.gz');
+  if (!r.ok) throw new Error(r.status);
+  const total = +r.headers.get('content-length') || 0, chunks = []; let got = 0;
+  const rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; if (total) onProgress(Math.min(0.9, got / total * 0.9)); }
+  let buf = await new Blob(chunks).arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x1f && u8[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const dv = new DataView(buf), n = dv.getUint32(4, true);
+  let t = dv.getUint32(8, true), p = dv.getUint32(24, true);
+  const k = new Array(n);
+  k[0] = { t: t * 1000, o: dv.getUint32(12, true) / 100, h: dv.getUint32(16, true) / 100, l: dv.getUint32(20, true) / 100, c: p / 100, v: 0 };
+  for (let i = 1, off = 28; i < n; i++, off += 20) {
+    t += dv.getUint32(off, true);
+    const o = p + dv.getInt32(off + 4, true), h = p + dv.getInt32(off + 8, true), l = p + dv.getInt32(off + 12, true), c = p + dv.getInt32(off + 16, true);
+    k[i] = { t: t * 1000, o: o / 100, h: h / 100, l: l / 100, c: c / 100, v: 0 };
+    p = c;
+  }
+  return (DEEP5 = k);
+}
 $('btRun').addEventListener('click', runBacktest);
+{ const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); }
+$('btDepth').addEventListener('change', e => store.set('btcsig.depth', +e.target.value));
 async function getFunding() {
   let funding = HC.funding || [], t = funding.length ? funding[funding.length - 1].time + 1 : Date.now() - 520 * 864e5;
   for (let g = 0; g < 40; g++) { const r = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: t }); if (!r.length) break; funding = funding.concat(r); t = r[r.length - 1].time + 1; if (r.length < 500) break; }
   return (HC.funding = funding);
 }
-async function learn(st, progress = () => {}) {
+async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
+  if (depth === 5) {
+    const base = await loadDeep(load), tE = Engine.STYLES[st].tE, ms = TF[tE];
+    const k5 = ms === TF['5m'] ? base : resample(base, ms);
+    const shown = Backtest.simple(k5, 'trend', Engine.STYLES[st].stopMult);
+    const step = Math.max(1, Math.ceil(shown.curve.length / 600));
+    const keep = { ...shown, samples: undefined, label: '5-year trend replay (20/50 cross, ' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
+    store.set('btcsig.bt.' + st, keep);
+    return keep;
+  }
   const [k5, k1h, k4h] = await histFor(st), funding = await getFunding();
   // The pure trend style has no score to calibrate; its own replay is the result.
   const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9 }, progress);
@@ -1364,10 +1412,11 @@ async function learn(st, progress = () => {}) {
 }
 async function runBacktest() {
   const b = $('btRun'), m = $('btMsg'), st = STYLE; b.disabled = true;
+  const depth = +($('btDepth') ? $('btDepth').value : 0);
   try {
-    m.textContent = 'Getting past candles…';
-    const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; });
-    if (st === STYLE) { showBacktest(res); m.textContent = 'Ran ' + new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' on ' + new Date(res.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(res.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.'; }
+    m.textContent = depth === 5 ? 'Loading 5 years of 5m candles…' : 'Getting past candles…';
+    const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; }, depth, p => { m.textContent = 'Loading 5 years… ' + Math.round(p * 100) + '%'; });
+    if (st === STYLE) showBacktest(res);
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
 }
@@ -1409,7 +1458,7 @@ $('cmpRun').addEventListener('click', async () => {
 { const c = store.get('btcsig.cmp.' + STYLE, null); if (c) showCompare(c.rows); }
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
-  $('btMsg').textContent = sty + ' rules on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '.';
+  $('btMsg').textContent = (r.label || sty + ' rules') + ' on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '.';
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };
   const w = r.trades.filter(x => x.pnl > 0).length;
