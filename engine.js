@@ -71,11 +71,37 @@ const Engine = (() => {
     return [...out.values()].map(z => ({ px: z.sum / z.usd, usd: z.usd, dist: Math.abs(z.sum / z.usd - price) / price })).sort((a, b) => b.usd - a.usd);
   }
 
+  // Big resting orders ("walls") in the live order book. A level is a wall when
+  // its notional dwarfs the typical level; the nearest one each side marks
+  // support and resistance. The book has no history, so walls never enter a backtest.
+  function walls(book, price) {
+    const levels = (arr, side) => (arr || []).map(x => ({ px: +x.px, usd: +x.px * +x.sz, side })).filter(x => x.px > 0 && x.usd > 0);
+    const all = levels(book && book.bids, 1).concat(levels(book && book.asks, -1));
+    const none = { bids: [], asks: [], bid: null, ask: null, bias: 0, range: 0, median: 0, floor: 0 };
+    if (!all.length) return none;
+    const range = price * 0.02;
+    const near = all.filter(x => Math.abs(x.px - price) <= range);
+    if (near.length < 6) return none;
+    const sorted = near.map(x => x.usd).sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const floor = median * 2.2;
+    const isWall = x => x.usd >= floor;
+    const bids = near.filter(x => x.side > 0 && x.px < price && isWall(x)).sort((a, b) => b.px - a.px);
+    const asks = near.filter(x => x.side < 0 && x.px > price && isWall(x)).sort((a, b) => a.px - b.px);
+    const bid = bids[0] || null, ask = asks[0] || null;
+    // A wall just below price supports it; one just above resists. Bigger and
+    // closer wins, so divide the notional by distance.
+    const pull = w => w ? w.usd / Math.max(Math.abs(w.px - price) / price, 0.001) : 0;
+    const bw = pull(bid), aw = pull(ask);
+    return { bids, asks, bid, ask, bias: bw + aw ? (bw - aw) / (bw + aw) : 0, range, median, floor };
+  }
+
   // Trading styles: which candles drive entries, trend and the deep map
   const STYLES = {
     day: { tE: '5m', tT: '1h', tD: '4h', stopMult: 4, range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
     swing: { tE: '1h', tT: '4h', tD: '1d', stopMult: 1.5, range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' },
-    long: { tE: '4h', tT: '1d', tD: '1w', stopMult: 3, mode: 'trend', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' }
+    long: { tE: '4h', tT: '1d', tD: '1w', stopMult: 3, mode: 'trend', range: 0.25, anchor: 'month', flowKey: '1D', flowN: 7, flowLabel: 'week' },
+    trend: { tE: '1h', tT: '4h', tD: '1d', stopMult: 2, mode: 'trend', range: 0.12, anchor: 'week', flowKey: '1H', flowN: 24, flowLabel: 'day' }
   };
   function analyze({ k5, k1h, ctx, book, spot }) {
     const cfg = STYLES[arguments[0].style || 'day'];
@@ -108,6 +134,7 @@ const Engine = (() => {
     const ask = book.asks.filter(x => x.px < price + band).reduce((s, x) => s + x.sz, 0);
     const imb = bid + ask ? (bid - ask) / (bid + ask) : 0;
     const fundYr = ctx.funding * 24 * 365;
+    const wl = walls(book, price);
 
     const f = [];
     const add = (name, weight, v, text) => f.push({ name, weight, v: clamp(v), pts: Math.round(clamp(v) * weight), text });
@@ -122,14 +149,16 @@ const Engine = (() => {
       `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last ${cfg.flowLabel}${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
     if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
       `Open interest ${oiChg >= 0 ? 'rose' : 'fell'} ${(Math.abs(oiChg) * 100).toFixed(2)}% in the last ${cfg.flowLabel} while price ${pxChg >= 0 ? 'rose' : 'fell'}. ${oiChg > 0.002 ? 'New money is backing the move.' : oiChg < -0.002 ? 'Traders are closing out, so the move may fade.' : 'Little change.'}`);
-    add('Order book', 5, imb * 1.5,
-      `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids.`);
-    add('Funding', 10, -clamp(fundYr / 0.4),
+    add('Buy and sell walls', 10, clamp((wl.bid || wl.ask ? wl.bias : imb) * 2.5),
+      wl.bid || wl.ask
+        ? `${wl.bid ? 'Buy wall ' + usd(wl.bid.usd) + ' at ' + fmt(wl.bid.px) + ' supports price' : 'No big buy wall below'} · ${wl.ask ? 'sell wall ' + usd(wl.ask.usd) + ' at ' + fmt(wl.ask.px) + ' caps it' : 'no big sell wall above'}. ${wl.bias > 0.15 ? 'Support is closer or bigger.' : wl.bias < -0.15 ? 'Resistance is closer or bigger.' : 'The two sides are balanced.'}`
+        : `${Math.round((bid / (bid + ask || 1)) * 100)}% of resting orders within 0.5% are bids. No clear walls.`);
+    add('Funding', 5, -clamp(fundYr / 0.4),
       `Funding is ${(fundYr * 100).toFixed(1)}% a year. ${fundYr > 0.2 ? 'Longs are crowded.' : fundYr < -0.05 ? 'Shorts are crowded.' : 'No crowding.'}`);
     let score = f.reduce((s, x) => s + x.pts, 0);
     let side = score >= 35 ? 1 : score <= -35 ? -1 : 0, trend = null;
     if (cfg.mode === 'trend') {
-      // Long-term: follow the 20/50 average cross on 4h candles. In since the last cross, out on the next one.
+      // Trend styles: follow the 20/50 average cross on the entry candles. In since the last cross, out on the next one.
       const a20 = ema(c5, 20), a50 = ema(c5, 50), n = c5.length;
       side = a20[n - 1] > a50[n - 1] ? 1 : -1;
       let j = n - 1; while (j > 1 && Math.sign(a20[j - 1] - a50[j - 1]) === side) j--;
@@ -145,11 +174,18 @@ const Engine = (() => {
       const risk = Math.abs(entry - stop);
       const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
       const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
-      const t1 = zs[0] ?? entry + s * 2 * risk;
+      let t1 = zs[0] ?? entry + s * 2 * risk, t1FromWall = false;
+      // Take profit just before the nearest wall on the way, if it is closer
+      // than the liquidation zone. Walls are where resting orders absorb the move.
+      const wallT = s > 0 ? wl.ask : wl.bid;
+      if (wallT) {
+        const cand = wallT.px - s * 0.15 * a;
+        if (s * (cand - entry) >= risk && Math.abs(cand - entry) <= 6 * risk && Math.abs(cand - entry) < Math.abs(t1 - entry)) { t1 = cand; t1FromWall = true; }
+      }
       const t2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk) ?? t1 + s * 1.5 * risk;
       const better = e20;
       return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
-        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null };
+        better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
     };
     let plan = side ? mkPlan(side) : null;
     if (trend) {
@@ -160,11 +196,12 @@ const Engine = (() => {
     const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
-    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp,
+    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp, walls: wl,
       ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
       hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
   }
   function fmt(n, d = 0) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function usd(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + Math.round(n).toLocaleString('en-US'); }
 
   // Grade a saved call against candles that came after it.
   function grade(call, k5) {
@@ -177,6 +214,6 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, STYLES, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
