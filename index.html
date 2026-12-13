@@ -43,6 +43,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
 .note{margin:0;color:var(--muted);font-size:12.5px}
 .note b{color:var(--text);font-weight:600}
+.ordwrap{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.ordtop{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;flex:1;min-width:0}
+.ordline{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ordline b{color:var(--muted);font-weight:600}
 .body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px var(--sans);padding:7px 8px;border-radius:8px;cursor:pointer}
@@ -133,7 +137,7 @@ a{color:var(--accent)}
   .pane:not(#pane-chart){grid-column:2;grid-row:2}
   .tabs [data-tab="chart"]{display:none}
 }
-@media(max-width:480px){.spotx{display:none}}
+@media(max-width:480px){.ordtop{grid-template-columns:1fr}.spotx{display:none}}
 @media(max-height:640px){.plan small{display:none}.note{display:none}}
 </style>
 </head>
@@ -162,6 +166,7 @@ a{color:var(--accent)}
     <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div><span class="sub" id="styleHint"></span></div>
     <div class="plan" id="plan"></div>
     <p class="note" id="rule"></p>
+    <div class="ordwrap" id="ordwrap" hidden><div class="ordtop" id="ordersTop"></div><button class="btn sm" id="copyOrdersTop">Copy orders</button></div>
   </section>
 
   <div class="body">
@@ -262,7 +267,7 @@ a{color:var(--accent)}
       <div class="gap"></div>
       <h3>Our trades</h3>
       <div id="btTrades" class="sub"></div>
-      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. Past results don't promise future ones.</p>
+      <p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p>
     </section>
 
     <section class="card pane" id="pane-record" role="tabpanel">
@@ -620,6 +625,10 @@ const Backtest = (() => {
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
       stop: (I, i, s, e) => e - s * 2 * I.atr[i], partial: true, t1r: 1,
       exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    pullback: { name: 'Trend pullback, half at 2R', note: 'After the 20/50 cross, wait for price to come back to the 20 average, then enter. Half off at 2x risk, stop to entry, rest trails the opposite cross. Better entry price, more money, lower win rate.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], partial: true, t1r: 2, entryMode: 'pullback',
+      exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     breakout: { name: 'Breakout (20-bar high or low)', note: 'Buy a close above the last 20 bars’ high, short a close below the low. Exits on a 10-bar low (high for shorts) or a 2x swing stop.',
       entry: (I, i, k) => k[i].c > I.hiN(i, 20) ? 1 : k[i].c < I.loN(i, 20) ? -1 : 0,
       stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side > 0 ? k[i].c < I.loN(i, 10) : k[i].c > I.hiN(i, 10) },
@@ -635,7 +644,7 @@ const Backtest = (() => {
   };
   function simple(k, key, stopMult) {
     const S = STRATS[key], I = indicators(k);
-    let eq = 10000, peak = eq, maxDD = 0, pos = null; const trades = [], curve = [];
+    let eq = 10000, peak = eq, maxDD = 0, pos = null, pending = 0, until = 0; const trades = [], curve = [];
     for (let i = 300; i < k.length - 1; i++) {
       const c = k[i];
       if (pos && i > pos.i) {
@@ -653,7 +662,14 @@ const Backtest = (() => {
       peak = Math.max(peak, eq); maxDD = Math.max(maxDD, (peak - eq) / peak);
       if (i % 3 === 0) curve.push({ t: c.t, eq: eq + (pos ? pos.side * (c.c - pos.entry) * pos.qty : 0) });
       if (pos) continue;
-      const side = S.entry(I, i, k); if (!side) continue;
+      let side = 0;
+      if (S.entryMode === 'pullback') {
+        const cross = S.entry(I, i, k);
+        if (cross) { pending = cross; until = i + 20; }
+        if (pending && (i > until || (pending > 0 ? !(I.e20[i] > I.e50[i]) : !(I.e20[i] < I.e50[i])))) pending = 0;
+        if (pending && (pending > 0 ? c.l <= I.e20[i] : c.h >= I.e20[i])) { side = pending; pending = 0; }
+      } else side = S.entry(I, i, k);
+      if (!side) continue;
       const entry = k[i + 1].o, stop = S.stop(I, i, side, entry, stopMult), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
       pos = { side, entry, stop, tgt: S.target ? S.target(entry, stop, side) : null, t1: S.partial ? entry + side * (S.t1r || 1) * risk : null, qty, half: false, i: i + 1, t: k[i + 1].t, pnl: -qty * entry * FEE, riskUsd, why: [] };
@@ -799,7 +815,7 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', '~' + f0(plan.flipAt), pct(plan.flipAt));
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
-    $('rule').replaceChildren('Trend following on ' + Engine.STYLES[STYLE].tE + ' candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. Out on the opposite cross or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop. ', el('b', '', 'Orders to place are in the Size tab.'));
+    $('rule').replaceChildren('Trend following on ' + Engine.STYLES[STYLE].tE + ' candles: stay in while the fast average holds ' + (plan.side > 0 ? 'above' : 'below') + ' the slow one. Out on the opposite cross or a ' + Engine.STYLES[STYLE].stopMult + 'x swing stop. ', el('b', '', 'Orders to place are below.'));
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
@@ -808,7 +824,7 @@ function render() {
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
     $('rule').innerHTML = '';
     $('rule').append('Sell half at exit 1, then move your stop to entry. ',
-      el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are in the Size tab.'));
+      el('b', '', (plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.') + ' Orders are below.'));
   } else {
     cell('', 'Long at', '+35', 'now ' + (score > 0 ? '+' : '') + score);
     cell('', 'Short at', '−35', 'now ' + (score > 0 ? '+' : '') + score);
@@ -856,23 +872,30 @@ function render() {
 }
 
 function orders() {
-  const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
-  box.replaceChildren(); ORD = [];
+  const p = R && R.plan, box = $('orders'), top = $('ordersTop'), wrap = $('ordwrap'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
+  box.replaceChildren(); top.replaceChildren(); ORD = []; wrap.hidden = true;
   if (!p) { box.textContent = 'Orders show up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk below.'; return; }
+  wrap.hidden = false;
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
-  const line = (what, how, note) => { ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : '')); const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d); };
-  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
-  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
-  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.');
+  const line = (what, how, note, label, short) => {
+    ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : ''));
+    const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d);
+    const t = el('div', 'ordline'); t.append(el('b', '', label), document.createTextNode(' ' + short)); top.append(t);
+  };
+  line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '', buy ? 'Buy' : 'Sell', q.toFixed(4) + ' BTC ' + (p.better ? 'at ' + f0(p.better) : 'at market'));
+  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.', 'Stop', q.toFixed(4) + ' BTC at ' + f0(p.stop));
+  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.', 'Exit', 'all at ~' + f0(p.flipAt) + ' or the cross');
   else {
-    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
-    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only');
+    line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).', 'Exit 1', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1));
+    line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '', 'Exit 2', (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2));
   }
 }
 let ORD = [];
-$('copyOrders').addEventListener('click', async () => { try { await navigator.clipboard.writeText(ORD.join('\n')); $('copyOrders').textContent = 'Copied'; setTimeout(() => $('copyOrders').textContent = 'Copy orders', 1500); } catch { $('copyOrders').textContent = 'Select and copy'; } });
+const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy orders', 1500); } catch { btn.textContent = 'Select and copy'; } };
+$('copyOrders').addEventListener('click', () => copyOrders($('copyOrders')));
+$('copyOrdersTop').addEventListener('click', () => copyOrders($('copyOrdersTop')));
 function sizing() {
   orders();
   const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
