@@ -848,6 +848,13 @@ function render() {
   const big = side => [...hr].filter(l => l.side === side).sort((a, b) => b.usd - a.usd)[0];
   const bl = big(1), bs = big(-1);
   levels.append(zr('Biggest long', bl ? f0(bl.px) + ' · ' + usd(bl.usd) : 'none', 'l'), zr('Biggest short', bs ? f0(bs.px) + ' · ' + usd(bs.usd) : 'none', 'w'));
+  const ml = (R.map && R.map.longs) || [];
+  const bands = [[1, .95], [.95, .9], [.9, .85], [.85, .8], [.8, .75], [.75, 0]];
+  const rows = bands.map(([a, b]) => { const hi = price * a, lo = price * b; const u = ml.filter(x => x.px >= lo && x.px < hi).reduce((s, x) => s + x.usd, 0); return [hi, lo, u]; }).filter(r => r[2] > 0);
+  if (rows.length) {
+    levels.append(el('div', 'sub', 'Long map below (estimated)'));
+    for (const [hi, lo, u] of rows) levels.append(zr(lo > 0 ? f0(hi) + '–' + f0(lo) : 'below ' + f0(hi), usd(u), 'l'));
+  }
   const live = Object.entries(EX).filter(([, v]) => v.ok).map(([n]) => n), blocked = Object.entries(EX).filter(([, v]) => v.ok === false).map(([n]) => n);
   $('exstatus').textContent = (live.length ? live.join(' + ') + ' live' : 'Connecting') + (blocked.length ? ' · ' + blocked.join('/') + ' blocked' : '');
 
