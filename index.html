@@ -1143,26 +1143,11 @@ function draw() {
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
   // Level labels sit on a dark plate so they stay readable over candles and heatmap.
   const usedY = [], usedYR = [];
-  // Wall chips claim their spot first, so the 20, 50 and VWAP labels never land under one.
-  const pillYs = [];
-  const wallBox = (w, label) => {
-    if (!w || w.px < lo || w.px > hi) return null;
-    const size = usd(w.usd);
-    x.font = '700 11px ' + css('--sans'); const w1 = x.measureText(label).width;
-    x.font = '600 11px ' + css('--mono'); const w2 = x.measureText(size).width;
-    const pw = w1 + w2 + 18, ph = 18;
-    let py = Math.max(top + 2, Math.min(bot - ph - 2, y(w.px) - ph - 3));
-    for (let n = 0; n < 6 && pillYs.some(u => Math.abs(u - py) < ph + 3); n++) py = Math.min(bot - ph - 2, py + ph + 3);
-    pillYs.push(py);
-    return { px0: plotW - pw, py, pw, ph, w1, label, size };
-  };
-  const buyBox = R.walls ? wallBox(R.walls.bid, 'Buy wall') : null;
-  const sellBox = R.walls ? wallBox(R.walls.ask, 'Sell wall') : null;
   const lbl = (text, px, py, col, align = 'left') => {
     x.font = '600 12px ' + css('--sans');
     const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
     let ly = Math.max(top + 12, Math.min(bot - 2, py));
-    if (align === 'right') { for (let n = 0; n < 8 && (usedYR.some(u => Math.abs(u - ly) < 16) || pillYs.some(u => Math.abs(u + 9 - ly) < 19)); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
+    if (align === 'right') { for (let n = 0; n < 8 && usedYR.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
     else { for (let n = 0; n < 10 && usedY.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
     // A label pushed off its line gets a leader back to it, so the price it names stays clear.
     if (align === 'right' && Math.abs(ly - Math.max(top + 12, Math.min(bot - 2, py))) > 4) {
@@ -1195,30 +1180,21 @@ function draw() {
     x.lineWidth = 1.2; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
   }
   x.restore();
-  // live order-book walls: big resting orders below (buy) and above (sell)
-  if (R.walls) {
-    const drawWall = (w, box, bg, fg) => {
-      if (!w || !box) return;
-      x.strokeStyle = bg; x.lineWidth = 2; x.setLineDash([10, 5]);
-      x.beginPath(); x.moveTo(0, y(w.px)); x.lineTo(plotW, y(w.px)); x.stroke(); x.setLineDash([]);
-      const { px0, py, pw, ph, w1, label, size } = box;
-      x.beginPath(); x.roundRect(px0, py, pw, ph, 5); x.fillStyle = bg; x.fill();
-      x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = fg;
-      x.font = '700 11px ' + css('--sans'); x.fillText(label, px0 + 6, py + ph / 2 + .5);
-      x.font = '600 11px ' + css('--mono'); x.fillText(size, px0 + 6 + w1 + 6, py + ph / 2 + .5);
-    };
-    drawWall(R.walls.bid, buyBox, '#3ddc97', '#04160e');
-    drawWall(R.walls.ask, sellBox, '#f472b6', '#22091a');
-  }
   // plan lines + price tag: the trade levels are the loudest lines on the chart
   const tagYs = [];
-  const tag = (v, label, col, w = 1, dash = [2, 3]) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
+  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true) => { if (v < lo || v > hi) return;
+    if (drawLine) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]); }
     // Price tags stack instead of overlapping, with a short lead back to the line.
     let ty = Math.max(top + 9, Math.min(bot - 9, y(v)));
     for (let n = 0; n < 8 && tagYs.some(u => Math.abs(u - ty) < 19); n++) ty = Math.min(bot - 9, ty + 19);
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
     x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, ty + 4); };
+  // live order-book walls: one dashed line all the way across, named at the left, priced on the axis
+  if (R.walls) {
+    if (R.walls.bid) tag(R.walls.bid.px, '', '#3ddc97', 2, [10, 5]);
+    if (R.walls.ask) tag(R.walls.ask.px, '', '#f472b6', 2, [10, 5]);
+  }
   const p = R.plan;
   if (p) {
     const exit = p.trend ? p.flipAt : p.t1;
@@ -1229,6 +1205,8 @@ function draw() {
     tag(p.stop, '', '#ff8f3f', 2, []);
     if (p.trend) tag(p.flipAt, '', '#38d6ff', 2, [6, 4]);
     else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
+    if (R.walls && R.walls.bid && R.walls.bid.px >= lo && R.walls.bid.px <= hi) lbl('Buy wall ' + usd(R.walls.bid.usd), 4, y(R.walls.bid.px) + 12, '#3ddc97');
+    if (R.walls && R.walls.ask && R.walls.ask.px >= lo && R.walls.ask.px <= hi) lbl('Sell wall ' + usd(R.walls.ask.usd), 4, y(R.walls.ask.px) + 12, '#f472b6');
     lbl('Entry ' + f0(p.entry), 4, y(p.entry) + 12, '#e9eefb');
     lbl('Stop ' + f0(p.stop), 4, y(p.stop) + 12, '#ff8f3f');
     if (p.trend) lbl('Exit on flip ' + f0(p.flipAt), 4, y(p.flipAt) + 12, '#38d6ff');
