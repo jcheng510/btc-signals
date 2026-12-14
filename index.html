@@ -276,7 +276,6 @@ a{color:var(--accent)}
             <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
             <span><i style="background:transparent;border:1px solid #2fd08a;border-radius:50%"></i>Shorts liquidated</span>
             <span><i style="background:linear-gradient(90deg,#1b1240,#4c2a8f,#8a4fd0,#d46bd8)"></i>Heatmap</span>
-            <span>Tap a level for details</span>
             <span class="num" id="range" style="margin-left:auto"></span>
           </div>
         </section>
@@ -291,14 +290,13 @@ a{color:var(--accent)}
             <label><input type="checkbox" id="fHours"> US hours 13-21 UTC</label>
             <label><input type="checkbox" id="fChop"> Skip chop</label>
             <label><input type="checkbox" id="fWall"> No wall ahead</label>
-          </div><p class="fine">Applies to live calls and to both backtest depths. Walls need the live order book, so that one only works on live calls.</p></details>
+          </div></details>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
           <details class="more"><summary>Compare strategies</summary>
-          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg">Same candles, same 1% risk and fees.</span></div>
+          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg"></span></div>
           <div id="cmpBox"></div>
           </details>
-          <details class="more"><summary>How the backtest works</summary><p class="fine">Starts at $10,000 and risks 1% per trade, one trade at a time. Enters at the next candle's open. Sells half at exit 1 and moves the stop to entry. 0.045% fee each way. If a candle hits the stop and a target, it counts the stop. Order book (including walls), open interest change and real buy/sell data have no history, so the backtest leaves them out. Stop widths were picked by testing: 4x the normal swing for day trades, 1.5x for swing, 3x for long-term, 2x for Trend. The “Trend, half at 1R” row sells half at 1x risk, moves the stop to entry, and trails the rest on the opposite cross. The “Trend pullback” row waits for the first touch of the 20 average after the cross, then takes half at 2x risk. Past results don't promise future ones.</p></details>
             </div>
         </section>
 
@@ -323,8 +321,7 @@ a{color:var(--accent)}
           <h3>Signal calls (automatic)</h3>
           <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
           <div id="calls" class="sub"></div>
-          <details class="more"><summary>How practice works</summary><p class="fine">Practice money only. No real orders. Fills at the live price with a 0.045% fee each way. "Take the call" sizes by your risk % and sells half at exit 1, then moves the stop to entry. Saved on this device. <button class="link" id="pReset">Reset practice account</button></p></details>
-          <div class="fields"><button class="btn sm" id="pExport">Copy link to move trades to another device</button></div>
+          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button></div>
         </section>
 
 <section class="card context">
@@ -343,7 +340,6 @@ a{color:var(--accent)}
       <p class="out" id="size"></p>
       <div class="gap"></div>
       <h3>Hedge</h3>
-      <p class="note" style="display:block">A short that gains when the BTC you hold drops.</p>
       <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
       <p class="out" id="hedge"></p>
     </div>
@@ -362,7 +358,6 @@ a{color:var(--accent)}
       <p class="note" style="display:block">Or open <a id="topicLink" target="_blank" rel="noopener"></a> on any device and tap Subscribe.</p>
       <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
       <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
-      <p class="fine">Checks run every 15 seconds while the page is open.</p>
       <button class="btn" id="closeAlerts">Close</button>
     </div>
   </div>
@@ -826,7 +821,18 @@ if (typeof module !== 'undefined') module.exports = Backtest;
 const $ = id => document.getElementById(id);
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const f0 = n => Engine.fmt(n, 0), usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + f0(n);
-const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+// Practice trades are the only data on this page a person cannot rebuild, so a full
+// quota must never swallow their write. Rebuildable keys go first, then try again.
+const REBUILDABLE = ['btcsig.cmp.day', 'btcsig.cmp.swing', 'btcsig.cmp.long', 'btcsig.cmp.trend', 'btcsig.cal', 'btcsig.liqs'];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) {
+    const s = JSON.stringify(v);
+    try { localStorage.setItem(k, s); return true; } catch {}
+    for (const x of REBUILDABLE) { if (x === k) continue; try { localStorage.removeItem(x); } catch {} }
+    try { localStorage.setItem(k, s); return true; } catch { return false; }
+  }
+};
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
 let R = null, D = null, lastSide = null;
@@ -1023,7 +1029,7 @@ function render() {
 function orders() {
   const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
   box.replaceChildren(); ORD = [];
-  if (!p || !(p.risk > 0)) { box.textContent = 'Orders show up with the next call.'; return; }
+  if (!p || !(p.risk > 0)) { box.textContent = 'No trade yet. Signals disagree.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
@@ -1392,7 +1398,7 @@ async function setTF(tf) {
 const FEE = 0.00045;
 const P0 = () => ({ start: 10000, bal: 10000, pos: [], hist: [], seq: 1 });
 let PS = store.get('btcsig.paper', null) || P0();
-const pSave = () => store.set('btcsig.paper', PS);
+const pSave = () => { if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.'); };
 const money = (v, sign) => (sign && v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Engine.fmt(Math.abs(v), Math.abs(v) < 100 ? 2 : 0);
 const upnl = p => p.side * (R.price - p.entry) * p.qty;
 function pMsg(s) { $('pmsg').textContent = s; }
@@ -1526,7 +1532,7 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: 'Holds a few hours. 5m and 1h candles.', swing: 'Holds a few days. 1h and 4h candles.', long: 'Holds weeks. Follows the 4h trend.', trend: 'Follows the 20/50 cross on 1h. Out on the flip or a 2x swing stop.' };
+const HINT = { day: '', swing: '', long: '', trend: '' };
 function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
@@ -1658,7 +1664,7 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
     const k5 = ms === TF['5m'] ? base : resample(base, ms);
     const shown = Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS);
     const step = Math.max(1, Math.ceil(shown.curve.length / 600));
-    const keep = { ...shown, samples: undefined, sig: btSig(), label: '5-year ' + Backtest.STRATS[rules].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
+    const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: '5-year ' + Backtest.STRATS[rules].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
     store.set('btcsig.bt.' + st, keep);
     return keep;
   }
@@ -1667,7 +1673,7 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9, filters: FILTERS }, progress);
   if (res) saveCal(st, res, k5);
   const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS) : res;
-  const keep = { ...shown, samples: undefined, sig: btSig(), curve: shown.curve.filter((_, i) => i % 4 === 0) };
+  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), curve: shown.curve.filter((_, i) => i % 4 === 0) };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
@@ -1677,6 +1683,7 @@ async function runBacktest() {
   try {
     m.textContent = depth === 5 ? 'Loading 5 years of 5m candles…' : 'Getting past candles…';
     const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; }, depth, p => { m.textContent = 'Loading 5 years… ' + Math.round(p * 100) + '%'; });
+    store.set('btcsig.last', { style: st, depth, rules: $('btRules').value });
     if (st === STYLE) showBacktest(res);
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
@@ -1723,10 +1730,10 @@ function showBacktest(r) {
   $('btCard').classList.remove('nores');
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };
-  const w = r.trades.filter(x => x.pnl > 0).length;
+  const n = r.n != null ? r.n : (r.trades || []).length, w = r.wins != null ? r.wins : (r.trades || []).filter(x => x.pnl > 0).length;
   stat('Return', (r.ret >= 0 ? '+' : '') + (r.ret * 100).toFixed(1) + '%', r.ret >= 0 ? 'w' : 'l');
-  stat('Trades', String(r.trades.length));
-  stat('Win rate', Math.round(r.winRate * 100) + '% (' + w + '/' + r.trades.length + ')');
+  stat('Trades', String(n));
+  stat('Win rate', Math.round(r.winRate * 100) + '% (' + w + '/' + n + ')');
   stat('Avg per trade', (r.avgR >= 0 ? '+' : '') + r.avgR.toFixed(2) + 'R', r.avgR >= 0 ? 'w' : 'l');
   stat('Profit factor', r.pf == null ? '—' : r.pf.toFixed(2));
   stat('Worst drop', '−' + (r.maxDD * 100).toFixed(1) + '%', 'l');
@@ -1740,12 +1747,19 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChildren(); const r = ($('btRules') && $('btRules').value) || 'trend'; $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.' + (r === 'score' ? ' Score entry wants the US hours filter on; that is the version that held up every year.' : ''); }
+function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChildren(); $('btMsg').textContent = ''; }
 { const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
-// Never leave the card empty: run one in the background as soon as there are candles.
+// Fill the card with the test you last ran, so the number on screen means the same
+// thing every time. First visit: the long trend test this page is about.
 let btAuto = setInterval(() => {
   if (btSaved() || !C['5m'] || !C['5m'].length) return;
-  clearInterval(btAuto); if (!$('btRun').disabled) runBacktest();
+  clearInterval(btAuto);
+  const want = store.get('btcsig.last', null) || { style: 'trend', depth: 5, rules: 'trend' };
+  const go = () => { if (!$('btRun').disabled) runBacktest(); };
+  if ($('btDepth').value !== String(want.depth)) { $('btDepth').value = String(want.depth); store.set('btcsig.depth', want.depth); }
+  if ($('btRules').value !== want.rules) $('btRules').value = want.rules;
+  if (STYLE !== want.style) { const b = document.querySelector('[data-style="' + want.style + '"]'); if (b) { b.click(); setTimeout(go, 700); return; } }
+  go();
 }, 1000);
 
 let deepAsked = false;
