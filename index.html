@@ -213,7 +213,7 @@ a{color:var(--accent)}
     <button class="btn sm" id="alertBtn" aria-haspopup="dialog">Alerts</button>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="live" aria-selected="true">Live</button>
-      <button role="tab" data-tab="test" aria-selected="false">Test</button>
+      <button role="tab" data-tab="test" aria-selected="false">Backtest</button>
     </nav>
     <div style="margin-left:auto">
       <div class="price num" id="price">—</div>
@@ -351,7 +351,7 @@ a{color:var(--accent)}
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
-      <p class="note" style="display:block">You get a push when a new call fires, when price gets close to a big liquidation zone, and 40 minutes before big US news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
+      <p class="note" style="display:block">You get a push when a new call fires, and nothing else. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
       <ol class="steps">
         <li>Install <b>ntfy</b> from the App Store or Google Play.</li>
         <li>Tap <b>+</b> and type this topic: <code class="num" id="topicName"></code> <button class="btn sm" id="copyTopic">Copy</button></li>
@@ -488,7 +488,12 @@ const Engine = (() => {
     let items = D.items;
     if (!items) {
       const k4h = D.k4h || [], t1 = k1h[0].t, t5 = k5[0].t, msT = k1h[1].t - k1h[0].t, msD = k4h.length > 1 ? k4h[1].t - k4h[0].t : 0;
-      items = liqItems(k4h.filter(x => x.t + msD <= t1).concat(k1h.filter(x => x.t + msT <= t5), k5));
+      const from4h = k4h.length ? k4h[0].t : t1;
+      const old = (D.kDeep || []).filter(x => x.t + 864e5 <= from4h), oldItems = old.length ? liqItems(old) : [];
+      // Positions opened years ago are mostly closed, so age them; without this, 2023 volume drowns today's.
+      const now = D.now || Date.now();
+      for (const it of oldItems) it.w *= Math.exp(-(now - it.t0) / (90 * 864e5));
+      items = oldItems.concat(liqItems(k4h.filter(x => x.t + msD <= t1).concat(k1h.filter(x => x.t + msT <= t5), k5)));
     }
     const map = liqMap(items, price, oiUsd, D.now);
     const up = zones(map.shorts, price, 1, a, cfg.range), dn = zones(map.longs, price, -1, a, cfg.range);
@@ -816,6 +821,7 @@ if (typeof module !== 'undefined') module.exports = Backtest;
 </script>
 <script>
 const $ = id => document.getElementById(id);
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const f0 = n => Engine.fmt(n, 0), usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + f0(n);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -998,7 +1004,7 @@ function render() {
   const bl = big(1), bs = big(-1);
   levels.append(zr('Biggest long', bl ? f0(bl.px) + ' · ' + usd(bl.usd) : 'none', 'l'), zr('Biggest short', bs ? f0(bs.px) + ' · ' + usd(bs.usd) : 'none', 'w'));
   const ml = (R.map && R.map.longs) || [];
-  const bands = [[1, .9], [.9, .8], [.8, .7], [.7, 0]];
+  const bands = [[1, .9], [.9, .8], [.8, .7], [.7, .6], [.6, .5], [.5, .4], [.4, 0]];
   const rows = bands.map(([a, b]) => { const hi = price * a, lo = price * b; const u = ml.filter(x => x.px >= lo && x.px < hi).reduce((s, x) => s + x.usd, 0); return [hi, lo, u]; }).filter(r => r[2] > 0);
   if (rows.length) {
     levels.append(el('div', 'sub', 'Long map below (estimated)'));
@@ -1143,17 +1149,24 @@ function draw() {
     x.fillRect(plotW - len, r * rowPx, len, rowPx - 1);
   }
   x.globalAlpha = 1;
+  // Liquidation magnets: the two biggest clusters a side, the prices price gets pulled toward.
+  const magnets = [];
+  for (const [arr, name, col] of [[R.map && R.map.longs, 'Longs', '#ff6b8a'], [R.map && R.map.shorts, 'Shorts', '#3ddc97']]) {
+    if (!arr) continue;
+    for (const b of arr.filter(b => b.px > lo && b.px < hi).sort((a, b) => b.usd - a.usd).slice(0, 2)) magnets.push({ px: b.px, usd: b.usd, name, col });
+  }
+  magnets.sort((a, b) => b.usd - a.usd);
   // 50 and 20 averages, then VWAP, each labelled so colour is not the only cue
   const e20 = Engine.ema(k.map(c => c.c), 20), e50 = Engine.ema(k.map(c => c.c), 50);
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
   // Level labels sit on a dark plate so they stay readable over candles and heatmap.
-  const usedY = [], usedYR = [];
+  const usedY = [], usedYR = [], chipYs = [];
   const lbl = (text, px, py, col, align = 'left') => {
     x.font = '600 12px ' + css('--sans');
     const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
     let ly = Math.max(top + 12, Math.min(bot - 2, py));
     if (align === 'right') { for (let n = 0; n < 8 && usedYR.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
-    else { for (let n = 0; n < 10 && usedY.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
+    else { for (let n = 0; n < 10 && (usedY.some(u => Math.abs(u - ly) < 16) || chipYs.some(u => Math.abs(u - ly) < 18)); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
     // A label pushed off its line gets a leader back to it, so the price it names stays clear.
     if (align === 'right' && Math.abs(ly - Math.max(top + 12, Math.min(bot - 2, py))) > 4) {
       x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = 1;
@@ -1195,11 +1208,31 @@ function draw() {
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
     x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, ty + 4); };
-  // live order-book walls: one dashed line all the way across, named at the left, priced on the axis
+  // Live order-book walls: a band of resting size, not a dashed trade line. The band says
+  // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
   if (R.walls) {
-    if (R.walls.bid) tag(R.walls.bid.px, '', '#3ddc97', 2, [10, 5]);
-    if (R.walls.ask) tag(R.walls.ask.px, '', '#f472b6', 2, [10, 5]);
+    const band = (w, col) => {
+      if (!w || w.px < lo || w.px > hi) return;
+      const yy = y(w.px), hh = 10;
+      const g = x.createLinearGradient(0, yy - hh, 0, yy + hh);
+      g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.5, rgba(col, 0.24)); g.addColorStop(1, rgba(col, 0));
+      x.fillStyle = g; x.fillRect(0, yy - hh, plotW, hh * 2);
+      x.strokeStyle = rgba(col, 0.95); x.lineWidth = 1;
+      x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(plotW, yy + 0.5); x.stroke();
+      tag(w.px, '', col, 0, [], false);
+    };
+    if (R.walls.bid) band(R.walls.bid.px, '#3ddc97');
+    if (R.walls.ask) band(R.walls.ask.px, '#f472b6');
   }
+  // Magnet chips claim their spot first, so no label lands under one.
+  const magnetRects = magnets.map(m => {
+    x.font = '700 11px ' + css('--sans');
+    const text = m.name + ' ' + usd(m.usd), w = x.measureText(text).width + 16;
+    let cy = Math.max(top + 10, Math.min(bot - 10, y(m.px)));
+    for (let n = 0; n < 8 && chipYs.some(u => Math.abs(u - cy) < 20); n++) cy = Math.min(bot - 10, cy + 20);
+    chipYs.push(cy);
+    return { ...m, text, w, cy };
+  });
   const p = R.plan;
   if (p) {
     const exit = p.trend ? p.flipAt : p.t1;
@@ -1210,14 +1243,25 @@ function draw() {
     tag(p.stop, '', '#ff8f3f', 2, []);
     if (p.trend) tag(p.flipAt, '', '#38d6ff', 2, [6, 4]);
     else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
-    if (R.walls && R.walls.bid && R.walls.bid.px >= lo && R.walls.bid.px <= hi) lbl('Buy wall ' + usd(R.walls.bid.usd), 4, y(R.walls.bid.px) + 12, '#3ddc97');
-    if (R.walls && R.walls.ask && R.walls.ask.px >= lo && R.walls.ask.px <= hi) lbl('Sell wall ' + usd(R.walls.ask.usd), 4, y(R.walls.ask.px) + 12, '#f472b6');
+    if (R.walls && R.walls.bid && R.walls.bid.px >= lo && R.walls.bid.px <= hi) lbl('Buy wall ' + usd(R.walls.bid.usd), 4, y(R.walls.bid.px) + 4, '#3ddc97');
+    if (R.walls && R.walls.ask && R.walls.ask.px >= lo && R.walls.ask.px <= hi) lbl('Sell wall ' + usd(R.walls.ask.usd), 4, y(R.walls.ask.px) + 4, '#f472b6');
     lbl('Entry ' + f0(p.entry), 4, y(p.entry) + 12, '#e9eefb');
     lbl('Stop ' + f0(p.stop), 4, y(p.stop) + 12, '#ff8f3f');
     if (p.trend) lbl('Exit on flip ' + f0(p.flipAt), 4, y(p.flipAt) + 12, '#38d6ff');
     else { lbl('Target 1 ' + f0(p.t1), 4, y(p.t1) + 12, '#38d6ff'); if (p.t2 !== p.t1) lbl('Target 2 ' + f0(p.t2), 4, y(p.t2) + 12, '#38d6ff'); }
   }
   tag(R.price, '', css('--text'));
+  // The magnets are the loudest thing on the chart: a glowing line and a solid chip.
+  for (const m of (typeof magnetRects === 'undefined' ? [] : magnetRects)) {
+    const yy = y(m.px) + 0.5;
+    x.save(); x.shadowColor = rgba(m.col, 0.6); x.shadowBlur = 9;
+    x.strokeStyle = rgba(m.col, 0.9); x.lineWidth = 1.5;
+    x.beginPath(); x.moveTo(0, yy); x.lineTo(plotW, yy); x.stroke(); x.restore();
+    x.fillStyle = m.col; x.beginPath(); x.roundRect(4, m.cy - 9, m.w, 18, 5); x.fill();
+    x.fillStyle = '#0b0818'; x.font = '700 11px ' + css('--sans'); x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(m.text, 12, m.cy + 0.5);
+    x.textBaseline = 'alphabetic';
+  }
   // cumulative lines: how much gets wiped as price travels from here to each level
   {
     const ry = [...rows.keys()].sort((a, b) => a - b), pr = Math.floor(y(R.price) / rowPx);
@@ -1502,16 +1546,12 @@ async function sendAlert(key, title, body, tag) {
   if (store.get('btcsig.push', true)) fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ topic: TOPIC, title, message: body, tags: [tag], click: location.origin + location.pathname }) }).catch(() => {});
   if (store.get('btcsig.balerts', false) && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch {} }
 }
+// One alert per new call. Nothing else rings: a push only ever means "there is a trade here".
 function checkAlerts() {
-  const { side, plan, price, up, dn } = R, now = Date.now();
+  const { side, plan } = R, now = Date.now();
   const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.trend ? 'Exit when the trend flips, about ' + f0(plan.flipAt) + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
   store.set('btcsig.lastSide.' + STYLE, side);
-  for (const [z, kind] of [...up.slice(0, 3).map(z => [z, 'short']), ...dn.slice(0, 3).map(z => [z, 'long'])])
-    if (z.dist < 0.003 && z.usd > 3e6) sendAlert('z' + Math.round(z.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC near ' + usd(z.usd) + ' ' + kind + ' liquidations', 'Price ' + f0(price) + ' is ' + (z.dist * 100).toFixed(2) + '% from ' + f0(z.px) + '.', 'warning');
-  for (const [w, kind] of [[R.walls.bid, 'buy'], [R.walls.ask, 'sell']])
-    if (w && Math.abs(w.px - price) / price < 0.003 && w.usd > 5e6) sendAlert('w' + Math.round(w.px / 100) + '-' + Math.floor(now / (3 * 36e5)), 'BTC at a ' + usd(w.usd) + ' ' + kind + ' wall', 'Price ' + f0(price) + ' is ' + (Math.abs(w.px - price) / price * 100).toFixed(2) + '% from ' + f0(w.px) + '.', 'warning');
-  for (const e of (DJ && DJ.news) || []) if (e.t > now && e.t - now < 40 * 6e4) sendAlert('n' + e.t + e.title, e.title + ' in ' + Math.round((e.t - now) / 6e4) + ' min', 'Big moves likely. Think twice before opening new trades.', 'calendar');
 }
 // Alerts panel
 const TOPIC = 'btcsig-jc-20ccea8869';
@@ -1592,6 +1632,17 @@ async function loadDeep(onProgress = () => {}) {
     p = c;
   }
   return (DEEP5 = k);
+}
+// The 5-year file is loaded for backtests anyway; the map borrows its old daily candles
+// so levels from 2023, when BTC traded near $20k, still show up.
+let KEEP = null, KEEPWIP = false;
+async function loadDeepMap() {
+  if (KEEP || KEEPWIP || !D) return; KEEPWIP = true;
+  try {
+    const base = await loadDeep(), cut = Date.now() - 400 * 864e5;
+    KEEP = resample(base.filter(x => x.t < cut), 864e5);
+    D.kDeep = KEEP; RSat = {}; R = RS[STYLE]; render();
+  } catch {} finally { KEEPWIP = false; }
 }
 $('btRun').addEventListener('click', runBacktest);
 { const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); const r = store.get('btcsig.ruleset', 'trend'); if ($('btRules')) $('btRules').value = r; }
@@ -1693,8 +1744,9 @@ function showBacktest(r) {
 function btHint() { $('btStats').replaceChildren(); const r = ($('btRules') && $('btRules').value) || 'trend'; $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.' + (r === 'score' ? ' Score entry wants the US hours filter on; that is the version that held up every year.' : ''); }
 { const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
 
+let deepAsked = false;
 async function tick() {
-  try { await load(); render(); $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+  try { await load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); } $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = "Can't reach the exchange. Trying again in 15 seconds."; }
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
