@@ -78,10 +78,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .context .wallrow .wlabel{max-width:58px;font-size:10px}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
-.practice{display:none;min-height:0;overflow:auto}
-body.test .practice{display:block}
-.btOverlay{display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-body.test .btOverlay{display:block;position:static;width:auto;max-height:none;margin:6px 0 0;padding:0 2px 2px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.practice{display:block;min-height:0;overflow:auto}
+.btOverlay{display:block;margin:6px 0 0;padding:0 2px 2px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0}
 .btOverlay h3{margin:8px 0 4px}
 .btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .btHead h2{margin:0}
@@ -197,8 +195,8 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 224px}body.test .workspace{grid-template-columns:minmax(0,1fr) 260px 224px}}
-@media(max-width:899px){.workspace{grid-template-columns:1fr;flex:none}body.test .workspace{grid-template-columns:1fr}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 260px 224px}}
+@media(max-width:899px){.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
@@ -211,10 +209,6 @@ a{color:var(--accent)}
       <div class="sub"><span class="live" id="dot"></span><span id="status">Getting live prices…</span></div>
     </div>
     <button class="btn sm" id="alertBtn" aria-haspopup="dialog">Alerts</button>
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="live" aria-selected="true">Live</button>
-      <button role="tab" data-tab="test" aria-selected="false">Backtest</button>
-    </nav>
     <div style="margin-left:auto">
       <div class="price num" id="price">—</div>
       <div class="sub num" id="spot" style="text-align:right"></div>
@@ -259,7 +253,7 @@ a{color:var(--accent)}
             <div class="info" id="info" hidden></div>
             <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
             <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
-   <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btClose" aria-label="Hide backtest">Hide</button></div>
+   <div class="btHead"><h2>Backtest</h2></div>
           <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option><option value="score">Score entry</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
           <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
             <label><input type="checkbox" id="fVol"> Volume 1x+</label>
@@ -1747,12 +1741,7 @@ async function tick() {
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
-document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === btn));
-  document.body.classList.toggle('test', btn.dataset.tab === 'test');
-  if (btn.dataset.tab === 'test') { const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else { btHint(); if (!$('btRun').disabled) runBacktest(); } }
-}));
-$('btClose').addEventListener('click', () => document.querySelector('.tabs button[data-tab="live"]').click());
+{ const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else btHint(); }
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
 openStreams(); tick(); setInterval(tick, 15000);
 </script>
