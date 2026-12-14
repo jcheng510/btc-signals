@@ -9,3 +9,14 @@
 - Backtest card auto-runs the last test (`btcsig.last`) or, on first visit, Trend + 5 years.
 - 5y trend 20/50 cross reality check: 822 trades, +4.5%, 21% win, PF 1.01, DD -51%. The +29.4% figure
   was a 6-month window.
+
+## btc-signals: 5y trend variants (measured 2026-12-13, 43,824 1h candles)
+Ran the page's own `Backtest.simple` in node against history/btc-5m-5y.bin.gz resampled to 1h.
+Decode: `<4sIIIIIII` header, then 24-byte `<IiiiiI` records, prices in cents.
+- 20/50 2x (shipped default): -31.3%, 822 trades, 21% win, PF 0.93, DD 50.3%
+- 20/50 4x: +24.9%, PF 1.08, DD 23.7%  | 6x: +23.5%, PF 1.12, DD 16.8%
+- half at 1R: -35.5% | trail 3x ATR: -76.4% | 200EMA filter: -1.6% | chop filter: -7.2%
+- long only 4x: +48.9%, 423 trades, PF 1.27, DD 15.6%  (shipped as rule `trendLong`)
+- 50/200 long only 3x: +55.4% but -6.2% in the last 40% (in-sample only, do not ship)
+- Split 60/40: 2x loses in both halves; 4x and long-only positive in both.
+- Binance 451 / Bybit 403 from many IPs; only Hyperliquid is required for signals.

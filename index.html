@@ -282,21 +282,9 @@ a{color:var(--accent)}
 <section class="card btcard" id="btCard">
 <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option><option value="trendLong">Long only, 4x stop</option><option value="score">Score entry</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
-          <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
-            <label><input type="checkbox" id="fVol"> Volume 1x+</label>
-            <label><input type="checkbox" id="fTrend1h"> Big trend agrees</label>
-            <label><input type="checkbox" id="fDaily"> Daily trend agrees</label>
-            <label><input type="checkbox" id="fHours"> US hours 13-21 UTC</label>
-            <label><input type="checkbox" id="fChop"> Skip chop</label>
-            <label><input type="checkbox" id="fWall"> No wall ahead</label>
-          </div></details>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg">The score with the daily trend on its side.</span></div>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
-          <details class="more"><summary>Compare strategies</summary>
-          <div class="fields" style="margin-top:2px"><button class="btn sm" id="cmpRun">Compare all strategies</button><span class="sub" id="cmpMsg"></span></div>
-          <div id="cmpBox"></div>
-          </details>
             </div>
         </section>
 
@@ -606,7 +594,31 @@ const Engine = (() => {
     }
     return 'open';
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, planFor: (R, s) => R.planFor(s) };
+  function watchFlags({ factors = [], up = [], dn = [], candle, atr, book, lastWalls, price } = {}) {
+    const fv = n => (factors.find(f => f.name.startsWith(n)) || {}).v || 0;
+    const out = [];
+    const trend = fv('Big trend'), flow = fv('Buy vs sell pressure'), oi = fv('Open interest change');
+    if (trend > .2 && flow < -.2) out.push('Price up, CVD down — buyers not behind it');
+    if (trend < -.2 && flow > .2) out.push('Price down, CVD up — sellers not behind it');
+    if (trend > .2 && oi < -.2) out.push('Price up, OI down — short covering');
+    if (trend < -.2 && oi > .2) out.push('Price down, OI up — new shorts');
+    if (candle && atr) {
+      const uw = candle.h - Math.max(candle.o, candle.c), dw = Math.min(candle.o, candle.c) - candle.l;
+      if (uw > 1.5 * atr && candle.c < candle.h - .5 * atr) out.push('Upper wick $' + fmt(uw) + ' rejected');
+      if (dw > 1.5 * atr && candle.c > candle.l + .5 * atr) out.push('Lower wick $' + fmt(dw) + ' rejected');
+    }
+    if (lastWalls && book) for (const side of ['bid', 'ask']) {
+      const w = lastWalls[side]; if (!w) continue;
+      const rows = (side === 'bid' ? book.bids : book.asks) || [];
+      const still = rows.filter(x => Math.abs(x.px - w.px) <= .1).reduce((s, x) => s + x.sz * x.px, 0);
+      if (w.usd > 1e6 && still < w.usd * .2 && (side === 'bid' ? price > w.px : price < w.px))
+        out.push('Wall pulled at ' + fmt(w.px) + ' (' + usd(w.usd) + ')');
+    }
+    const near = [...up, ...dn].sort((a, b) => a.dist - b.dist)[0];
+    if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
+    return out;
+  }
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -753,6 +765,9 @@ const Backtest = (() => {
     trendLong: { name: 'Trend, long only, 4x stop', note: 'Only takes the 20/50 cross up, never shorts, and gives the trade four swings of room instead of two. Over five years that is the difference between losing a third of the account and making about half.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : 0,
       stop: (I, i, s, e) => e - s * 4 * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    best: { name: 'Score + daily trend', note: 'The score (trend, momentum, RSI, volume, volatility) taken only when the daily trend agrees. Best of everything tested on five years of 1h candles.',
+      entry: (I, i, k) => { const s = scoreAt(I, i, k); return s >= SCORE.th ? 1 : s <= -SCORE.th ? -1 : 0; },
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side * scoreAt(I, i, k) <= 0 },
     trendDip: { name: 'Dip in an uptrend', note: 'Only trade with the 200-bar trend: buy when RSI dips under 35 above the 200 average, short when RSI tops 65 below it. Stop 1.5x swing, target 2x risk.',
       entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
@@ -837,7 +852,7 @@ const store = {
   }
 };
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v }));
+const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
 let R = null, D = null, lastSide = null;
 
 const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
@@ -904,7 +919,7 @@ if (store.get('btcsig.rules', 0) < 3) { for (const s of ['day', 'swing', 'long',
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
 function btSig() {
-  return [store.get('btcsig.depth', 0), ($('btRules') && $('btRules').value) || 'trend', FILTERS.vol, FILTERS.trend1h, FILTERS.daily, FILTERS.hours, FILTERS.chop, FILTERS.wall].join('|');
+  return ['best', store.get('btcsig.depth', 0), 'v2'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -989,7 +1004,8 @@ function render() {
     if (f.name === 'Filter') t.append(el('div', 'sub', f.text));
     r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
-  const watch = Engine.watchFlags({ factors, up, dn, candle: k5[k5.length - 2], atr: ind.atr, book, lastWalls: LASTW, price });
+  const kk = C[V.tf] || (D && D.k5) || [];
+  const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (watch.length) W.append(el('div', 'watch', 'Watch: ' + watch.join(' · ')));
   LASTW = R.walls;
   const nb = $('newsBox'); nb.replaceChildren();
@@ -1212,7 +1228,7 @@ function draw() {
   x.restore();
   // plan lines + price tag: the trade levels are the loudest lines on the chart
   const tagYs = [];
-  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true) => { if (v < lo || v > hi) return;
+  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true) => { if (!isFinite(v) || v < lo || v > hi) return;
     if (drawLine) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]); }
     // Price tags stack instead of overlapping, with a short lead back to the line.
     let ty = Math.max(top + 9, Math.min(bot - 9, y(v)));
@@ -1226,7 +1242,7 @@ function draw() {
   // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
   if (R.walls) {
     const band = (w, col) => {
-      if (!w || w.px < lo || w.px > hi) return;
+      if (!w || !isFinite(w.px) || w.px < lo || w.px > hi) return;
       const yy = y(w.px), hh = 10;
       const g = x.createLinearGradient(0, yy - hh, 0, yy + hh);
       g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.5, rgba(col, 0.24)); g.addColorStop(1, rgba(col, 0));
@@ -1542,7 +1558,6 @@ document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
   await setTF(Engine.STYLES[STYLE].tE); if (R) render();
-  const cm = store.get('btcsig.cmp.' + STYLE, null); showCompare(cm && cm.rows);
   const bt = btSaved(); if (bt) showBacktest(bt); else btHint();
 }));
 paintStyle();
@@ -1599,7 +1614,6 @@ const HC = {};
 const HN = { '5m': 5000, '1h': 5000, '4h': 3000, '1d': 1500, '1w': 300 };
 async function histFor(st) { const s = Engine.STYLES[st]; for (const tf of [s.tE, s.tT, s.tD]) if (!HC[tf]) HC[tf] = await histSeries(tf, HN[tf]); return [HC[s.tE], HC[s.tT], HC[s.tD]]; }
 const HZ = { day: [3, 6, 12], swing: [4, 24], long: [42] };
-function saveCal(st, res, kE) { const cal = store.get('btcsig.cal', {}); cal[st] = { t: Date.now(), from: res.start, to: res.end, h: {} }; for (const b of HZ[st]) cal[st].h[b] = Backtest.calibrate(res.samples, kE, b); store.set('btcsig.cal', cal); }
 async function histSeries(tf, n) {
   const out = new Map(), now = Date.now();
   for (let s = 0; s < n; s += 500) { const r = await HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - (s + 500) * TF[tf], endTime: now - s * TF[tf] } }); for (const x of r) out.set(x.t, x); }
@@ -1653,31 +1667,16 @@ async function loadDeepMap() {
   } catch {} finally { KEEPWIP = false; }
 }
 $('btRun').addEventListener('click', runBacktest);
-{ const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); const r = store.get('btcsig.ruleset', 'trend'); if ($('btRules')) $('btRules').value = r; }
+{ const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); }
 $('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.target.value); btHint(); });
-$('btRules').addEventListener('change', e => { store.set('btcsig.ruleset', e.target.value); btHint(); });
-async function getFunding() {
-  let funding = HC.funding || [], t = funding.length ? funding[funding.length - 1].time + 1 : Date.now() - 520 * 864e5;
-  for (let g = 0; g < 40; g++) { const r = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: t }); if (!r.length) break; funding = funding.concat(r); t = r[r.length - 1].time + 1; if (r.length < 500) break; }
-  return (HC.funding = funding);
-}
+// One strategy only: the score with the daily trend agreeing, 2x stop.
+const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
-  const rules = ($('btRules') && $('btRules').value) || 'trend';
-  if (depth === 5) {
-    const base = await loadDeep(load), tE = Engine.STYLES[st].tE, ms = TF[tE];
-    const k5 = ms === TF['5m'] ? base : resample(base, ms);
-    const shown = Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS);
-    const step = Math.max(1, Math.ceil(shown.curve.length / 600));
-    const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: '5-year ' + Backtest.STRATS[rules].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
-    store.set('btcsig.bt.' + st, keep);
-    return keep;
-  }
-  const [k5, k1h, k4h] = await histFor(st), funding = await getFunding();
-  // The pure trend style has no score to calibrate; its own replay is the result.
-  const res = st === 'trend' ? null : await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: (D && D.oiTotal) || 4e9, filters: FILTERS }, progress);
-  if (res) saveCal(st, res, k5);
-  const shown = Engine.STYLES[st].mode === 'trend' ? Backtest.simple(k5, rules, Engine.STYLES[st].stopMult, FILTERS) : res;
-  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), curve: shown.curve.filter((_, i) => i % 4 === 0) };
+  const tE = Engine.STYLES[st].tE;
+  const k5 = depth === 5 ? await (async () => { const base = await loadDeep(load), ms = TF[tE]; return ms === TF['5m'] ? base : resample(base, ms); })() : (await histFor(st))[0];
+  const shown = Backtest.simple(k5, BT.rule, BT.stop, BT.filters);
+  const step = Math.max(1, Math.ceil(shown.curve.length / 600));
+  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[BT.rule].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
@@ -1687,47 +1686,12 @@ async function runBacktest() {
   try {
     m.textContent = depth === 5 ? 'Loading 5 years of 5m candles…' : 'Getting past candles…';
     const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; }, depth, p => { m.textContent = 'Loading 5 years… ' + Math.round(p * 100) + '%'; });
-    store.set('btcsig.last', { style: st, depth, rules: $('btRules').value });
+    store.set('btcsig.last', { style: st, depth });
     if (st === STYLE) showBacktest(res);
   } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
   b.disabled = false;
 }
-// Compare classic strategies on the same history
-function showCompare(rows) {
-  const box = $('cmpBox'); box.replaceChildren(); if (!rows) return;
-  const head = el('div', 'tr cmp'); ['Strategy', 'Return', 'Trades', 'Wins', 'PF', 'Worst drop'].forEach(h => head.append(el('span', 'sub', h))); box.append(head);
-  for (const r of rows) {
-    const row = el('div', 'tr cmp' + (r.ours ? ' ours' : '')); row.title = r.note;
-    const name = el('span', '', r.name); name.append(el('small', 'sub', r.note));
-    row.append(name, el('span', 'p ' + (r.ret >= 0 ? 'w' : 'l'), (r.ret >= 0 ? '+' : '') + (r.ret * 100).toFixed(1) + '%'), el('span', 'num', r.n == null ? '—' : String(r.n)), el('span', 'num', r.win == null ? '—' : Math.round(r.win * 100) + '%'), el('span', 'num', r.pf == null ? '—' : r.pf.toFixed(2)), el('span', 'num l', '−' + (r.dd * 100).toFixed(1) + '%'));
-    box.append(row);
-  }
-}
-$('cmpBox').addEventListener('click', e => { const r = e.target.closest('.cmp'); if (r) r.classList.toggle('open'); });
-$('cmpRun').addEventListener('click', async () => {
-  const b = $('cmpRun'), m = $('cmpMsg'), st = STYLE; b.disabled = true;
-  try {
-    m.textContent = 'Getting past candles…';
-    const [k5, k1h, k4h] = await histFor(st), funding = await getFunding(), rows = [];
-    const add = (name, note, r, ours) => rows.push({ name, note, ret: r.ret, n: r.trades ? r.trades.length : null, win: r.trades && r.trades.length ? r.winRate : null, pf: r.pf, dd: r.maxDD, ours });
-    m.textContent = 'Testing our signals…';
-    if (Engine.STYLES[st].mode === 'trend') {
-      const sm = Engine.STYLES[st].stopMult;
-      add('Our signals (trend, ' + sm + 'x stop)', 'Follows the ' + Engine.STYLES[st].tE + ' 20/50 average cross with a ' + sm + 'x swing stop.', Backtest.simple(k5, 'trend', sm, FILTERS), true);
-      add('Score signals', 'The day/swing score used on the same candles.', await Backtest.run({ style: 'day', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }));
-    }
-    else add('Our signals', 'Score from trend, liquidations, buy/sell pressure and funding. Exits at liquidation zones.', await Backtest.run({ style: st, k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }), true);
-    m.textContent = 'Testing liquidation magnet…';
-    add('Liquidation magnet only', 'Trade toward whichever side has more nearby liquidations. Nothing else.', await Backtest.run({ style: st, rule: 'magnet', k5, k1h, k4h, funding, oiUsd: D.oiTotal || 4e9, filters: FILTERS }));
-    for (const [key, s] of Object.entries(Backtest.STRATS)) { if (st === 'trend' && key === 'trend') continue; m.textContent = 'Testing ' + s.name + '…'; await new Promise(r => setTimeout(r, 0)); add(s.name, s.note, Backtest.simple(k5, key, 0, FILTERS)); }
-    add('Just buy and hold', 'Buy BTC at the start and do nothing.', Backtest.hold(k5));
-    rows.sort((a, b) => b.ret - a.ret);
-    store.set('btcsig.cmp.' + st, { t: Date.now(), rows, from: k5[300].t, to: k5[k5.length - 1].t });
-    if (st === STYLE) { showCompare(rows); m.textContent = 'Ran on ' + new Date(k5[300].t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(k5[k5.length - 1].t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. Tap a name for how it works.'; }
-  } catch (e) { m.textContent = "Couldn't finish. Try again in a minute."; }
-  b.disabled = false;
-});
-{ const c = store.get('btcsig.cmp.' + STYLE, null); if (c) showCompare(c.rows); }
+
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   $('btMsg').textContent = (r.label || sty + ' rules') + ' on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '.';
@@ -1758,10 +1722,9 @@ function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChil
 let btAuto = setInterval(() => {
   if (btSaved() || !C['5m'] || !C['5m'].length) return;
   clearInterval(btAuto);
-  const want = store.get('btcsig.last', null) || { style: 'trend', depth: 5, rules: 'trend' };
+  const want = store.get('btcsig.last', null) || { style: 'trend', depth: 5 };
   const go = () => { if (!$('btRun').disabled) runBacktest(); };
   if ($('btDepth').value !== String(want.depth)) { $('btDepth').value = String(want.depth); store.set('btcsig.depth', want.depth); }
-  if ($('btRules').value !== want.rules) $('btRules').value = want.rules;
   if (STYLE !== want.style) { const b = document.querySelector('[data-style="' + want.style + '"]'); if (b) { b.click(); setTimeout(go, 700); return; } }
   go();
 }, 1000);
