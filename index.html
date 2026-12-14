@@ -282,7 +282,7 @@ a{color:var(--accent)}
             <span class="lgroup">Your trade</span>
             <span><i style="background:#e9eefb"></i>Entry</span>
             <span><i style="background:#ff8f3f"></i>Stop</span>
-            <span><i style="background:#38d6ff"></i>Target / flip</span>
+            <span><i style="background:#38d6ff"></i>Take profit / flip</span>
             <span class="lbr"></span>
             <span class="lgroup">Market</span>
             <span><i style="background:#fff"></i>Price</span>
@@ -306,7 +306,7 @@ a{color:var(--accent)}
             <button class="btn main wide" id="takeCall">Take the call</button>
             <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
             <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
-            <label for="pTgt">Target<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
+            <label for="pTgt">Take profit<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
             <button class="btn buy" id="pBuy">Buy</button>
             <button class="btn sell" id="pSell">Sell</button>
           </div>
@@ -1511,7 +1511,7 @@ const manual = side => {
   const amt = parseFloat($('pAmt').value), s = parseFloat($('pStop').value), g = parseFloat($('pTgt').value);
   if (!(amt > 0)) return pMsg('Type an amount in dollars.');
   if (s && side * (R.price - s) <= 0) return pMsg('Stop has to be ' + (side > 0 ? 'below' : 'above') + ' the price.');
-  if (g && side * (g - R.price) <= 0) return pMsg('Target has to be ' + (side > 0 ? 'above' : 'below') + ' the price.');
+  if (g && side * (g - R.price) <= 0) return pMsg('Take profit has to be ' + (side > 0 ? 'above' : 'below') + ' the price.');
   openTrade(side, amt / R.price, s || null, g || null, null, 'manual');
 };
 $('pBuy').addEventListener('click', () => manual(1)); $('pSell').addEventListener('click', () => manual(-1));
