@@ -86,6 +86,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 .btOverlay{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0}
 .btcard .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
 .btcard .eqbox{height:64px;margin:4px 0 0}
+.btcard.nores .eqbox{display:none}
 .btOverlay h3{margin:8px 0 4px}
 .btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .btHead h2{margin:0}
@@ -1719,6 +1720,7 @@ $('cmpRun').addEventListener('click', async () => {
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
   $('btMsg').textContent = (r.label || sty + ' rules') + ' on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '.';
+  $('btCard').classList.remove('nores');
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };
   const w = r.trades.filter(x => x.pnl > 0).length;
@@ -1738,12 +1740,19 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-function btHint() { $('btStats').replaceChildren(); const r = ($('btRules') && $('btRules').value) || 'trend'; $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.' + (r === 'score' ? ' Score entry wants the US hours filter on; that is the version that held up every year.' : ''); }
+function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChildren(); const r = ($('btRules') && $('btRules').value) || 'trend'; $('btMsg').textContent = 'Replays these rules on past ' + Engine.STYLES[STYLE].tE + ' candles.' + (r === 'score' ? ' Score entry wants the US hours filter on; that is the version that held up every year.' : ''); }
 { const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
+// Never leave the card empty: run one in the background as soon as there are candles.
+let btAuto = setInterval(() => {
+  if (btSaved() || !C['5m'] || !C['5m'].length) return;
+  clearInterval(btAuto); if (!$('btRun').disabled) runBacktest();
+}, 1000);
 
 let deepAsked = false;
 async function tick() {
-  try { await load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); } $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+  try { await load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
+    // Nothing saved yet? Run one in the background so the card is never blank.
+ $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = "Can't reach the exchange. Trying again in 15 seconds."; }
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
