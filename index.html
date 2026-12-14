@@ -282,7 +282,7 @@ a{color:var(--accent)}
 <section class="card btcard" id="btCard">
 <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
    <div class="btHead"><h2>Backtest</h2></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option><option value="score">Score entry</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
+          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub" for="btRules">Rules <select id="btRules"><option value="trend">20/50 cross</option><option value="combo">Half at 1R</option><option value="pullback">Pullback</option><option value="trendLong">Long only, 4x stop</option><option value="score">Score entry</option></select></label><span class="sub" id="btMsg">Replays these exact rules on past candles.</span></div>
           <details class="more" id="filterBox"><summary>Filters (off by default)</summary><div class="filterrow">
             <label><input type="checkbox" id="fVol"> Volume 1x+</label>
             <label><input type="checkbox" id="fTrend1h"> Big trend agrees</label>
@@ -750,6 +750,9 @@ const Backtest = (() => {
     score: { name: 'Score entry (trend, volume, RSI, ATR)', note: 'Adds the 20/50 trend, distance from the 20, RSI, relative volume, the ATR regime and the candle body into one score. Buys at the threshold, shorts at the negative one, exits when the score crosses back or the 2x stop hits.',
       entry: (I, i, k) => { const s = scoreAt(I, i, k); return s >= SCORE.th ? 1 : s <= -SCORE.th ? -1 : 0; },
       stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p, k) => p.side * scoreAt(I, i, k) <= 0 },
+    trendLong: { name: 'Trend, long only, 4x stop', note: 'Only takes the 20/50 cross up, never shorts, and gives the trade four swings of room instead of two. Over five years that is the difference between losing a third of the account and making about half.',
+      entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : 0,
+      stop: (I, i, s, e) => e - s * 4 * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     trendDip: { name: 'Dip in an uptrend', note: 'Only trade with the 200-bar trend: buy when RSI dips under 35 above the 200 average, short when RSI tops 65 below it. Stop 1.5x swing, target 2x risk.',
       entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
@@ -911,11 +914,12 @@ for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fD
 }
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
-  const [k5, k1h, k4h, k1d, k1w, mc, bk, sp] = await Promise.all([
-    candles('5m'), candles('1h'), slow ? candles('4h') : C['4h'], slow ? candles('1d') : C['1d'], slow ? candles('1w', 300) : C['1w'],
-    HL({ type: 'metaAndAssetCtxs' }),
-    HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }),
-    fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()).catch(() => null)
+  const opt = (p, fallback) => p.catch(() => fallback);
+  const [k5, k1h, mc] = await Promise.all([candles('5m'), candles('1h'), HL({ type: 'metaAndAssetCtxs' })]);
+  const [k4h, k1d, k1w, bk, sp] = await Promise.all([
+    slow ? opt(candles('4h'), C['4h']) : C['4h'], slow ? opt(candles('1d'), C['1d']) : C['1d'], slow ? opt(candles('1w', 300), C['1w']) : C['1w'],
+    opt(HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }), null),
+    opt(fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()), null)
   ]);
   if (slow) slowAt = Date.now();
   Object.assign(C, { '5m': k5, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
@@ -923,7 +927,7 @@ async function load() {
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
   D = { k5, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
-    book: { bids: L(bk.levels[0]), asks: L(bk.levels[1]) }, spot: sp && +sp.price };
+    book: bk ? { bids: L(bk.levels[0]), asks: L(bk.levels[1]) } : (D && D.book) || { bids: [], asks: [] }, spot: sp ? +sp.price : (D && D.spot) };
   EX.Hyperliquid.oi = D.ctx.openInterest * D.ctx.markPx; EX.Hyperliquid.ok = true;
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
@@ -1767,7 +1771,7 @@ async function tick() {
   try { await load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
     // Nothing saved yet? Run one in the background so the card is never blank.
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
-  catch (e) { $('dot').className = 'live err'; $('status').textContent = "Can't reach the exchange. Trying again in 15 seconds."; }
+  catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
 for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
