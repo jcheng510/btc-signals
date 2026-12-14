@@ -1193,9 +1193,9 @@ function draw() {
   const lmax = Math.max(1, ...LQ.map(l => l.usd));
   for (const l of LQ) {
     const i = (l.t - k[0].t) / tfMs; if (i < start - 1 || i > start + V.n + 1 || l.px < lo || l.px > hi) continue;
-    const rr = Math.max(2, Math.min(14, Math.sqrt(l.usd / lmax) * 14));
-    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.10)' : 'rgba(47,208,138,.10)'; x.fill();
-    x.lineWidth = 1.2; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
+    const rr = Math.max(2, Math.min(10, Math.sqrt(l.usd / lmax) * 10));
+    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.06)' : 'rgba(47,208,138,.06)'; x.fill();
+    x.lineWidth = 1; x.strokeStyle = l.side > 0 ? 'rgba(255,93,108,.8)' : 'rgba(47,208,138,.8)'; x.stroke();
   }
   x.restore();
   // plan lines + price tag: the trade levels are the loudest lines on the chart
@@ -1204,7 +1204,9 @@ function draw() {
     if (drawLine) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]); }
     // Price tags stack instead of overlapping, with a short lead back to the line.
     let ty = Math.max(top + 9, Math.min(bot - 9, y(v)));
-    for (let n = 0; n < 8 && tagYs.some(u => Math.abs(u - ty) < 19); n++) ty = Math.min(bot - 9, ty + 19);
+    for (let n = 0; n < 8 && tagYs.some(u => Math.abs(u - ty) < 17); n++) ty = Math.min(bot - 9, ty + 17);
+    // A tag dragged far from its line lies about where the level is; drop it instead.
+    if (Math.abs(ty - y(v)) > 42) return;
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
     x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, ty + 4); };
@@ -1243,12 +1245,6 @@ function draw() {
     tag(p.stop, '', '#ff8f3f', 2, []);
     if (p.trend) tag(p.flipAt, '', '#38d6ff', 2, [6, 4]);
     else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
-    if (R.walls && R.walls.bid && R.walls.bid.px >= lo && R.walls.bid.px <= hi) lbl('Buy wall ' + usd(R.walls.bid.usd), 4, y(R.walls.bid.px) + 4, '#3ddc97');
-    if (R.walls && R.walls.ask && R.walls.ask.px >= lo && R.walls.ask.px <= hi) lbl('Sell wall ' + usd(R.walls.ask.usd), 4, y(R.walls.ask.px) + 4, '#f472b6');
-    lbl('Entry ' + f0(p.entry), 4, y(p.entry) + 12, '#e9eefb');
-    lbl('Stop ' + f0(p.stop), 4, y(p.stop) + 12, '#ff8f3f');
-    if (p.trend) lbl('Exit on flip ' + f0(p.flipAt), 4, y(p.flipAt) + 12, '#38d6ff');
-    else { lbl('Target 1 ' + f0(p.t1), 4, y(p.t1) + 12, '#38d6ff'); if (p.t2 !== p.t1) lbl('Target 2 ' + f0(p.t2), 4, y(p.t2) + 12, '#38d6ff'); }
   }
   tag(R.price, '', css('--text'));
   // The magnets are the loudest thing on the chart: a glowing line and a solid chip.
