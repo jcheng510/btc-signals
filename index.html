@@ -82,8 +82,10 @@ canvas{touch-action:none;cursor:grab}
 .info .big b{font-size:14px;font-weight:600}
 .info hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .info.low{top:auto;bottom:6px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px;flex:none}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#c3ccdd;margin-top:6px;flex:none}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.legend .lgroup{color:var(--text);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;align-self:center}
+.legend .lbr{flex-basis:100%;height:0}
 .row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:var(--bg);color:var(--muted)}
@@ -205,15 +207,20 @@ a{color:var(--accent)}
           </div>
           <div class="chartbox"><div class="info" id="info" hidden></div><canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas></div>
           <div class="legend">
-            <span><i style="background:var(--accent)"></i>Short liquidations</span>
-            <span><i style="background:#7c8cff"></i>Long liquidations</span>
-            <span><i style="background:#5fb3ff"></i>VWAP</span>
-            <span><i style="background:var(--muted)"></i>Fast average</span>
-            <span><i style="background:linear-gradient(90deg,#3b1a6e,#7b3fe4,#22c1c3,#ffe14d)"></i>Heatmap</span>
-            <span><i style="background:#ff5d6c;border-radius:50%"></i>Longs liquidated</span>
-            <span><i style="background:#2fd08a;border-radius:50%"></i>Shorts liquidated</span>
-            <span><i style="background:var(--up)"></i>Buy wall</span>
-            <span><i style="background:var(--down)"></i>Sell wall</span>
+            <span class="lgroup">Your trade</span>
+            <span><i style="background:#ff8f3f"></i>Stop</span>
+            <span><i style="background:#38d6ff"></i>Target</span>
+            <span class="lbr"></span>
+            <span class="lgroup">Market</span>
+            <span><i style="background:#fff"></i>Price</span>
+            <span><i style="background:#a9b8ff"></i>VWAP</span>
+            <span><i style="background:#ffe066"></i>20</span>
+            <span><i style="background:#c9d4e8"></i>50</span>
+            <span><i style="background:#2ee6c8"></i>Buy wall</span>
+            <span><i style="background:#ff7ad9"></i>Sell wall</span>
+            <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
+            <span><i style="background:transparent;border:1px solid #2fd08a;border-radius:50%"></i>Shorts liquidated</span>
+            <span><i style="background:linear-gradient(90deg,#1b1240,#4c2a8f,#8a4fd0,#d46bd8)"></i>Heatmap</span>
             <span>Tap a level for details</span>
             <span class="num" id="range" style="margin-left:auto"></span>
           </div>
@@ -970,12 +977,12 @@ function draw() {
     }
     const vals = []; for (let r = 0; r < nRows; r++) { let s = 0; for (let c = 0; c < cols; c++) { s += grid[r * (cols + 1) + c]; grid[r * (cols + 1) + c] = s; if (s > 0) vals.push(s); } }
     vals.sort((a, b) => a - b); const cap = vals[Math.floor(vals.length * 0.985)] || 1;
-    const stops = [[0, [40, 18, 80]], [0.35, [123, 63, 228]], [0.7, [34, 193, 195]], [1, [255, 225, 77]]];
+    const stops = [[0, [27, 18, 64]], [0.4, [76, 42, 143]], [0.75, [138, 79, 208]], [1, [212, 107, 216]]];
     const colr = f => { for (let s = 1; s < stops.length; s++) if (f <= stops[s][0]) { const [a, ca] = stops[s - 1], [b, cb] = stops[s], u = (f - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * u)); } return stops[3][1]; };
     for (let r = 0; r < nRows; r++) for (let c = 0; c < cols; c++) {
       const v = grid[r * (cols + 1) + c]; if (v <= cap * 0.02) continue;
       const f = Math.min(1, Math.sqrt(v / cap)), [R1, G1, B1] = colr(f);
-      x.fillStyle = `rgba(${R1},${G1},${B1},${0.25 + 0.6 * f})`;
+      x.fillStyle = `rgba(${R1},${G1},${B1},${0.08 + 0.27 * f})`;
       x.fillRect(X(i0 + c) - cw / 2, top + r * hRow, cw + 0.5, hRow);
     }
   }
@@ -984,17 +991,29 @@ function draw() {
   const add = (arr, key) => { for (const b of arr) if (b.px > lo && b.px < hi) { const r = Math.floor(y(b.px) / rowPx); const o = rows.get(r) || { s: 0, l: 0 }; o[key] += b.usd; rows.set(r, o); } };
   add(R.map.shorts, 's'); add(R.map.longs, 'l');
   let mx = 1; for (const o of rows.values()) mx = Math.max(mx, o.s, o.l);
-  for (const [r, o] of rows) for (const [val, col] of [[o.s, css('--accent')], [o.l, '#7c8cff']]) {
+  for (const [r, o] of rows) for (const [val, col] of [[o.s, '#8a4fd0'], [o.l, '#d46bd8']]) {
     if (!val) continue; const len = val / mx * mapW; x.globalAlpha = 0.3 + 0.7 * val / mx; x.fillStyle = col;
     x.fillRect(plotW - len, r * rowPx, len, rowPx - 1);
   }
   x.globalAlpha = 1;
-  // fast average + VWAP
-  const e20 = Engine.ema(k.map(c => c.c), 20);
+  // 50 and 20 averages, then VWAP, each labelled so colour is not the only cue
+  const e20 = Engine.ema(k.map(c => c.c), 20), e50 = Engine.ema(k.map(c => c.c), 50);
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
-  x.strokeStyle = css('--muted'); x.lineWidth = 1.2; x.beginPath(); let st = false;
-  for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(e20[i])) : x.moveTo(X(i), y(e20[i])); st = true; } x.stroke();
-  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#5fb3ff'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); }
+  // Level labels sit on a dark plate so they stay readable over candles and heatmap.
+  const lbl = (text, px, py, col, align = 'left') => {
+    x.font = '600 12px ' + css('--sans');
+    const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
+    const ly = Math.max(top + 12, Math.min(bot - 2, py));
+    x.fillStyle = 'rgba(11,16,32,.90)'; x.fillRect(lx, ly - 11, tw, 15);
+    x.fillStyle = col; x.textAlign = 'left'; x.fillText(text, lx + 5, ly);
+  };
+  const avg = (arr, col) => { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); let st = false;
+    for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(arr[i])) : x.moveTo(X(i), y(arr[i])); st = true; } x.stroke(); };
+  avg(e50, '#c9d4e8'); avg(e20, '#ffe066');
+  const li = Math.min(k.length - 1, Math.ceil(start + V.n));
+  lbl('50', plotW - 4, y(e50[li]) - 3, '#c9d4e8', 'right');
+  lbl('20', plotW - 4, y(e20[li]) + 10, '#ffe066', 'right');
+  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#a9b8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', 4, y(R.ind.vw) - 4, '#a9b8ff'); }
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
@@ -1006,26 +1025,31 @@ function draw() {
   for (const l of LQ) {
     const i = (l.t - k[0].t) / tfMs; if (i < start - 1 || i > start + V.n + 1 || l.px < lo || l.px > hi) continue;
     const rr = Math.max(2, Math.min(14, Math.sqrt(l.usd / lmax) * 14));
-    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.55)' : 'rgba(47,208,138,.55)'; x.fill();
-    x.lineWidth = 1; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
+    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.10)' : 'rgba(47,208,138,.10)'; x.fill();
+    x.lineWidth = 1.2; x.strokeStyle = l.side > 0 ? '#ff5d6c' : '#2fd08a'; x.stroke();
   }
   x.restore();
   // live order-book walls: big resting orders below (buy) and above (sell)
   if (R.walls) {
     const wallLine = (w, col, label) => {
       if (!w || w.px < lo || w.px > hi) return;
-      x.strokeStyle = col; x.lineWidth = 1.4; x.setLineDash([9, 4]);
+      x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([9, 4]);
       x.beginPath(); x.moveTo(0, y(w.px)); x.lineTo(plotW, y(w.px)); x.stroke(); x.setLineDash([]);
-      x.fillStyle = col; x.textAlign = 'left'; x.font = '10px ' + css('--sans');
-      x.fillText(label + ' ' + usd(w.usd), 4, y(w.px) - 4);
+      lbl(label + ' ' + usd(w.usd), 4, y(w.px) - 4, col);
     };
-    wallLine(R.walls.bid, css('--up'), 'Buy wall');
-    wallLine(R.walls.ask, css('--down'), 'Sell wall');
+    wallLine(R.walls.bid, '#2ee6c8', 'Buy wall');
+    wallLine(R.walls.ask, '#ff7ad9', 'Sell wall');
   }
-  // plan lines + price tag
-  const tag = (v, label, col) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
-    x.fillStyle = col; x.fillRect(plotW, y(v) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v)); };
-  const p = R.plan; if (p) { tag(p.stop, 'S ', css('--down')); tag(p.t1, 'X ', css('--up')); tag(p.t2, 'X ', css('--up')); }
+  // plan lines + price tag: the trade levels are the loudest lines on the chart
+  const tag = (v, label, col, w = 1, dash = [2, 3]) => { if (v < lo || v > hi) return; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = col; x.fillRect(plotW, y(v) - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, y(v) + 4); };
+  const p = R.plan;
+  if (p) {
+    tag(p.stop, '', '#ff8f3f', 2, []); tag(p.t1, '', '#38d6ff', 2, []); tag(p.t2, '', '#38d6ff', 2, []);
+    lbl('Stop ' + f0(p.stop), 4, y(p.stop) + 12, '#ff8f3f');
+    lbl('Target ' + f0(p.t1), 4, y(p.t1) + 12, '#38d6ff');
+    if (p.t2 !== p.t1) lbl('Target ' + f0(p.t2), 4, y(p.t2) + 12, '#38d6ff');
+  }
   tag(R.price, '', css('--text'));
   // cumulative lines: how much gets wiped as price travels from here to each level
   {
@@ -1034,7 +1058,7 @@ function draw() {
     for (const r of [...ry].reverse()) if (r <= pr) { cs += rows.get(r).s; up.push([r, cs]); }
     for (const r of ry) if (r >= pr) { cl += rows.get(r).l; dn.push([r, cl]); }
     const cmax = Math.max(cs, cl, 1);
-    for (const [arr, col] of [[up, css('--accent')], [dn, '#9aa6ff']]) {
+    for (const [arr, col] of [[up, '#ffe066'], [dn, '#9aa6ff']]) {
       if (!arr.length) continue; x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.moveTo(plotW, y(R.price));
       for (const [r, v] of arr) x.lineTo(plotW - v / cmax * mapW, r * rowPx + rowPx / 2); x.stroke();
     }
@@ -1042,7 +1066,7 @@ function draw() {
   // selected or hovered level
   const S = V.hover ?? V.sel;
   if (S != null && S > lo && S < hi) { x.strokeStyle = css('--text'); x.globalAlpha = 0.7; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(0, y(S)); x.lineTo(plotW, y(S)); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-    x.fillStyle = css('--accent'); x.fillRect(plotW, y(S) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(f0(S), plotW + 3, y(S)); }
+    x.fillStyle = '#fff'; x.fillRect(plotW, y(S) - 8, ax, 16); x.fillStyle = css('--bg'); x.textAlign = 'left'; x.fillText(f0(S), plotW + 3, y(S)); }
   showInfo(S, (hi - lo) / (bot - top) * rowPx);
   // buy minus sell (CVD) and open interest, from OKX, under the price chart
   if (subs) {
