@@ -32,3 +32,12 @@ Debug trick that found them: temporarily set `$('status').textContent = 'ERR ' +
 `BT = { rule: 'best', stop: 2, filters: { daily: 1 } }` in learn(); STRATS.best = score entry + daily
 trend + 2x stop, exit on score flip. Rules picker, filter box and Compare strategies were removed.
 5y 1h: +103%, 133 trades, 30% win, +0.59R, PF 1.70, DD 12.6% (first 60% +65%, last 40% +8%).
+
+## btc-signals: live call = backtest rule (2026-12-13)
+- `Backtest.bestSignal(k, dailyDir)` (exported) gives {score, side, stop, exit, since, crossPx};
+  `runStyle()` overrides `Engine.analyze`'s side/score/plan for all four styles.
+  Exit price is solved by bisection on the close (indicators recomputed per candidate) where score = 0.
+- Wall veto in `runStyle`: wall >= $5M within 0.15% against the call sets side 0 + a "Wall in the way" factor.
+- `LIVE.walls` keeps a 5-minute book snapshot (px, nearest bid/ask px+usd) for 3 days — the only way to
+  ever test the "walls are placed and pulled" idea, since no historical order book exists.
+- Practice/orders code paths assume `plan.trend === true` uses `flipAt`; `t1` may be null.

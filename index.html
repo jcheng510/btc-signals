@@ -984,7 +984,7 @@ function dayDir() {
 function runStyle(st) {
   const s = Engine.STYLES[st];
   const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
-  const k = C[s.tE];
+  const k = C['1h'];
   if (k && k.length > 60) {
     const sig = Backtest.bestSignal(k, dayDir());
     let side = sig.side;
@@ -1714,8 +1714,10 @@ $('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.targ
 // One strategy only: the score with the daily trend agreeing, 2x stop.
 const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
-  const tE = Engine.STYLES[st].tE;
-  const k5 = depth === 5 ? await (async () => { const base = await loadDeep(load), ms = TF[tE]; return ms === TF['5m'] ? base : resample(base, ms); })() : (await histFor(st))[0];
+  // The rule was measured on 1h candles. Running it on 5m turns 1182 trades of
+  // noise into a 98% loss, so the timeframe is fixed, not taken from the style.
+  const tE = '1h';
+  const k5 = depth === 5 ? await (async () => resample(await loadDeep(load), TF['1h']))() : (C['1h'] || (await histFor(st))[1]);
   const shown = Backtest.simple(k5, BT.rule, BT.stop, BT.filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[BT.rule].name + ' (' + tE + ')', curve: shown.curve.filter((_, i) => i % step === 0) };
