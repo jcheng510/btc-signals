@@ -97,3 +97,16 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   seconds — bucket size must match or you get one bar per 10 days). `btSig()` is at `v3`; bump it when a style's rule changes.
 - **Timeframe study (score+daily, 2 ATR, held-out last 40%)**: 15m PF 0.96, 1h 1.25, 2h 1.57, 4h 1.66, 1d too few.
   20/50 cross on 1h: PF 0.99 fit / 0.86 out of sample — a coin flip that pays fees.
+- **Day trade is 30m (PR #33), and the card is the only honest number (2026-12-15)**: `runStyle` uses `C['30m']` for `day`,
+  `learn()` `tE = st === 'day' ? '30m' : '4h'`, `btSig()` at `v5`. Measured with the page's **own** `Backtest.simple`
+  (flow factor `d` + daily filter included), held-out last 2 years: 15m 313t PF 0.92 −15%; **30m 152t PF 1.27 +31% DD12%**;
+  1h 82t PF 1.18 +10%; 4h 19t PF 2.32 +13%. Full 5y card: +87.8%, 407t, PF 1.25, +43.0% / +31.4% split.
+  A node clone without the flow factor read 30m at PF 1.31 and 1h at 1.38 — **a study that skips `d` is not the page's rule**;
+  build studies from `/tmp/card.js` (extract script #1, attach flow, `BT.simple(k,key,mult,{daily:1})`).
+- **half-at-1R (`bestHalf`) was tested and removed**: 46% wins but PF 0.89 in the fit years, 1.09 held out. Higher win rate
+  does not survive the fit window; don't re-add it without a new study. `STRATS.best.stop` ignores the `stopMult` argument
+  (2/2.5/3 give identical results), so `BT.stop` is decorative.
+- **Phone alerts now run on GitHub (PR #34)**: `scripts/alert-runner.mjs` reads the Backtest block out of `index.html`
+  (no second copy of the rule), pulls 30m/4h from Hyperliquid, and POSTs to the page's ntfy topic on a side change.
+  `.github/workflows/alerts.yml` runs every 20 min, commits `.alert-state.json` (day/swing last side) back to main.
+  Verified end to end: change detected → ntfy 200 → state commit `c644a68`. `--dry` prints without sending.
