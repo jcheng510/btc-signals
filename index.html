@@ -899,7 +899,7 @@ const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', h
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
 let R = null, D = null, lastSide = null, whyOpen = false;
 
-const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
+const TF = { '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 const C = {};
 const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
 
@@ -960,11 +960,11 @@ function openStreams() {
 }
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
-if (store.get('btcsig.rules', 0) < 4) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 4); }
+if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 5); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
 function btSig() {
-  return ['best', store.get('btcsig.depth', 0), 'v3'].join('|');
+  return [STYLE, store.get('btcsig.depth', 0), 'v5'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -975,14 +975,14 @@ for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fD
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
   const opt = (p, fallback) => p.catch(() => fallback);
-  const [k5, k1h, mc] = await Promise.all([candles('5m'), candles('1h'), HL({ type: 'metaAndAssetCtxs' })]);
+  const [k5, k1h, k30, mc] = await Promise.all([candles('5m'), candles('1h'), opt(candles('30m'), C['30m']), HL({ type: 'metaAndAssetCtxs' })]);
   const [k4h, k1d, k1w, bk, sp] = await Promise.all([
     slow ? opt(candles('4h'), C['4h']) : C['4h'], slow ? opt(candles('1d'), C['1d']) : C['1d'], slow ? opt(candles('1w', 300), C['1w']) : C['1w'],
     opt(HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }), null),
     opt(fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()), null)
   ]);
   if (slow) slowAt = Date.now();
-  Object.assign(C, { '5m': k5, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
+  Object.assign(C, { '5m': k5, '30m': k30, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
   if (!C[V.tf] || V.tf === '15m') C[V.tf] = await candles(V.tf);
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
@@ -1018,10 +1018,10 @@ function runStyle(st) {
   const s = Engine.STYLES[st];
   liveFlowBars(C['4h']);
   const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
-  // Day trade runs the same rule on 1h candles: five years, held-out last two,
-  // 118 trades at PF 1.25 against 4h's 21 at PF 1.66. Faster means more calls and
-  // a thinner edge; that is the honest trade.
-  const k = (st === 'day' ? C['1h'] : C['4h']) || C['4h'];
+  // Day trade runs the same rule on 30m candles. Over five years, the held-out
+  // last two: 30m makes 152 calls at PF 1.27, 1h makes 82 at 1.18, 15m makes 313
+  // at 0.92. Twice the calls of 1h and still positive; 15m is where it dies.
+  const k = (st === 'day' ? C['30m'] : C['4h']) || C['4h'];
   if (k && k.length > 60) {
     const sig = Backtest.bestSignal(k, dayDir());
     let side = sig.side;
@@ -1824,20 +1824,20 @@ $('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.targ
 const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // The rule runs on the candles the style trades. Held-out last two years of the
-  // five: 1h makes +23% at PF 1.25, 4h makes +9% at PF 1.66.
-  const tE = st === 'day' ? '1h' : '4h';
+  // five: 30m makes +31% at PF 1.27, 4h makes +13% at PF 2.32.
+  const tE = st === 'day' ? '30m' : '4h', rule = 'best', mult = 2;
   const k5 = depth === 5 ? await (async () => {
     const base = await loadDeep(load);
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
     return resample(base, TF[tE]);
   })() : (C[tE] || (await histFor(st))[2]);
-  const shown = Backtest.simple(k5, BT.rule, BT.stop, BT.filters);
+  const shown = Backtest.simple(k5, rule, mult, BT.filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
   const brief = r => ({ ret: r.ret, n: r.trades.length, pf: r.pf, win: r.winRate });
-  const first = brief(Backtest.simple(k5.slice(0, cut), BT.rule, BT.stop, BT.filters));
-  const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), BT.rule, BT.stop, BT.filters));
-  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[BT.rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0) };
+  const first = brief(Backtest.simple(k5.slice(0, cut), rule, mult, BT.filters));
+  const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, BT.filters));
+  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0) };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
@@ -1881,18 +1881,16 @@ function showBacktest(r) {
   g.lineTo(Xc(vs.length - 1), Y(mn)); g.lineTo(0, Y(mn)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle; g.fillText('$' + f0(end), W - 56, Y(end));
 }
-function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChildren(); $('btMsg').textContent = ''; }
+function btHint() { $('btCard').classList.add('nores'); $('btStats').replaceChildren(); $('btMsg').textContent = 'No test saved for this style yet. Run it to see its own numbers.'; }
 { const saved = btSaved(); if (saved) setTimeout(() => showBacktest(saved), 0); else btHint(); }
 // Fill the card with the test you last ran, so the number on screen means the same
 // thing every time. First visit: the long trend test this page is about.
 let btAuto = setInterval(() => {
   if (btSaved() || !C['5m'] || !C['5m'].length) return;
   clearInterval(btAuto);
-  const want = store.get('btcsig.last', null) || { style: 'trend', depth: 5 };
-  const go = () => { if (!$('btRun').disabled) runBacktest(); };
+  const want = store.get('btcsig.last', null) || { depth: 5 };
   if ($('btDepth').value !== String(want.depth)) { $('btDepth').value = String(want.depth); store.set('btcsig.depth', want.depth); }
-  if (STYLE !== want.style) { const b = document.querySelector('[data-style="' + want.style + '"]'); if (b) { b.click(); setTimeout(go, 700); return; } }
-  go();
+  if (!$('btRun').disabled) runBacktest();
 }, 1000);
 
 let deepAsked = false;
