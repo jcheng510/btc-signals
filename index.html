@@ -830,7 +830,27 @@ const Backtest = (() => {
     return { all: all.length ? stat(all) : null, groups: groups.map(g => g.length >= 25 ? stat(g) : null) };
   }
   function lookup(cal, score) { const j = BUCKETS.findIndex((b, i) => score >= b && score < BUCKETS[i + 1]); return (cal.groups[j] && { ...cal.groups[j], own: true }) || (cal.all && { ...cal.all, own: false }); }
-  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt };
+  // The live call: the score with the daily trend agreeing, 2x swing stop,
+  // exit where the score would fall back to zero.
+  function bestSignal(k, dailyDir) {
+    const I = indicators(k), i = k.length - 1, px = k[i].c;
+    const sc = scoreAt(I, i, k);
+    let side = sc >= SCORE.th ? 1 : sc <= -SCORE.th ? -1 : 0;
+    if (side && dailyDir && dailyDir !== side) side = 0;
+    if (!side) return { score: sc, side: 0, stop: null, exit: null, since: null, crossPx: null };
+    const stop = px - side * 2 * I.atr[i];
+    const at = (c) => { const t = k.slice(); t[i] = { ...k[i], c, h: Math.max(k[i].h, c), l: Math.min(k[i].l, c) }; return scoreAt(indicators(t), i, t); };
+    let a = px, b = side > 0 ? px * 0.7 : px * 1.3, exit = null;
+    if (side * at(a) > 0 && side * at(b) <= 0) {
+      for (let n = 0; n < 22; n++) { const m = (a + b) / 2; if (side * at(m) > 0) a = m; else b = m; }
+      exit = b;
+    }
+    let j = i;
+    while (j > 0) { const s2 = scoreAt(I, j, k); const sd = s2 >= SCORE.th ? 1 : s2 <= -SCORE.th ? -1 : 0; if (sd !== side) break; j--; }
+    const start = Math.min(i, j + 1);
+    return { score: sc, side, stop, exit, since: k[start].t, crossPx: k[start].c };
+  }
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -883,8 +903,9 @@ async function loadExchanges(price) {
   saveLive();
 }
 // Live buy/sell from OKX trades, and open interest snapshots, saved on this device so history builds up
-let LIVE = store.get('btcsig.live', { cvd: {}, oi: {} });
-const saveLive = () => { const cut = Date.now() - 3 * 864e5; for (const k of ['cvd', 'oi']) for (const t in LIVE[k]) if (+t < cut) delete LIVE[k][t]; store.set('btcsig.live', LIVE); };
+let LIVE = store.get('btcsig.live', { cvd: {}, oi: {}, walls: {} });
+LIVE.walls = LIVE.walls || {};
+const saveLive = () => { const cut = Date.now() - 3 * 864e5; for (const k of ['cvd', 'oi', 'walls']) for (const t in LIVE[k] || {}) if (+t < cut) delete LIVE[k][t]; store.set('btcsig.live', LIVE); };
 function liveCvdTrade(ts, usdv, buy) { const b = Math.floor(ts / 3e5) * 3e5, o = LIVE.cvd[b] || (LIVE.cvd[b] = { t: b, buy: 0, sell: 0 }); buy ? o.buy += usdv : o.sell += usdv; }
 // Merge the saved history with what this page collected live
 function series(kind, key) {
@@ -955,9 +976,27 @@ async function load() {
   }
   R = RS[STYLE];
 }
+function dayDir() {
+  const d = C['1d']; if (!d || d.length < 60) return 0;
+  const run = (p) => { const a = 2 / (p + 1); let e = d[0].c; for (const x of d) e = x.c * a + e * (1 - a); return e; };
+  return Math.sign(run(20) - run(50));
+}
 function runStyle(st) {
   const s = Engine.STYLES[st];
-  RS[st] = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
+  const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
+  const k = C[s.tE];
+  if (k && k.length > 60) {
+    const sig = Backtest.bestSignal(k, dayDir());
+    let side = sig.side;
+    const wall = side > 0 ? R.walls && R.walls.ask : side < 0 ? R.walls && R.walls.bid : null;
+    if (wall && wall.usd >= 5e6 && Math.abs(wall.px - R.price) / R.price < 0.0015) {
+      R.factors = R.factors.concat([{ name: 'Wall in the way', v: 0, pts: 0, text: (side > 0 ? 'Sell' : 'Buy') + ' wall $' + (wall.usd / 1e6).toFixed(1) + 'M ' + ((wall.px - R.price) / R.price * 100).toFixed(2) + '% away. Waiting.' }]);
+      side = 0;
+    }
+    R.side = side; R.score = Math.round(sig.score);
+    R.plan = side ? { side, entry: R.price, stop: sig.stop, t1: null, t2: null, risk: Math.abs(R.price - sig.stop), trend: true, since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false } : null;
+  }
+  RS[st] = R;
   RSat[st] = Date.now();
 }
 
@@ -977,7 +1016,7 @@ function render() {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.late ? 'late entry' : 'trend just turned');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
-    cell('tgt', 'Exit at flip', '~' + f0(plan.flipAt), pct(plan.flipAt));
+    cell('tgt', 'Exit at flip', plan.flipAt ? '~' + f0(plan.flipAt) : 'score 0', plan.flipAt ? pct(plan.flipAt) : 'when the score flips');
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
     $('rule').replaceChildren('');
   } else if (plan) {
@@ -1008,6 +1047,9 @@ function render() {
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (watch.length) W.append(el('div', 'watch', 'Watch: ' + watch.join(' · ')));
   LASTW = R.walls;
+  // Keep every five minutes of the book, so whether a wall held or got pulled
+  // can be checked against what price did next.
+  if (R.walls && R.price) { const b = Math.floor(Date.now() / 3e5) * 3e5; LIVE.walls[b] = { t: b, px: R.price, bp: R.walls.bid ? R.walls.bid.px : null, bu: R.walls.bid ? R.walls.bid.usd : 0, ap: R.walls.ask ? R.walls.ask.px : null, au: R.walls.ask ? R.walls.ask.usd : 0 }; }
   const nb = $('newsBox'); nb.replaceChildren();
   const upc = (DJ && DJ.news || []).filter(e => e.t > Date.now() - 15 * 6e4).slice(0, 4);
   if (upc.length) { nb.append(el('h3', '', 'Big US news coming up'));
@@ -1059,7 +1101,7 @@ function orders() {
   };
   line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
   line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
-  if (p.trend) line('3. Exit', 'Close everything when the ' + Engine.STYLES[STYLE].tE + ' fast average crosses ' + (buy ? 'below' : 'above') + ' the slow one (about ' + f0(p.flipAt) + ' now)', 'This level moves as new candles close.');
+  if (p.trend) line('3. Exit', 'Close everything when the score flips' + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This level moves as new candles close.');
   else {
     line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
     line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '');
@@ -1573,7 +1615,7 @@ async function sendAlert(key, title, body, tag) {
 function checkAlerts() {
   const { side, plan } = R, now = Date.now();
   const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
-  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.trend ? 'Exit when the trend flips, about ' + f0(plan.flipAt) + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
+  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.trend ? 'Exit when the score flips' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') + '. Score ' + R.score + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
   store.set('btcsig.lastSide.' + STYLE, side);
 }
 // Alerts panel

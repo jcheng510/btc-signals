@@ -20,3 +20,15 @@ Decode: `<4sIIIIIII` header, then 24-byte `<IiiiiI` records, prices in cents.
 - 50/200 long only 3x: +55.4% but -6.2% in the last 40% (in-sample only, do not ship)
 - Split 60/40: 2x loses in both halves; 4x and long-only positive in both.
 - Binance 451 / Bybit 403 from many IPs; only Hyperliquid is required for signals.
+
+## btc-signals: the "can't reach the exchange" bug (2026-12-13)
+Three exceptions inside `render()` were caught by the tick and shown as a network error:
+`k5 is not defined` (render scope), `Engine.watchFlags is not a function` (only engine.js had it,
+now ported into the inline engine at ~line 597), and a non-finite canvas double from a wall with
+a missing price (K() now filters non-finite candles; `tag()` and wall `band()` guard isFinite).
+Debug trick that found them: temporarily set `$('status').textContent = 'ERR ' + e.stack` in tick's catch.
+
+## btc-signals: backtest is now one fixed strategy
+`BT = { rule: 'best', stop: 2, filters: { daily: 1 } }` in learn(); STRATS.best = score entry + daily
+trend + 2x stop, exit on score flip. Rules picker, filter box and Compare strategies were removed.
+5y 1h: +103%, 133 trades, 30% win, +0.59R, PF 1.70, DD 12.6% (first 60% +65%, last 40% +8%).
