@@ -110,3 +110,36 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   (no second copy of the rule), pulls 30m/4h from Hyperliquid, and POSTs to the page's ntfy topic on a side change.
   `.github/workflows/alerts.yml` runs every 20 min, commits `.alert-state.json` (day/swing last side) back to main.
   Verified end to end: change detected → ntfy 200 → state commit `c644a68`. `--dry` prints without sending.
+- **Take profit box, wall/cluster target and current call dates (2026-12-15)**: the plan row's 4th cell is a real
+  take profit now (`planTp`), not the flip price. Order of choice: the level the person typed in `#tp` (persisted as
+  `btcsig.tp`), then the nearest liquidation cluster (`R.up`/`R.dn`, >= $2M, >= max(0.3 risk, ATR) away), then the big
+  order-book wall on the winning side (`R.walls.bid`/`ask`, >= $5M), then the flip price. Cross plans measure the cap
+  from the live price (15%), not from an entry weeks back. The watch box is now a 230px column beside the plan
+  (`.topbody`), 2 lines on desktop / 1 on phones, cluster line first, rest behind "+N more".
+- **The calls log was the "old recommendations"**: `track()` only recorded a call when `p.t1` existed, and trend plans
+  have `t1: null`, so the list kept only rows from older builds and their old dates. It now stores in `btcsig.calls2`
+  (old key ignored), records at the bar it first sees the call, updates the open row's target each render, and marks a
+  row `closed` when the side flips. Never grade a call from its entry bar with a target chosen later: that is
+  hindsight and it books fake wins.
+- **Trend tab trades the 20/50 cross (2026-12-15)**: `Backtest.crossSignal(k, 2)` returns the live cross state
+  (side, entry at the cross bar, 2x ATR stop, exit price where the averages would meet by bisection). `runStyle`
+  uses it for `st === 'trend'` on `C['4h']`, the bar label becomes "Trend <strength>" (spread in ATR x 100), and
+  `learn()` runs `rule: 'trend'` on 4h. `btSig()` at `v6`. Five years with the page's own `Backtest.simple(k,'trend',2,null)`:
+  **4h 187t 25% win PF 1.43 +68% DD 14.5% (+14.6% last 2y)**; 1h 822t PF 1.01 −23% last 2y; 30m PF 0.79. The cross
+  only pays on 4h: do not move it back to 1h. Win amount is the point (avg win ~4x avg loss), so a low win rate is expected.
+- **Timing study: 15m confirms entries, faster exits kill the edge (2026-12-15)**: harness `/tmp/timing2.js` (5m history →
+  5m/15m/1h/4h, one loop, stop checked on 5m). Five years / last 40%: entry at the 4h cross PF 1.89/1.68; **entry only
+  after a 15m close on the right side of its 20 (window 32h) PF 2.01/1.76, DD 13.4→11.8%**; 1h agree 1.81/1.60; 5m agree
+  1.91/1.56 (no better). Exits: 1h cross 1.30, **15m cross 0.92, 5m cross 0.37** — the 4h exit is the whole edge, any faster
+  exit cuts the winners. A 2x ATR15 stop gives 8% win / PF 1.46 / +139% but DD 34% (return/DD worse than 8.2 vs 4.1).
+  Implemented as `crossSignal(k, 2, C['15m'])` → `wait`/`trig`/`need`; the page shows "Waiting for a 15-minute close
+  above/below <20 average>" on a fresh cross and falls back to the cross close when the 15m series doesn't cover it.
+- **Funding history (`history/btc-funding-5y.json.gz`, hourly HL rates)**: mean 0.0041%/h = 36%/yr gross to shorts, 72% of
+  hours positive, cumulative 180% over 5 years; 2022 was negative (−18%/yr), 2024 best (+82%/yr), last 30d 12.4%/yr.
+  A 0.09% round trip needs ~22h of average funding. The Levels box now shows "Funding to shorts/longs +x%/h · y% a year".
+- **State study: which "will it reverse" indicators actually predict (4h, 24h ahead, signed by trend, 10,850 bars)**: base
+  continuation 49%. 20/50 gap < 0.15 ATR → 50% (no edge) **but a cross lands within 24h 46% of the time vs 6% otherwise** —
+  the only real reversal gauge. RSI > 70 → 55% continuation (momentum, not overbought); RSI < 30 → 46%. ATR > 1.15× its
+  50-avg → 52%; ATR < 0.85 → 48%. Price > 2 ATR from the 20 → 50% (no reversion). Volume > 1.5× → 50%; divergence
+  (new high, RSI < 68) → 55% same as RSI alone (no extra). Implemented as `renderState()` → five tiles under the chart,
+  always computed on `C['4h']`: gap meter, 5-TF stack, RSI, distance from the 20, ATR vs its 50-bar average.

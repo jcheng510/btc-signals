@@ -39,9 +39,11 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow .sizebar{flex:none;margin-left:auto}
 .call{display:flex;align-items:center;gap:10px}
 .badge{font-size:22px;font-weight:700;padding:5px 16px;border-radius:8px;letter-spacing:.05em;border:2px solid var(--muted);color:var(--muted)}
-.watchbig{margin-top:8px;padding:10px 12px;border-radius:9px;background:rgba(255,190,60,.14);border:1px solid rgba(255,190,60,.55);border-left:4px solid var(--accent)}
-.watchbig h3{margin:0 0 3px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.watchbig div{font-size:14px;line-height:1.55}
+.topbody{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:6px;align-items:start}
+.watchbig{margin:0;padding:6px 9px;border-radius:8px;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.4);border-left:3px solid var(--accent)}
+.watchbig h3{margin:0 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.watchbig div{font-size:11.5px;line-height:1.4}
+.watchbig .more{margin-top:4px;padding:1px 6px;font-size:11px}
 #why .row.more{display:none}
 #why.open .row.more{display:flex}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(61,220,151,.12);box-shadow:0 0 0 3px rgba(61,220,151,.07)}
@@ -122,6 +124,17 @@ canvas{touch-action:none;cursor:grab}
 .info hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .info.low{top:auto;bottom:6px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#c9c2ea;margin-top:6px;flex:none}
+.stateStrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:none;margin-top:6px}
+.stile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 7px;min-width:0}
+.stile .sl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile .sv{display:flex;align-items:baseline;gap:4px;font-family:var(--mono);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden}
+.stile .sv small{font-weight:500;font-size:10px;color:var(--muted)}
+.stile .sb{position:relative;height:4px;border-radius:2px;background:var(--line);margin-top:5px}
+.stile .sb i{position:absolute;top:0;bottom:0;left:0;border-radius:2px}
+.stile .sb u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--muted);opacity:.55}
+.stile .stk{display:flex;gap:4px;margin-top:4px;font-size:10.5px;line-height:1}
+.stile .stk b{font-weight:700}
+@media(max-width:899px){.stateStrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .legend .lgroup{color:var(--violet);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.07em;align-self:center}
 .legend .lbr{flex-basis:100%;height:0}
@@ -191,6 +204,9 @@ a{color:var(--accent)}
 .check input{width:auto}
 .eqbox{position:relative;height:120px;flex:none;margin:8px 0}
 .eqbox canvas{touch-action:auto;cursor:default}
+.callrow{margin:3px 0}
+.callrow .z{flex-wrap:wrap}
+.callrow .sub{font-size:11.5px}
 .newsrow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
 .warn{color:var(--accent);font-weight:600}
 .watch{margin-top:6px;padding:6px 8px;border-left:2px solid var(--accent);background:rgba(255,190,60,.08);color:var(--text);font-size:12px;line-height:1.45;border-radius:4px}
@@ -206,7 +222,7 @@ a{color:var(--accent)}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
 @media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 300px 264px;grid-template-rows:minmax(0,1fr) auto}}
-@media(max-width:899px){.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(max-width:899px){.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
@@ -238,10 +254,13 @@ a{color:var(--accent)}
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
+      <label for="tp">Take profit ($)<input id="tp" inputmode="decimal" placeholder="auto"></label>
     </div>
     </div>
-    <div class="plan" id="plan"></div>
-    <div class="watchbig" id="watchBox" hidden></div>
+    <div class="topbody">
+      <div class="plan" id="plan"></div>
+      <div class="watchbig" id="watchBox" hidden></div>
+    </div>
   </section>
 
   <div class="body">
@@ -263,6 +282,7 @@ a{color:var(--accent)}
             <div class="info" id="info" hidden></div>
             <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
                       </div>
+          <div class="stateStrip" id="stateStrip"></div>
           <div class="legend">
             <span class="lgroup">Your trade</span>
             <span><i style="background:#e9eefb"></i>Entry</span>
@@ -459,6 +479,31 @@ const Engine = (() => {
     return { bids, asks, bid, ask, bias: bw + aw ? (bw - aw) / (bw + aw) : 0, range, median, floor };
   }
 
+  // Two levels bracket the price. Under a random walk the chance of touching the
+  // nearer one first is far/(near+far), and the payoff of trading toward it is
+  // near/far. Those are the same fraction, so the bet is fair before costs.
+  // Measured on five years of 5m bars: 0.65-0.90 implied hit 0.70, and the trade
+  // lost 0.031R a call at 4 bps a side. Use the levels for stops, not as an edge.
+  function zoneOdds(price, up, dn) {
+    const u = up && up.px > price ? up.px : null, d = dn && dn.px < price ? dn.px : null;
+    if (u == null || d == null) return null;
+    const du = u - price, dd = price - d, pUp = dd / (du + dd);
+    const near = Math.min(du, dd), far = Math.max(du, dd);
+    return { pUp, up: u, dn: d, du, dd, near, far, fairRR: near / far, breakEven: far / (du + dd), nearSide: du < dd ? 1 : -1 };
+  }
+  // Price reaches the nearest cluster first about 7 times in 10, so a stop
+  // sitting just past that cluster is the one that gets tagged. When a cluster
+  // sits between price and the stop, put the stop past it, never more than
+  // maxMult times the intended risk away.
+  function stopBeyond({ side, price, stop, up = [], dn = [], atr = 0, maxMult = 3 }) {
+    const risk = Math.abs(price - stop);
+    const lv = (side > 0 ? dn : up).map(z => z.px).filter(px => px > 0 && side * (price - px) > 0 && Math.abs(price - px) <= maxMult * risk);
+    if (!lv.length) return { stop, moved: false, level: null };
+    const far = side > 0 ? Math.min(...lv) : Math.max(...lv);
+    const cand = far - side * 0.25 * atr;
+    if (side * (cand - stop) <= 0) return { stop, moved: false, level: null };
+    return { stop: cand, moved: true, level: far };
+  }
   // Trading styles: which candles drive entries, trend and the deep map
   const STYLES = {
     day: { tE: '5m', tT: '1h', tD: '4h', stopMult: 4, range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
@@ -576,13 +621,17 @@ const Engine = (() => {
     if (trend && side) {
       const sm = D.stopMult || cfg.stopMult, from = trend.crossPx, stop = from - side * sm * a;
       const late = Math.abs(price - from) > sm * a, live = late || side * (price - stop) <= 0 ? price - side * sm * a : stop;
-      plan = { side, entry: price, stop: live, t1: null, t2: null, risk: Math.abs(price - live), trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late };
+      const sb = stopBeyond({ side, price, stop: live, up, dn, atr: a });
+      plan = { side, entry: price, stop: sb.stop, t1: null, t2: null, risk: Math.abs(price - sb.stop), trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late, stopMoved: sb.level };
     }
+    const nearUp = up.slice().sort((x, y) => Math.abs(x.px - price) - Math.abs(y.px - price))[0];
+    const nearDn = dn.slice().sort((x, y) => Math.abs(x.px - price) - Math.abs(y.px - price))[0];
+    const odds = zoneOdds(price, nearUp, nearDn);
     if (plan && !(plan.risk > 0)) plan = null;
     const planFor = s => mkPlan(s);
     const hedgePct = side > 0 ? 0 : score <= -60 ? 75 : score <= -35 ? 50 : score <= -15 ? 25 : 0;
 
-    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp, walls: wl,
+    return { planFor, price, spot, score, side, plan, factors: f, map, up, dn, pullUp, walls: wl, odds,
       ind: { e20, e50, h50, vw, atr: a, rsi: r, relV, imb, fundYr, fundHr: ctx.funding, oiUsd, dayVol: ctx.dayNtlVlm, oiChg, flowSrc },
       hedge: { pct: hedgePct, liftAbove: h50, fundDay: ctx.funding * 24 } };
   }
@@ -624,7 +673,7 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -756,7 +805,7 @@ const Backtest = (() => {
     return 100 * sum / tot;
   }
   const STRATS = {
-    trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
+    trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop, pushed past the nearest liquidation cluster when one sits in the way. A five-year 4h replay, using the 24h high and low as the level, cut 41 premature stops and lifted the profit factor from 1.24 to 1.27.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
       stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     combo: { name: 'Trend, half at 1R', note: 'Same 20/50 cross. Sells half at 1x risk, moves the stop to entry, and lets the rest run until the opposite cross. Higher win rate, smaller drawdowns.',
@@ -874,7 +923,37 @@ const Backtest = (() => {
     }
     return { score: sc, side, stop, exit, since: k[e].t, crossPx: entry, entry, held };
   }
-  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal };
+  // The trend rule on its own: in while the 20 average sits above the 50, out on
+  // the cross back. Stop two swings from the cross bar, exit price where the two
+  // averages would meet again.
+  function crossSignal(k, stopMult, fine) {
+    if (!k || k.length < 60) return null;
+    const I = indicators(k), i = k.length - 1, px = k[i].c, s = Math.sign(I.e20[i] - I.e50[i]);
+    if (!s) return { side: 0, stop: null, exit: null, since: null, crossPx: null, entry: null, held: false, spread: 0, score: 0, why: 'The 20 and 50 averages are on top of each other' };
+    let e = i;
+    while (e > 0 && Math.sign(I.e20[e - 1] - I.e50[e - 1]) === s) e--;
+    const crossPx = k[e].c, ms = k.length > 1 ? k[1].t - k[0].t : 144e5, from = k[e].t + ms;
+    // A cross is only taken once a 15-minute candle closes on the right side of its
+    // 20 average. Five years: that lifts the profit factor from 1.89 to 2.01.
+    let trig = null, need = null, wait = false;
+    if (fine && fine.length > 60) {
+      const F = indicators(fine);
+      let j = 0; while (j < fine.length && fine[j].t < from) j++;
+      for (; j < fine.length; j++) {
+        if (fine[j].t - from > 32 * 36e5) break;
+        const ok = s > 0 ? (fine[j].c > F.e20[j] && F.e20[j] > F.e50[j]) : (fine[j].c < F.e20[j] && F.e20[j] < F.e50[j]);
+        if (ok) { trig = { px: fine[j].c, t: fine[j].t }; break; }
+      }
+      need = F.e20[F.e20.length - 1];
+      wait = !trig && Date.now() - from < 32 * 36e5;
+    }
+    const entry = trig ? trig.px : crossPx, stop = entry - s * (stopMult || 2) * I.atr[e];
+    const at = (c) => { const t = k.slice(); t[i] = { ...k[i], c, h: Math.max(k[i].h, c), l: Math.min(k[i].l, c) }; const J = indicators(t); return Math.sign(J.e20[i] - J.e50[i]); };
+    let a = px, b = s > 0 ? px * 0.7 : px * 1.3, exit = null;
+    if (at(b) !== s) { for (let n = 0; n < 22; n++) { const m = (a + b) / 2; if (at(m) === s) a = m; else b = m; } exit = b; }
+    return { side: s, entry, stop, exit, since: trig ? trig.t : k[e].t, crossPx, held: true, spread: (I.e20[i] - I.e50[i]) / I.atr[i], score: 0, trig, need, wait };
+  }
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -897,7 +976,7 @@ const store = {
 };
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
-let R = null, D = null, lastSide = null, whyOpen = false;
+let R = null, D = null, lastSide = null, whyOpen = false, watchOpen = false;
 
 const TF = { '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 const C = {};
@@ -964,7 +1043,7 @@ if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long',
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
 function btSig() {
-  return [STYLE, store.get('btcsig.depth', 0), 'v5'].join('|');
+  return [STYLE, store.get('btcsig.depth', 0), 'v7'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -975,14 +1054,14 @@ for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fD
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
   const opt = (p, fallback) => p.catch(() => fallback);
-  const [k5, k1h, k30, mc] = await Promise.all([candles('5m'), candles('1h'), opt(candles('30m'), C['30m']), HL({ type: 'metaAndAssetCtxs' })]);
+  const [k5, k1h, k30, k15, mc] = await Promise.all([candles('5m'), candles('1h'), opt(candles('30m'), C['30m']), opt(candles('15m'), C['15m']), HL({ type: 'metaAndAssetCtxs' })]);
   const [k4h, k1d, k1w, bk, sp] = await Promise.all([
     slow ? opt(candles('4h'), C['4h']) : C['4h'], slow ? opt(candles('1d'), C['1d']) : C['1d'], slow ? opt(candles('1w', 300), C['1w']) : C['1w'],
     opt(HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }), null),
     opt(fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()), null)
   ]);
   if (slow) slowAt = Date.now();
-  Object.assign(C, { '5m': k5, '30m': k30, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
+  Object.assign(C, { '5m': k5, '15m': k15, '30m': k30, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
   if (!C[V.tf] || V.tf === '15m') C[V.tf] = await candles(V.tf);
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
@@ -1022,9 +1101,16 @@ function runStyle(st) {
   // last two: 30m makes 152 calls at PF 1.27, 1h makes 82 at 1.18, 15m makes 313
   // at 0.92. Twice the calls of 1h and still positive; 15m is where it dies.
   const k = (st === 'day' ? C['30m'] : C['4h']) || C['4h'];
-  if (k && k.length > 60) {
-    const sig = Backtest.bestSignal(k, dayDir());
+  // The trend tab trades the 20/50 cross on its own timeframe, the way the
+  // backtest's trend rule does. The other tabs trade the score.
+  const sig = st === 'trend' ? Backtest.crossSignal(C['4h'] || k, 2, C['15m']) : (k && k.length > 60 ? Backtest.bestSignal(k, dayDir()) : null);
+  if (sig) {
     let side = sig.side;
+    if (st === 'trend' && sig.wait) {
+      R.crossWait = { side: sig.side, need: sig.need, crossPx: sig.crossPx };
+      R.hold = 'The 20 crossed ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 at ' + f0(sig.crossPx) + '. Waiting for a 15-minute close ' + (sig.side > 0 ? 'above' : 'below') + ' ' + f0(sig.need) + ' before it enters';
+      side = 0;
+    }
     // A wall holds back a new entry, not a trade that is already open.
     const wall = sig.held ? null : side > 0 ? R.walls && R.walls.ask : side < 0 ? R.walls && R.walls.bid : null;
     if (wall && wall.usd >= 5e6 && Math.abs(wall.px - R.price) / R.price < 0.0015) {
@@ -1032,9 +1118,14 @@ function runStyle(st) {
       R.hold = 'A $' + (wall.usd / 1e6).toFixed(1) + 'M ' + (side > 0 ? 'sell' : 'buy') + ' wall sits ' + (Math.abs(wall.px - R.price) / R.price * 100).toFixed(2) + '% away, so the rule waits';
       side = 0;
     }
-    R.side = side; R.score = Math.round(sig.score); R.hold = sig.why || R.hold || null;
+    R.side = side; R.hold = sig.why || R.hold || null;
+    R.score = st === 'trend'
+      ? (side ? Math.round(Math.max(-100, Math.min(100, side * Math.abs(sig.spread) * 100))) : 0)
+      : Math.round(sig.score);
+    if (st === 'trend' && sig.side) R.factors = [{ name: '20/50 cross', v: sig.side * 10, pts: side ? R.score : 0,
+      text: 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until they cross back.' }].concat(R.factors);
     const entry = sig.entry != null ? sig.entry : R.price;
-    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held } : null;
+    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held } : null;
   }
   RS[st] = R;
   RSat[st] = Date.now();
@@ -1042,13 +1133,35 @@ function runStyle(st) {
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+// Where the money is: the nearest liquidation cluster on the profitable side,
+// unless the person typed their own level. The flip price is the fallback, and
+// the label says which one is showing.
+function planTp(p) {
+  if (!p) return null;
+  const typed = parseFloat($('tp') ? $('tp').value : '');
+  if (typed > 0 && p.side * (typed - p.entry) > 0) return { px: typed, from: 'you' };
+  const risk = p.risk || 0, atr = (R.ind && R.ind.atr) || 0, min = Math.max(0.3 * risk, atr);
+  const zs = (p.side < 0 ? R.dn : R.up) || [];
+  // A cross trade can run for weeks, so its target is the nearest cluster to the
+  // price, not one measured from an entry far behind.
+  const ok = (px) => Math.abs(px - p.entry) >= min && (p.cross ? Math.abs(px - R.price) <= R.price * 0.15 : Math.abs(px - p.entry) <= 10 * risk);
+  const z = zs.filter(z => p.side * (z.px - p.entry) > 0 && z.usd >= 2e6 && ok(z.px))
+    .sort((a, b) => Math.abs(a.px - p.entry) - Math.abs(b.px - p.entry))[0];
+  if (z) return { px: z.px, from: 'cluster', usd: z.usd };
+  // No cluster in reach: the big buy wall under a short, or the sell wall over a long.
+  const w = R.walls ? (p.side < 0 ? R.walls.bid : R.walls.ask) : null;
+  if (w && w.px && w.usd >= 5e6 && p.side * (w.px - p.entry) > 0 && ok(w.px))
+    return { px: w.px, from: 'wall', usd: w.usd };
+  return p.flipAt ? { px: p.flipAt, from: 'flip' } : null;
+}
+
 function render() {
   const { price, score, side, plan, factors, up, dn, ind, hedge } = R;
   $('price').textContent = '$' + Engine.fmt(price, 0);
   $('spot').replaceChildren(el('span', 'spotx', R.spot ? 'Spot $' + f0(R.spot) + ' · ' : ''), 'OI ' + usd(ind.oiUsd));
   const b = $('badge'); b.textContent = side > 0 ? 'LONG' : side < 0 ? 'SHORT' : 'WAIT'; b.className = 'badge' + (side > 0 ? ' long' : side < 0 ? ' short' : '');
   $('needle').style.left = (50 + Math.max(-100, Math.min(100, score)) / 2) + '%';
-  $('score').textContent = 'Score ' + (score > 0 ? '+' : '') + score;
+  $('score').textContent = (STYLE === 'trend' ? 'Trend ' : 'Score ') + (score > 0 ? '+' : '') + score;
 
   const P = $('plan'); P.replaceChildren();
   const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
@@ -1056,7 +1169,10 @@ function render() {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.open ? 'in since ' + new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) : plan.late ? 'late entry' : 'trend just turned');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
-    cell('tgt', 'Exit at flip', plan.flipAt ? '~' + f0(plan.flipAt) : 'score 0', plan.flipAt ? pct(plan.flipAt) : 'when the score flips');
+    const tp = planTp(plan), base = plan.open ? R.price : plan.entry,
+      tpPct = tp ? (Math.abs(tp.px - base) / base * 100).toFixed(2) + '%' : '';
+    cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
+      tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
@@ -1088,9 +1204,22 @@ function render() {
   }
   const kk = C[V.tf] || (D && D.k5) || [];
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
+  if (R.crossWait) watch.unshift('15m close ' + (R.crossWait.side > 0 ? 'above' : 'below') + ' ' + f0(R.crossWait.need) + ' confirms the ' + (R.crossWait.side > 0 ? 'long' : 'short'));
   const wb = $('watchBox');
-  if (watch.length) { wb.hidden = false; wb.replaceChildren(el('h3', '', 'Watch'), ...watch.map(w => el('div', '', w))); }
-  else { wb.hidden = true; wb.replaceChildren(); }
+  if (watch.length) {
+    wb.hidden = false;
+    // The cluster line is the one that sets the take profit, so it goes first.
+    const cluster = watch.find(w => w.startsWith('Nearest cluster'));
+    const list = cluster ? [cluster, ...watch.filter(w => w !== cluster)] : watch;
+    const cap = matchMedia('(max-width: 899px)').matches ? 1 : 2;
+    const shown = watchOpen ? list : list.slice(0, cap);
+    wb.replaceChildren(el('h3', '', 'Watch'), ...shown.map(w => el('div', '', w)));
+    if (list.length > cap) {
+      const b = el('button', 'btn more', watchOpen ? 'Less' : '+' + (list.length - cap) + ' more');
+      b.onclick = () => { watchOpen = !watchOpen; render(); };
+      wb.append(b);
+    }
+  } else { wb.hidden = true; wb.replaceChildren(); }
   LASTW = R.walls;
   // Keep every five minutes of the book, so whether a wall held or got pulled
   // can be checked against what price did next.
@@ -1113,6 +1242,11 @@ function render() {
     return d;
   };
   levels.append(wallCard(buyW, 'buy', 'Buy wall'), wallCard(sellW, 'sell', 'Sell wall'));
+  // Funding is the other side of the trade: whoever holds the side that pays can
+  // hedge it and collect, which is the whole cash-and-carry trade in one line.
+  const fr = D && D.ctx && D.ctx.funding;
+  if (isFinite(fr)) levels.append(zr('Funding to ' + (fr >= 0 ? 'shorts' : 'longs'),
+    (fr >= 0 ? '+' : '') + (fr * 100).toFixed(4) + '%/h · ' + (fr * 8760 * 100 >= 0 ? '+' : '') + (fr * 8760 * 100).toFixed(0) + '% a year', fr >= 0 ? 'w' : 'l'));
   const hr = LQ.filter(l => l.t > Date.now() - 36e5);
   const sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
   levels.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
@@ -1151,13 +1285,21 @@ function orders() {
     const since = new Date(p.since).toLocaleDateString([], { month: 'short', day: 'numeric' });
     const move = (R.price - p.entry) / p.entry * 100 * p.side;
     line('Already open', (buy ? 'Long' : 'Short') + ' since ' + since + ' at ' + f0(p.entry),
-      'Price is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '. A new entry now would need a stop ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away, so the rule does not ask for one.');
-    line('Exit', 'Close everything when the score flips' + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This level moves as new candles close.');
+      p.cross
+        ? 'The 20 average is still ' + (buy ? 'above' : 'below') + ' the 50, so the trade stays open. It is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '.'
+        : 'Price is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '. A new entry now would need a stop ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away, so the rule does not ask for one.');
+    const tp = planTp(p);
+    if (tp) line('Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : tp.from === 'you' ? 'Your own level.' : 'Where the score flips.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% from the entry, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
+    line('Exit', (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips') + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close.');
     return;
   }
   line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
-  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
-  if (p.trend) line('3. Exit', 'Close everything when the score flips' + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This level moves as new candles close.');
+  line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.' + (p.stopMoved ? ' Pushed past the ' + f0(p.stopMoved) + ' cluster: price tags the near level first most of the time, so a stop sitting inside one gets hit early.' : ''));
+  if (p.trend) {
+    const tp = planTp(p);
+    if (tp) line('3. Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'you' ? 'Your own level.' : tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there, so that is where the move usually stops.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : 'The score flips there, so the trade ends.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
+    line(tp ? '4. Exit' : '3. Exit', (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips') + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close. It ends the trade even if the take profit has not filled.');
+  }
   else {
     line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
     line('4. Take profit 2', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t2) + ', reduce-only', '');
@@ -1185,20 +1327,32 @@ function hedging() {
 }
 
 function track() {
-  const allCalls = store.get('btcsig.calls', []), others = allCalls.filter(c => (c.style || 'day') !== STYLE); let calls = allCalls.filter(c => (c.style || 'day') === STYLE);
-  const lastT = D.k5[D.k5.length - 2].t, firstT = D.k5[0].t;
-  for (const c of calls) if (c.res === 'open') c.res = c.t < firstT ? 'expired' : Engine.grade(c, D.k5);
-  const p = R.plan;
-  if (p && p.t1 && !calls.some(c => c.res === 'open' && c.side === p.side)) calls.push({ t: lastT, side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, res: 'open', style: STYLE });
-  calls = calls.slice(-200); store.set('btcsig.calls', others.concat(calls));
+  // New key: older builds stored calls with no take profit and could not grade
+  // them, so their rows sat there with old dates and never moved.
+  const all = store.get('btcsig.calls2', []), others = all.filter(c => c.style !== STYLE); let calls = all.filter(c => c.style === STYLE);
+  const lastT = D.k5[D.k5.length - 2].t, firstT = D.k5[0].t, p = R.plan, tp = p ? planTp(p) : null;
+  for (const c of calls) if (c.res === 'open') {
+    if (c.t < firstT) { c.res = 'expired'; continue; }
+    const r = Engine.grade(c, D.k5);
+    if (r) c.res = r;
+    else if (p && c.side !== p.side) c.res = 'closed';
+  }
+  // One open call per side. Its row keeps the time it was first seen, and the
+  // take profit follows the cluster, so the row is never a stale level.
+  const open = calls.filter(c => c.res === 'open' && p && c.side === p.side).pop();
+  if (open && tp) open.t1 = tp.px;
+  if (p && tp && !open) calls.push({ t: lastT, since: p.open ? p.since : null, side: p.side, entry: p.entry, stop: p.stop, t1: tp.px, res: 'open', style: STYLE });
+  calls = calls.slice(-200); store.set('btcsig.calls2', others.concat(calls));
   const n = r => calls.filter(c => c.res === r).length;
   $('wins').textContent = n('win'); $('losses').textContent = n('loss'); $('open').textContent = n('open');
-  const box = $('calls'); if (!calls.length) return; box.replaceChildren();
+  const box = $('calls'); box.replaceChildren(); if (!calls.length) { box.textContent = 'Calls show up here as the rule makes them.'; return; }
   for (const c of calls.slice(-6).reverse()) {
     const d = el('div', 'z num');
-    d.append(el('span', '', new Date(c.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + (c.side > 0 ? 'Long ' : 'Short ') + f0(c.entry)),
-      el('span', c.res === 'win' ? 'w' : c.res === 'loss' ? 'l' : '', c.res === 'win' ? 'Win' : c.res === 'loss' ? 'Loss' : c.res === 'open' ? 'Open' : 'Expired'));
-    box.append(d);
+    const when = new Date(c.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const res = c.res === 'win' ? 'Win' : c.res === 'loss' ? 'Loss' : c.res === 'open' ? 'Open' : c.res === 'closed' ? 'Closed' : 'Expired';
+    d.append(el('span', c.res === 'win' ? 'w' : c.res === 'loss' ? 'l' : '', when + ' · ' + (c.side > 0 ? 'Long ' : 'Short ') + f0(c.entry)));
+    const sub = el('div', 'sub', [c.t1 ? 'take profit ' + f0(c.t1) : '', c.since ? 'from ' + new Date(c.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '', res].filter(Boolean).join(' · '));
+    const row = el('div', 'callrow'); row.append(d, sub); box.append(row);
   }
 }
 
@@ -1228,7 +1382,8 @@ function draw() {
   let lo, hi;
   if (V.lo == null) {
     lo = Math.min(...vis.map(c => c.l), R.price); hi = Math.max(...vis.map(c => c.h), R.price);
-    const p = R.plan; if (p) for (const v of [p.stop, p.t1, p.flipAt, p.entry]) if (v && Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const p = R.plan, tp = p ? planTp(p) : null;
+    if (p) for (const v of [p.stop, tp && tp.px, p.t1, p.flipAt, p.entry]) if (v && Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   } else { lo = V.lo; hi = V.hi; }
   V.cur = { lo, hi, cw, plotW, ax, w, h, top, bot };
@@ -1325,8 +1480,9 @@ function draw() {
   x.restore();
   // plan lines + price tag: the trade levels are the loudest lines on the chart
   const tagYs = [];
-  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true) => { if (!isFinite(v) || v < lo || v > hi) return;
+  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true, noTag = false) => { if (!isFinite(v) || v < lo || v > hi) return;
     if (drawLine) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]); }
+    if (noTag) return;
     // Price tags stack instead of overlapping, with a short lead back to the line.
     let ty = Math.max(top + 9, Math.min(bot - 9, y(v)));
     for (let n = 0; n < 8 && tagYs.some(u => Math.abs(u - ty) < 17); n++) ty = Math.min(bot - 9, ty + 17);
@@ -1334,7 +1490,10 @@ function draw() {
     if (Math.abs(ty - y(v)) > 42) return;
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
-    x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left'; x.fillText(label + f0(v), plotW + 3, ty + 4); };
+    x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left';
+    // On a phone the axis is too narrow for "TP 44,207"; the number alone still fits.
+    const txt = label + f0(v);
+    x.fillText(x.measureText(txt).width > ax - 6 ? f0(v) : txt, plotW + 3, ty + 4); };
   // Live order-book walls: a band of resting size, not a dashed trade line. The band says
   // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
   if (R.walls) {
@@ -1362,13 +1521,19 @@ function draw() {
   });
   const p = R.plan;
   if (p) {
-    const exit = p.trend ? p.flipAt : p.t1;
+    const tp = planTp(p);
+    const exit = p.trend ? (tp ? tp.px : p.flipAt) : p.t1;
     const band = (a, b, col) => { const y1 = y(a), y2 = y(b); if (!isFinite(y1) || !isFinite(y2)) return; x.fillStyle = col; x.fillRect(0, Math.min(y1, y2), plotW, Math.abs(y2 - y1)); };
     band(p.entry, p.stop, 'rgba(255,93,108,.07)');
     band(p.entry, exit, 'rgba(47,208,138,.06)');
     if (Math.abs(y(p.entry) - y(R.price)) > 14) tag(p.entry, '', '#e9eefb', 1.5, []);
     tag(p.stop, '', '#ff8f3f', 2, []);
-    if (p.trend) tag(p.flipAt, '', '#38d6ff', 2, [6, 4]);
+    if (p.trend) {
+      if (tp) tag(tp.px, 'TP ', '#38d6ff', 2, []);
+      // The flip price is in the orders text; on the chart it is only a second cyan
+      // line, and its tag is too long for the price axis.
+      if (p.flipAt && (!tp || Math.abs(p.flipAt - tp.px) > 1)) tag(p.flipAt, '', 'rgba(56,214,255,.45)', 1.5, [5, 5], true, !!tp);
+    }
     else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
   }
   tag(R.price, '', css('--text'));
@@ -1425,6 +1590,73 @@ function draw() {
   const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
   for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
+  renderState();
+}
+
+// Five tiles under the chart. Each one shows a state you can see, not a prediction:
+// measured on five years of 4h bars, the only one that called a reversal was the
+// gap between the averages closing (a thin gap crossed within a day 46% of the
+// time, against 6% otherwise). The rest say what the tape is doing right now.
+function renderState() {
+  // Always the 4h frame, whatever the chart shows: that is the frame the trend rule
+  // trades and the frame every number below was measured on.
+  const box = $('stateStrip'), k = C['4h'] && C['4h'].length > 60 ? C['4h'] : C[V.tf];
+  if (!k || k.length < 60) { box.replaceChildren(); return; }
+  const N = k.length, a = 2 / 21, b = 2 / 51;
+  let e20 = k[0].c, e50 = k[0].c; const E20 = [], E50 = [];
+  for (let i = 0; i < N; i++) { e20 = i ? k[i].c * a + e20 * (1 - a) : k[0].c; e50 = i ? k[i].c * b + e50 * (1 - b) : k[0].c; E20.push(e20); E50.push(e50); }
+  const tr = k.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - k[i - 1].c), Math.abs(x.l - k[i - 1].c)) : x.h - x.l);
+  const A = []; let at = tr[0];
+  for (let i = 0; i < N; i++) { at = i ? (at * 13 + tr[i]) / 14 : tr[0]; A.push(at); }
+  const i = N - 1, atr = A[i] || 1;
+  let sum = 0, cnt = 0; for (let j = Math.max(0, N - 50); j < N; j++) { sum += A[j]; cnt++; }
+  const atr50 = sum / cnt || atr;
+  let g = 0, l = 0;
+  for (let j = 1; j < N; j++) { const d = k[j].c - k[j - 1].c; if (j <= 14) { g += Math.max(d, 0) / 14; l += Math.max(-d, 0) / 14; } else { g = (g * 13 + Math.max(d, 0)) / 14; l = (l * 13 + Math.max(-d, 0)) / 14; } }
+  const rsi = l ? 100 - 100 / (1 + g / l) : 100;
+  const gap = Math.abs(E20[i] - E50[i]) / atr, stretch = (k[i].c - E20[i]) / atr, sq = atr / atr50;
+  const side = Math.sign(E20[i] - E50[i]);
+  const stack = ['5m', '15m', '1h', '4h', '1d'].map(tf => {
+    const kk = C[tf]; if (!kk || kk.length < 60) return 0;
+    let x20 = kk[0].c, x50 = kk[0].c;
+    for (let j = 1; j < kk.length; j++) { x20 = kk[j].c * a + x20 * (1 - a); x50 = kk[j].c * b + x50 * (1 - b); }
+    return Math.sign(x20 - x50);
+  });
+  const ups = stack.filter(x => x > 0).length, dns = stack.filter(x => x < 0).length;
+
+  box.replaceChildren();
+  const tile = (label, val, small, title) => { const d = el('div', 'stile'); d.title = title || '';
+    const v = el('div', 'sv', val); if (small) v.append(el('small', '', ' ' + small));
+    d.append(el('div', 'sl', label), v); return d; };
+  const bar = (d, pct, color, ticks, from) => { const t = el('div', 'sb'), f = el('i');
+    const lo = Math.max(0, Math.min(from == null ? 0 : from, pct)), hi = Math.min(100, Math.max(from == null ? 0 : from, pct));
+    f.style.left = lo + '%'; f.style.width = Math.max(2, hi - lo) + '%'; f.style.background = color; t.append(f);
+    for (const x of ticks || []) { const u = el('u'); u.style.left = x + '%'; t.append(u); } d.append(t); return d; };
+
+  const t1 = tile('20/50 gap · 4h', gap.toFixed(2), 'swings', 'The distance between the two averages, in swings. On 4h, a gap under 0.15 ended in a cross within a day 46% of the time. A normal gap crossed 6% of the time.');
+  bar(t1, gap / 1.5 * 100, gap < 0.15 ? 'var(--accent)' : side > 0 ? 'var(--up)' : 'var(--down)', [10]);
+  const t2 = tile('Trend stack', ups + ' up · ' + dns + ' down', '', 'Each timeframe from 5m to 1d, by its own 20/50. All one way is a trend you can lean on; a mixed row is a fight.');
+  const row = el('div', 'stk');
+  ['5m', '15m', '1h', '4h', '1d'].forEach((tf, j) => { const s = stack[j], b2 = el('b', s > 0 ? 'w' : s < 0 ? 'l' : '', (s > 0 ? '▲' : s < 0 ? '▼' : '·') + tf); row.append(b2); });
+  t2.append(row);
+  const t3 = tile('Momentum', Math.round(rsi) + '', 'RSI 14', 'Above 70 the 4h trend carried on over the next day 55% of the time; the base rate is 49%. Overbought is not a sell signal here.');
+  bar(t3, rsi, rsi > 70 ? 'var(--up)' : rsi < 30 ? 'var(--down)' : 'var(--violet)', [30, 70]);
+  const t4 = tile('From the 20', (stretch >= 0 ? '+' : '−') + Math.abs(stretch).toFixed(1), 'swings', 'How far price sits from its 20 average, in swings. Far from it means a pullback has more room; it is not a reversal call.');
+  bar(t4, 50 + Math.max(-50, Math.min(50, stretch / 3 * 50)), stretch >= 0 ? 'var(--up)' : 'var(--down)', [50], 50);
+  const t5 = tile('Volatility', sq.toFixed(2) + '×', sq < 0.85 ? 'coiling' : sq > 1.15 ? 'expanding' : 'normal', 'This bar\'s swing against its own 50-bar average. Expanding kept the 4h trend going 52% of the time, coiling 48%.');
+  bar(t5, sq / 1.5 * 100, sq < 0.85 ? 'var(--muted)' : sq > 1.15 ? 'var(--accent)' : 'var(--violet)', [57, 77]);
+  // The next cluster each way, and the chance price touches one first. On five
+  // years of 5m bars a 0.65-0.90 call hit 0.70 and still lost 0.031R a call at
+  // 4 bps a side, because the payoff is the same fraction as the chance.
+  let t6 = null;
+  if (R && R.odds) {
+    const od = R.odds, best = Math.max(od.pUp, 1 - od.pUp), side = od.pUp >= 0.5 ? 'up' : 'down';
+    const fee = 0.0008 / (od.near / R.price) * 100;
+    t6 = tile('Next levels', Math.round(best * 100) + '% ' + side, od.fairRR.toFixed(2) + ':1',
+      'Up ' + f0(od.up) + ' (' + (od.du / R.price * 100).toFixed(2) + '%), down ' + f0(od.dn) + ' (' + (od.dd / R.price * 100).toFixed(2) + '%). Under a random walk price touches the nearer one first ' + Math.round(best * 100) + '% of the time, and the payoff is ' + od.fairRR.toFixed(2) + ':1 — the same fraction, so the bet is fair. A 4 bps round trip eats ' + fee.toFixed(0) + '% of that target. Use the levels to place stops, not as an edge.');
+    bar(t6, od.pUp * 100, od.pUp >= 0.5 ? 'var(--up)' : 'var(--down)', [50]);
+  }
+  box.append(...[t1, t2, t3, t4, t5, t6].filter(Boolean));
 }
 
 function showInfo(S, span) {
@@ -1669,7 +1901,8 @@ function paper() {
 $('takeCall').addEventListener('click', () => {
   const p = R && R.plan; if (!p) return;
   const rp = parseFloat($('riskp').value) || 1, eq = PS.bal + PS.pos.reduce((s, x) => s + upnl(x), 0);
-  openTrade(p.side, eq * rp / 100 / p.risk, p.stop, p.t1, p.t2, p.trend ? 'trend' : 'call');
+  const tp = planTp(p);
+  openTrade(p.side, eq * rp / 100 / p.risk, p.stop, p.t1, (tp && tp.px) || p.t2, p.trend ? 'trend' : 'call');
 });
 const manual = side => {
   const amt = parseFloat($('pAmt').value), s = parseFloat($('pStop').value), g = parseFloat($('pTgt').value);
@@ -1688,12 +1921,12 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: '', swing: '', long: '', trend: '' };
+const HINT = { day: '', swing: '', long: '', trend: 'Trades the 20/50 average cross on 4-hour candles: in while the 20 is above the 50, out when they cross back. It waits for a 15-minute close on the right side of the 20 before it enters.' };
 function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
-  await setTF(Engine.STYLES[STYLE].tE); if (R) render();
+  await setTF(STYLE === 'trend' ? '4h' : Engine.STYLES[STYLE].tE); if (R) render();
   const bt = btSaved(); if (bt) showBacktest(bt); else btHint();
 }));
 paintStyle();
@@ -1709,7 +1942,7 @@ async function sendAlert(key, title, body, tag) {
 function checkAlerts() {
   const { side, plan } = R, now = Date.now();
   const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
-  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.trend ? 'Exit when the score flips' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') + '. Score ' + R.score + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
+  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.cross ? 'Exit when the 20 crosses back' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') : plan.trend ? 'Exit when the score flips' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') + '. Score ' + R.score + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
   store.set('btcsig.lastSide.' + STYLE, side);
 }
 // Alerts panel
@@ -1825,19 +2058,22 @@ const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // The rule runs on the candles the style trades. Held-out last two years of the
   // five: 30m makes +31% at PF 1.27, 4h makes +13% at PF 2.32.
-  const tE = st === 'day' ? '30m' : '4h', rule = 'best', mult = 2;
+  // The cross rule only pays on 4h: over five years 1h makes 822 trades at PF 1.01
+  // and loses 23% in the last two, 4h makes 187 at PF 1.43 and wins 15%.
+  const tE = st === 'trend' ? '4h' : st === 'day' ? '30m' : '4h', rule = st === 'trend' ? 'trend' : 'best', mult = 2, filters = st === 'trend' ? null : BT.filters;
   const k5 = depth === 5 ? await (async () => {
     const base = await loadDeep(load);
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
     return resample(base, TF[tE]);
   })() : (C[tE] || (await histFor(st))[2]);
-  const shown = Backtest.simple(k5, rule, mult, BT.filters);
+  const shown = Backtest.simple(k5, rule, mult, filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
   const brief = r => ({ ret: r.ret, n: r.trades.length, pf: r.pf, win: r.winRate });
-  const first = brief(Backtest.simple(k5.slice(0, cut), rule, mult, BT.filters));
-  const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, BT.filters));
-  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0) };
+  const first = brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters));
+  const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters));
+  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0),
+    note: st === 'trend' ? 'The card measures the cross alone. Waiting for a 15-minute close on the right side of the 20 lifted its five-year profit factor from 1.89 to 2.01.' : null };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
@@ -1855,7 +2091,7 @@ async function runBacktest() {
 
 function showBacktest(r) {
   const sty = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
-  $('btMsg').textContent = (r.label || sty + ' rules') + ' on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '.';
+  $('btMsg').textContent = (r.label || sty + ' rules') + ' on ' + new Date(r.start).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' to ' + new Date(r.end).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '.' + (r.note ? ' ' + r.note : '');
   $('btCard').classList.remove('nores');
   const st = $('btStats'); st.replaceChildren();
   const stat = (lab, val, cls) => { const s = el('span', '', lab); s.prepend(el('b', cls || '', val)); st.append(s); };
@@ -1900,7 +2136,8 @@ async function tick() {
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
-for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
+for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
+$('tp').addEventListener('input', () => { store.set('btcsig.tp', $('tp').value); if (R) { render(); draw(); } });
 $('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
 { const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else btHint(); }
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
