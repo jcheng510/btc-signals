@@ -720,13 +720,16 @@ const Backtest = (() => {
     const hiN = (i, p) => Math.max(...k.slice(Math.max(0, i - p), i).map(x => x.h)), loN = (i, p) => Math.min(...k.slice(Math.max(0, i - p), i).map(x => x.l));
     const volAvg = []; for (let i = 0; i < n; i++) { const w = k.slice(Math.max(0, i - 19), i + 1); volAvg.push(w.reduce((a, x) => a + (x.v || 0), 0) / w.length); }
     const atr50 = []; let as = 0; for (let i = 0; i < n; i++) { as += atr[i]; if (i >= 50) as -= atr[i - 50]; atr50.push(as / Math.min(i + 1, 50)); }
-    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, atr50, rsi, volAvg, bbM, bbU, bbL, hiN, loN };
+    const has = k.map(x => x.d != null), dAvg = [];
+    { const a = 2 / 43; let e = 0, seen = 0;
+      for (let i = 0; i < n; i++) { if (has[i]) { e = seen ? Math.abs(k[i].d) * a + e * (1 - a) : Math.abs(k[i].d); seen++; } dAvg.push(seen >= 12 ? e : 0); } }
+    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, atr50, rsi, volAvg, bbM, bbU, bbL, hiN, loN, has, dAvg };
   }
   // One score from price and volume alone, so it can be replayed over years.
   // Weights were fixed by hand; the threshold was picked on the first 60% of the
   // five years (highest profit factor with at least 150 trades) and then left
   // alone. The last 40% is the check, not the tuning set.
-  const SCORE = { th: 90, w: { trend: 2, mom: 1, rsi: 0.5, vol: 1, regime: 0.5, body: 0 } };
+  const SCORE = { th: 90, w: { trend: 2, mom: 1, rsi: 0.5, vol: 1, regime: 0.5, body: 0, flow: 1, cum: 1 } };
   function scoreAt(I, i, k) {
     const w = SCORE.w, a = I.atr[i] || 1e-9, c = k[i].c, o = k[i].o, e20 = I.e20[i], e50 = I.e50[i];
     const cl = x => Math.max(-1, Math.min(1, x)), dir = Math.sign(e20 - e50);
@@ -737,8 +740,16 @@ const Backtest = (() => {
     const vol = Math.sign(c - o) * cl((rv - 1) / 1.5);
     const reg = cl((I.atr50[i] ? I.atr[i] / I.atr50[i] - 1 : 0)) * dir;
     const body = cl((c - o) / a);
-    const sum = w.trend * trend + w.mom * mom + w.rsi * rsi + w.vol * vol + w.regime * reg + w.body * body;
-    return 100 * sum / (w.trend + w.mom + w.rsi + w.vol + w.regime + w.body);
+    let sum = w.trend * trend + w.mom * mom + w.rsi * rsi + w.vol * vol + w.regime * reg + w.body * body;
+    let tot = w.trend + w.mom + w.rsi + w.vol + w.regime + w.body;
+    // Who was buying, when the history is long enough to trust it.
+    const da = I.dAvg && I.dAvg[i];
+    if (da && I.has && I.has[i]) {
+      let c6 = 0; for (let j = Math.max(0, i - 5); j <= i; j++) c6 += k[j].d || 0;
+      sum += w.flow * cl(k[i].d / (2 * da)) + w.cum * cl(c6 / (2 * da * Math.sqrt(6)));
+      tot += w.flow + w.cum;
+    }
+    return 100 * sum / tot;
   }
   const STRATS = {
     trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop.',
@@ -985,8 +996,18 @@ function dayDir() {
   const run = (p) => { const a = 2 / (p + 1); let e = d[0].c; for (const x of d) e = x.c * a + e * (1 - a); return e; };
   return Math.sign(run(20) - run(50));
 }
+// Live buying minus selling, summed into four-hour bars, so the score can use
+// the same factor the five-year replay uses. The page keeps three days of
+// trades, which is enough for the factor to switch on.
+function liveFlowBars(bars) {
+  if (!bars || !bars.length || !LIVE.cvd) return;
+  const m = new Map();
+  for (const t in LIVE.cvd) { const o = LIVE.cvd[t], b = Math.floor((+t) / 144e5) * 144e5; m.set(b, (m.get(b) || 0) + (o.buy || 0) - (o.sell || 0)); }
+  for (const x of bars) { const v = m.get(x.t); if (v != null) x.d = v; }
+}
 function runStyle(st) {
   const s = Engine.STYLES[st];
+  liveFlowBars(C['4h']);
   const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
   const k = C['4h'];
   if (k && k.length > 60) {
@@ -1716,8 +1737,8 @@ function resample(k, ms) {
   const out = []; let cur = null;
   for (const x of k) {
     const b = Math.floor(x.t / ms) * ms;
-    if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v || 0 }; }
-    else { if (x.h > cur.h) cur.h = x.h; if (x.l < cur.l) cur.l = x.l; cur.c = x.c; cur.v += x.v || 0; }
+    if (!cur || cur.t !== b) { if (cur) out.push(cur); cur = { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v || 0 }; if (x.d != null) cur.d = x.d; }
+    else { if (x.h > cur.h) cur.h = x.h; if (x.l < cur.l) cur.l = x.l; cur.c = x.c; cur.v += x.v || 0; if (x.d != null) cur.d = (cur.d || 0) + x.d; }
   }
   if (cur) out.push(cur);
   return out;
@@ -1744,6 +1765,21 @@ async function loadDeep(onProgress = () => {}) {
   }
   return (DEEP5 = k);
 }
+// Who was buying, per five-minute candle, in the same order as the price file.
+// Taker buy minus taker sell, in BTC. Built by scripts/build-flow-history.py.
+let FLOW5 = null;
+async function loadFlow() {
+  if (FLOW5) return FLOW5;
+  const r = await fetch('history/btc-flow-5y.bin.gz');
+  if (!r.ok) throw new Error(r.status);
+  let buf = await r.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x1f && u8[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const dv = new DataView(buf), n = dv.getUint32(4, true), out = new Array(n);
+  out[0] = 2 * dv.getUint32(12, true) / 100 - dv.getUint32(16, true) / 100;
+  for (let i = 1, off = 20; i < n; i++, off += 12) out[i] = 2 * dv.getUint32(off + 4, true) / 100 - dv.getUint32(off + 8, true) / 100;
+  return (FLOW5 = out);
+}
 // The 5-year file is loaded for backtests anyway; the map borrows its old daily candles
 // so levels from 2023, when BTC traded near $20k, still show up.
 let KEEP = null, KEEPWIP = false;
@@ -1764,7 +1800,11 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // The rule runs on 4h candles. Measured over five years, the last two of
   // which are held out: 1h made -8% there (PF 1.03), 4h made +26% (PF 1.65).
   const tE = '4h';
-  const k5 = depth === 5 ? await (async () => resample(await loadDeep(load), TF['4h']))() : (C['4h'] || (await histFor(st))[2]);
+  const k5 = depth === 5 ? await (async () => {
+    const base = await loadDeep(load);
+    try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
+    return resample(base, TF['4h']);
+  })() : (C['4h'] || (await histFor(st))[2]);
   const shown = Backtest.simple(k5, BT.rule, BT.stop, BT.filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
