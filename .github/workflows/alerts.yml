@@ -1,0 +1,35 @@
+name: Signal alerts
+
+# The page can only push while a browser has it open. This checks the same rule
+# on GitHub's clock and pushes to the phone, so a call is not missed.
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the calls
+        run: node scripts/alert-runner.mjs
+      - name: Remember the last call
+        run: |
+          if [ -n "$(git status --porcelain .alert-state.json)" ]; then
+            git config user.name 'signal-alerts'
+            git config user.email 'signal-alerts@users.noreply.github.com'
+            git add .alert-state.json
+            git commit -m 'Record the last call'
+            git push
+          fi
