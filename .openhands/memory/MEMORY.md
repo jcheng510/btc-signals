@@ -137,3 +137,9 @@ A real 5m variant would need its own threshold/stop measured on 5m.
 - **Funding history (`history/btc-funding-5y.json.gz`, hourly HL rates)**: mean 0.0041%/h = 36%/yr gross to shorts, 72% of
   hours positive, cumulative 180% over 5 years; 2022 was negative (−18%/yr), 2024 best (+82%/yr), last 30d 12.4%/yr.
   A 0.09% round trip needs ~22h of average funding. The Levels box now shows "Funding to shorts/longs +x%/h · y% a year".
+- **State study: which "will it reverse" indicators actually predict (4h, 24h ahead, signed by trend, 10,850 bars)**: base
+  continuation 49%. 20/50 gap < 0.15 ATR → 50% (no edge) **but a cross lands within 24h 46% of the time vs 6% otherwise** —
+  the only real reversal gauge. RSI > 70 → 55% continuation (momentum, not overbought); RSI < 30 → 46%. ATR > 1.15× its
+  50-avg → 52%; ATR < 0.85 → 48%. Price > 2 ATR from the 20 → 50% (no reversion). Volume > 1.5× → 50%; divergence
+  (new high, RSI < 68) → 55% same as RSI alone (no extra). Implemented as `renderState()` → five tiles under the chart,
+  always computed on `C['4h']`: gap meter, 5-TF stack, RSI, distance from the 20, ATR vs its 50-bar average.
