@@ -850,24 +850,29 @@ const Backtest = (() => {
   // The live call: the score with the daily trend agreeing, 2x swing stop,
   // exit where the score would fall back to zero.
   function bestSignal(k, dailyDir) {
-    const I = indicators(k), i = k.length - 1, px = k[i].c;
-    const sc = scoreAt(I, i, k);
-    let side = sc >= SCORE.th ? 1 : sc <= -SCORE.th ? -1 : 0;
-    const dailyNo = side && dailyDir && dailyDir !== side;
-    if (dailyNo) side = 0;
-    if (!side) return { score: sc, side: 0, stop: null, exit: null, since: null, crossPx: null,
-      why: dailyNo ? 'The daily trend is still ' + (dailyDir > 0 ? 'up' : 'down') + ', so the rule waits' : 'The score is not past ' + SCORE.th + ' yet' };
-    const stop = px - side * 2 * I.atr[i];
+    const I = indicators(k), i = k.length - 1, px = k[i].c, th = SCORE.th;
+    const sc = scoreAt(I, i, k), sd = Math.sign(sc);
+    // The rule holds until the score crosses zero, not until it slips back under the
+    // threshold, so walk back to the bar that opened the trade we would still be in.
+    let e = -1;
+    for (let j = i; j >= 0 && sd; j--) {
+      const s2 = scoreAt(I, j, k);
+      if (Math.sign(s2) !== sd) break;
+      if (Math.abs(s2) >= th) e = j;
+    }
+    if (e < 0) return { score: sc, side: 0, stop: null, exit: null, since: null, crossPx: null, entry: null, held: false,
+      why: 'The score is not past ' + th + ' yet' };
+    const side = sd, entry = k[e].c, held = Math.abs(sc) < th;
+    if (!held && dailyDir && dailyDir !== side) return { score: sc, side: 0, stop: null, exit: null, since: null, crossPx: null, entry: null, held: false,
+      why: 'The daily trend is still ' + (dailyDir > 0 ? 'up' : 'down') + ', so the rule waits' };
+    const stop = entry - side * 2 * I.atr[e];
     const at = (c) => { const t = k.slice(); t[i] = { ...k[i], c, h: Math.max(k[i].h, c), l: Math.min(k[i].l, c) }; return scoreAt(indicators(t), i, t); };
     let a = px, b = side > 0 ? px * 0.7 : px * 1.3, exit = null;
     if (side * at(a) > 0 && side * at(b) <= 0) {
       for (let n = 0; n < 22; n++) { const m = (a + b) / 2; if (side * at(m) > 0) a = m; else b = m; }
       exit = b;
     }
-    let j = i;
-    while (j > 0) { const s2 = scoreAt(I, j, k); const sd = s2 >= SCORE.th ? 1 : s2 <= -SCORE.th ? -1 : 0; if (sd !== side) break; j--; }
-    const start = Math.min(i, j + 1);
-    return { score: sc, side, stop, exit, since: k[start].t, crossPx: k[start].c };
+    return { score: sc, side, stop, exit, since: k[e].t, crossPx: entry, entry, held };
   }
   return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal };
 })();
@@ -1017,14 +1022,16 @@ function runStyle(st) {
   if (k && k.length > 60) {
     const sig = Backtest.bestSignal(k, dayDir());
     let side = sig.side;
-    const wall = side > 0 ? R.walls && R.walls.ask : side < 0 ? R.walls && R.walls.bid : null;
+    // A wall holds back a new entry, not a trade that is already open.
+    const wall = sig.held ? null : side > 0 ? R.walls && R.walls.ask : side < 0 ? R.walls && R.walls.bid : null;
     if (wall && wall.usd >= 5e6 && Math.abs(wall.px - R.price) / R.price < 0.0015) {
       R.factors = R.factors.concat([{ name: 'Wall in the way', v: 0, pts: 0, text: (side > 0 ? 'Sell' : 'Buy') + ' wall $' + (wall.usd / 1e6).toFixed(1) + 'M ' + ((wall.px - R.price) / R.price * 100).toFixed(2) + '% away. Waiting.' }]);
       R.hold = 'A $' + (wall.usd / 1e6).toFixed(1) + 'M ' + (side > 0 ? 'sell' : 'buy') + ' wall sits ' + (Math.abs(wall.px - R.price) / R.price * 100).toFixed(2) + '% away, so the rule waits';
       side = 0;
     }
     R.side = side; R.score = Math.round(sig.score); R.hold = sig.why || R.hold || null;
-    R.plan = side ? { side, entry: R.price, stop: sig.stop, t1: null, t2: null, risk: Math.abs(R.price - sig.stop), trend: true, since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false } : null;
+    const entry = sig.entry != null ? sig.entry : R.price;
+    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held } : null;
   }
   RS[st] = R;
   RSat[st] = Date.now();
@@ -1044,7 +1051,7 @@ function render() {
   const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
   if (plan && plan.trend) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
-    cell('', 'Entry', f0(plan.entry), plan.late ? 'late entry' : 'trend just turned');
+    cell('', 'Entry', f0(plan.entry), plan.open ? 'in since ' + new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) : plan.late ? 'late entry' : 'trend just turned');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', plan.flipAt ? '~' + f0(plan.flipAt) : 'score 0', plan.flipAt ? pct(plan.flipAt) : 'when the score flips');
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
@@ -1134,6 +1141,17 @@ function orders() {
     ORD.push(what + ': ' + how + (note ? ' (' + note + ')' : ''));
     const d = el('div', 'tr'), m = el('div', 'm'); m.append(el('b', '', what), document.createTextNode(' · ' + how)); if (note) m.append(el('div', 'sub', note)); d.append(m); box.append(d);
   };
+  if (p.open) {
+    // The call opened on an earlier bar and the score has not flipped since, so the
+    // trade is running. A new entry here would carry the same stop, which is now far
+    // away, so the page shows where the trade stands instead of asking for one.
+    const since = new Date(p.since).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const move = (R.price - p.entry) / p.entry * 100 * p.side;
+    line('Already open', (buy ? 'Long' : 'Short') + ' since ' + since + ' at ' + f0(p.entry),
+      'Price is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '. A new entry now would need a stop ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away, so the rule does not ask for one.');
+    line('Exit', 'Close everything when the score flips' + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This level moves as new candles close.');
+    return;
+  }
   line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
   line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.');
   if (p.trend) line('3. Exit', 'Close everything when the score flips' + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This level moves as new candles close.');
@@ -1150,6 +1168,7 @@ function sizing() {
   store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
   if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
+  if (p.open) { o.textContent = 'The call is already open, so there is no new size to work out. ' + (R.price && p.entry ? 'It is ' + (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from the entry.' : ''); return; }
   const risk = a * rp / 100, btc = risk / p.risk, notional = btc * p.entry;
   o.textContent = `Trade ${btc.toFixed(4)} BTC ($${f0(notional)}). That is ${(notional / a).toFixed(1)}x your account. You lose $${f0(risk)} if the stop hits.`;
 }
@@ -1627,8 +1646,8 @@ function paper() {
   stat('Wins', w.length + ' · ' + money(w.reduce((s, h) => s + h.pnl, 0), true), 'w');
   stat('Losses', l.length + ' · ' + money(l.reduce((s, h) => s + h.pnl, 0), true), 'l');
   stat('Win rate', PS.hist.length ? Math.round(w.length / PS.hist.length * 100) + '%' : '—');
-  $('takeCall').disabled = !R.plan;
-  $('takeCall').textContent = R.plan ? 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')' : 'No call to take';
+  $('takeCall').disabled = !R.plan || R.plan.open;
+  $('takeCall').textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : 'No call to take';
   book();
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
