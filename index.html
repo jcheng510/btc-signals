@@ -861,7 +861,7 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const f0 = n => Engine.fmt(n, 0), usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + f0(n);
 // Practice trades are the only data on this page a person cannot rebuild, so a full
 // quota must never swallow their write. Rebuildable keys go first, then try again.
-const REBUILDABLE = ['btcsig.cmp.day', 'btcsig.cmp.swing', 'btcsig.cmp.long', 'btcsig.cmp.trend', 'btcsig.cal', 'btcsig.liqs'];
+const REBUILDABLE = ['btcsig.cmp.day', 'btcsig.cmp.swing', 'btcsig.cmp.long', 'btcsig.cmp.trend', 'btcsig.cal', 'btcsig.liqs', 'btcsig.live'];
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
@@ -1461,6 +1461,11 @@ const FEE = 0.00045;
 const P0 = () => ({ start: 10000, bal: 10000, pos: [], hist: [], seq: 1 });
 let PS = store.get('btcsig.paper', null) || P0();
 const pSave = () => { if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.'); };
+const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
+if (!storageOk()) pMsg('This browser blocks storage, so practice trades reset on reload. Open the page in Safari or Chrome.');
+// Phones kill a background tab without firing unload, so save on both signals.
+addEventListener('pagehide', () => store.set('btcsig.paper', PS));
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.set('btcsig.paper', PS); });
 const money = (v, sign) => (sign && v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Engine.fmt(Math.abs(v), Math.abs(v) < 100 ? 2 : 0);
 const upnl = p => p.side * (R.price - p.entry) * p.qty;
 function pMsg(s) { $('pmsg').textContent = s; }
