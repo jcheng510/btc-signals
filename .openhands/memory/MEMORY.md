@@ -55,3 +55,25 @@ A real 5m variant would need its own threshold/stop measured on 5m.
 - Client: `SYNC` in `btcsig.sync`, `syncPull`/`syncPush`, Sync button in the Practice card, last-write-wins
   on `updatedAt`, pull on load + every 60s. Off by default (no URL = local only).
 - Verified by seeding a book with bal 12345 and reloading: the card pulled it.
+
+## btc-signals: edge decay findings (2026-12-13)
+- Tuned on first 3y, held out last 2y of the 5y file (resampled 5m→1h/4h), fees 0.045%/side:
+  1h +89.3% PF1.56 → last 2y +6.8% PF1.10 DD13.7%; 4h +27.5% PF2.18 → last 2y +4.5% PF1.42 DD5.8%.
+- Rule now runs on 4h (`learn` tE='4h', `runStyle` C['4h']); backtest card shows `r.split` first/last.
+- Rejected on held-out data: 200-EMA slope filter, vol band 0.4–2%, 3-ATR trailing exit, th 70–100,
+  stop 1.5–3, exit 40, 12-month rolling refit (walk-forward −31%, params unstable).
+- Backtest cannot see funding/OI/CVD history, so live and replay will not match.
+
+## btc-signals: flow/funding history (2026-12-13)
+- `scripts/build-flow-history.py` builds `history/btc-flow-5y.bin.gz` (taker buy + total vol per 5m,
+  525,888 candles) and `history/btc-funding-5y.json.gz` (43,764 hourly rows, 8h terms).
+- Funding sources: Binance fapi → HTTP 451 here; OKX → only ~100 days; **Deribit BTC-PERPETUAL works**
+  (`get_funding_rate_history`, needs a User-Agent header, monthly chunks, `interest_8h`).
+- Findings held out (last 2y): 5m flow rules PF 0.38–0.47 (fees 0.045%/side kill it); flow decile
+  spread over next 1h only 0.017% vs 0.09% round trip; funding veto z>1 helps train (2.52) not test (2.12).
+- Funding JSON is a list of `[sec, rate]` pairs (not flat) — map pairs, not stride-2 indices.
+- **Shipped (PR #28)**: `SCORE.w` now has `flow:1, cum:1`; `scoreAt` divides by `tot` that only counts flow when
+  `I.has[i]` and `I.dAvg[i]` (needs ≥12 flow bars). Replay attaches `.d` from the flow file in `learn`; live attaches
+  `.d` in `liveFlowBars(C['4h'])` from `LIVE.cvd` 4h sums. Result: last 2y +4.4% → +13.2%, PF 1.99 → 2.10, 35 → 50 trades.
+- `scripts/fit-4h-flow.js` exports `{bars, features, dayTrend, run}` and prints the comparison when run directly.
+  Flow weight plateau 0.5–2 all ≥1.9 held-out PF; funding and flow-only variants rejected.
