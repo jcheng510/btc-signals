@@ -77,3 +77,8 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   `.d` in `liveFlowBars(C['4h'])` from `LIVE.cvd` 4h sums. Result: last 2y +4.4% → +13.2%, PF 1.99 → 2.10, 35 → 50 trades.
 - `scripts/fit-4h-flow.js` exports `{bars, features, dayTrend, run}` and prints the comparison when run directly.
   Flow weight plateau 0.5–2 all ≥1.9 held-out PF; funding and flow-only variants rejected.
+- **Liquidation pull (PR #29)**: was 25/114 points on the why panel, 0 in `scoreAt`. Tested on 5,325 sampled 4h bars:
+  corr(pullUp, next 3 bars) = −0.19, monotone deciles (bottom +0.73%, top −0.56%) — it is a fade at extremes, the
+  panel's sign was backwards. As a score term it hurts both ways (held-out PF 2.45 → 1.21 at +0.5, 0.89 at −1) and it is
+  collinear with trend (filtering to trades that disagree leaves 4 of 22). Now weight 0, `ctx: true` → chip renders "·".
+  Hedge % uses this panel score, so it can drop one step. Map still feeds chart/levels and `mkPlan` take-profit levels.
