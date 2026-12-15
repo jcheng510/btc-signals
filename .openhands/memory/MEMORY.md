@@ -41,3 +41,9 @@ trend + 2x stop, exit on score flip. Rules picker, filter box and Compare strate
 - `LIVE.walls` keeps a 5-minute book snapshot (px, nearest bid/ask px+usd) for 3 days — the only way to
   ever test the "walls are placed and pulled" idea, since no historical order book exists.
 - Practice/orders code paths assume `plan.trend === true` uses `flipAt`; `t1` may be null.
+
+## btc-signals: the -98% Day trade backtest (2026-12-13)
+`learn()` was using the selected style's timeframe; Day trade = 5m gave 1182 trades,
+-98.6%, PF 0.63. The score threshold 90 and 2x stop only work on 1h (133 trades, +103%).
+Now `learn()` and `runStyle()` both hard-code '1h' (`const tE = '1h'`, `C['1h']`).
+A real 5m variant would need its own threshold/stop measured on 5m.
