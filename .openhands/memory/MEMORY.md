@@ -88,3 +88,12 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   the analysis bar (as `analyze` does: `k4h.filter(x => x.t + msD <= t1)`), where uncrossed levels stay `t1 = null`.
   Causal truth: corr(pull, next 4h) −0.004, next 12h +0.015 over 10,453 bars, flat deciles. Lesson: any backtest
   feature must be recomputed per bar from a truncated array, and compared against a truncated-vs-full identity check.
+- **The call only showed on the bar it fired (PR #31)**: `bestSignal` reported a side only while `|score| >= 90`, but the rule
+  holds until the score crosses zero (`STRATS.best.exit`). Trades that opened for one bar and ran for weeks showed WAIT.
+  It now walks back through the current score streak to the entry bar and returns `entry`/`held`/`open`; `orders()` and
+  `sizing()` show "already open" instead of a new ticket when `plan.open`.
+- **Style chips are per-timeframe (PR #32)**: `runStyle` picks `C['1h']` for `day`, `C['4h']` otherwise; `learn()` uses
+  `tE = st === 'day' ? '1h' : '4h'` and resamples the deep file with `TF[tE]` (browser `t` is **ms**, node harness `t` is
+  seconds — bucket size must match or you get one bar per 10 days). `btSig()` is at `v3`; bump it when a style's rule changes.
+- **Timeframe study (score+daily, 2 ATR, held-out last 40%)**: 15m PF 0.96, 1h 1.25, 2h 1.57, 4h 1.66, 1d too few.
+  20/50 cross on 1h: PF 0.99 fit / 0.86 out of sample — a coin flip that pays fees.
