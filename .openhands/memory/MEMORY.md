@@ -82,3 +82,9 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   panel's sign was backwards. As a score term it hurts both ways (held-out PF 2.45 → 1.21 at +0.5, 0.89 at −1) and it is
   collinear with trend (filtering to trades that disagree leaves 4 of 22). Now weight 0, `ctx: true` → chip renders "·".
   Hedge % uses this panel score, so it can drop one step. Map still feeds chart/levels and `mkPlan` take-profit levels.
+- **The liquidation "edge" was a harness bug (PR #30)**: building `liqItems` once over the whole file and filtering
+  `t1 > now` drops every level crossed on the *next* bar, because `k[i+1].t === k[i].t + 14400 === now` exactly. That
+  is the next bar's own direction -> fake corr −0.37 and a fake PF 3.7 fade rule. Build items from a window ending at
+  the analysis bar (as `analyze` does: `k4h.filter(x => x.t + msD <= t1)`), where uncrossed levels stay `t1 = null`.
+  Causal truth: corr(pull, next 4h) −0.004, next 12h +0.015 over 10,453 bars, flat deciles. Lesson: any backtest
+  feature must be recomputed per bar from a truncated array, and compared against a truncated-vs-full identity check.
