@@ -47,3 +47,11 @@ trend + 2x stop, exit on score flip. Rules picker, filter box and Compare strate
 -98.6%, PF 0.63. The score threshold 90 and 2x stop only work on 1h (133 trades, +103%).
 Now `learn()` and `runStyle()` both hard-code '1h' (`const tE = '1h'`, `C['1h']`).
 A real 5m variant would need its own threshold/stop measured on 5m.
+
+## btc-signals: layout + practice sync (2026-12-13)
+- `main` is edge to edge (`max-width:none`, 8px padding); it used to be capped at 1280px.
+- `sync/server.js`: zero-dep Node, `GET/PUT /book/:code`, files in `sync/data/` (git-ignored), 200KB cap,
+  code `^[a-z0-9]{6,40}$` is the only secret. `sync/README.md` has deploy steps (Render/Fly/VPS).
+- Client: `SYNC` in `btcsig.sync`, `syncPull`/`syncPush`, Sync button in the Practice card, last-write-wins
+  on `updatedAt`, pull on load + every 60s. Off by default (no URL = local only).
+- Verified by seeding a book with bal 12345 and reloading: the card pulled it.
