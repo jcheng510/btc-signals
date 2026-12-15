@@ -21,7 +21,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.35;
   background:radial-gradient(1200px 720px at 50% -18%,#241a4d 0%,#100d22 48%,#08070f 100%) fixed}
-main{height:100%;max-width:1280px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+main{height:100%;max-width:none;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;flex-wrap:wrap}
 h1{margin:0;font-size:18px;font-weight:700}
@@ -309,7 +309,7 @@ a{color:var(--accent)}
           <h3>Signal calls (automatic)</h3>
           <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
           <div id="calls" class="sub"></div>
-          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button></div>
+          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
         </section>
 
 <section class="card context">
@@ -1460,7 +1460,41 @@ async function setTF(tf) {
 const FEE = 0.00045;
 const P0 = () => ({ start: 10000, bal: 10000, pos: [], hist: [], seq: 1 });
 let PS = store.get('btcsig.paper', null) || P0();
-const pSave = () => { if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.'); };
+const pSave = () => { if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.'); syncPush(); };
+// Sync: one code and one server hold the same book on every device.
+let SYNC = store.get('btcsig.sync', null);
+const syncOn = () => !!(SYNC && SYNC.url && SYNC.code);
+const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
+async function syncPull(quiet) {
+  if (!syncOn()) return;
+  try {
+    const r = await fetch(syncUrl(''));
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j || !j.book || !(j.updatedAt > (PS.savedAt || 0))) return;
+    PS = j.book; PS.savedAt = j.updatedAt;
+    store.set('btcsig.paper', PS);
+    if (R) paper();
+    pMsg('Took the newer book from your other device.');
+  } catch { if (!quiet) pMsg("Couldn't reach the sync server. This device keeps its own book."); }
+}
+async function syncPush() {
+  if (!syncOn()) return;
+  PS.savedAt = Date.now();
+  try { await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) }); } catch {}
+}
+$('pSync').addEventListener('click', () => {
+  const url = prompt('Sync server address, like https://your-sync.onrender.com. Leave it empty to stop syncing.', SYNC ? SYNC.url : '');
+  if (url == null) return;
+  if (!url.trim()) { SYNC = null; store.set('btcsig.sync', null); pMsg('Sync is off. This device keeps its own book.'); return; }
+  const code = prompt('Sync code. Use the same code on your phone and your laptop.', SYNC ? SYNC.code : Math.random().toString(36).slice(2, 12));
+  if (!code || !/^[a-z0-9]{6,40}$/.test(code.trim())) { pMsg('A sync code is 6 or more letters and numbers.'); return; }
+  SYNC = { url: url.trim(), code: code.trim() };
+  store.set('btcsig.sync', SYNC);
+  syncPull(); pMsg('Syncing. Use this code on your other device.');
+});
+if (syncOn()) syncPull(true);
+setInterval(() => syncPull(true), 60000);
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
 if (!storageOk()) pMsg('This browser blocks storage, so practice trades reset on reload. Open the page in Safari or Chrome.');
 // Phones kill a background tab without firing unload, so save on both signals.
