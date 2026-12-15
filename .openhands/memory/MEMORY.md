@@ -110,3 +110,20 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   (no second copy of the rule), pulls 30m/4h from Hyperliquid, and POSTs to the page's ntfy topic on a side change.
   `.github/workflows/alerts.yml` runs every 20 min, commits `.alert-state.json` (day/swing last side) back to main.
   Verified end to end: change detected → ntfy 200 → state commit `c644a68`. `--dry` prints without sending.
+- **Take profit box, wall/cluster target and current call dates (2026-12-15)**: the plan row's 4th cell is a real
+  take profit now (`planTp`), not the flip price. Order of choice: the level the person typed in `#tp` (persisted as
+  `btcsig.tp`), then the nearest liquidation cluster (`R.up`/`R.dn`, >= $2M, >= max(0.3 risk, ATR) away), then the big
+  order-book wall on the winning side (`R.walls.bid`/`ask`, >= $5M), then the flip price. Cross plans measure the cap
+  from the live price (15%), not from an entry weeks back. The watch box is now a 230px column beside the plan
+  (`.topbody`), 2 lines on desktop / 1 on phones, cluster line first, rest behind "+N more".
+- **The calls log was the "old recommendations"**: `track()` only recorded a call when `p.t1` existed, and trend plans
+  have `t1: null`, so the list kept only rows from older builds and their old dates. It now stores in `btcsig.calls2`
+  (old key ignored), records at the bar it first sees the call, updates the open row's target each render, and marks a
+  row `closed` when the side flips. Never grade a call from its entry bar with a target chosen later: that is
+  hindsight and it books fake wins.
+- **Trend tab trades the 20/50 cross (2026-12-15)**: `Backtest.crossSignal(k, 2)` returns the live cross state
+  (side, entry at the cross bar, 2x ATR stop, exit price where the averages would meet by bisection). `runStyle`
+  uses it for `st === 'trend'` on `C['4h']`, the bar label becomes "Trend <strength>" (spread in ATR x 100), and
+  `learn()` runs `rule: 'trend'` on 4h. `btSig()` at `v6`. Five years with the page's own `Backtest.simple(k,'trend',2,null)`:
+  **4h 187t 25% win PF 1.43 +68% DD 14.5% (+14.6% last 2y)**; 1h 822t PF 1.01 −23% last 2y; 30m PF 0.79. The cross
+  only pays on 4h: do not move it back to 1h. Win amount is the point (avg win ~4x avg loss), so a low win rate is expected.
