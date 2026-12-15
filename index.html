@@ -511,8 +511,11 @@ const Engine = (() => {
       `Price is ${price > h50 ? 'above' : 'below'} the ${cfg.tT} average (${fmt(h50)}), which is ${slope > 0.0003 ? 'rising' : slope < -0.0003 ? 'falling' : 'flat'}.`);
     add(`Short trend (${cfg.tE})`, 15, clamp((e20 - e50) / a) * 0.5 + clamp((price - vw) / (a * 3)) * 0.5,
       `Fast average is ${e20 > e50 ? 'above' : 'below'} the slow one. Price is ${price > vw ? 'above' : 'below'} this ${cfg.anchor}'s VWAP (${fmt(vw)}).`);
-    add('Liquidation pull', 25, (pullUp - 0.5) * 2.5,
-      `${Math.round(pullUp * 100)}% of nearby estimated liquidations pull up, ${Math.round((1 - pullUp) * 100)}% pull down.`);
+    // Not scored. Five years of replay say it adds nothing to direction (it moves
+    // with the trend) and the extremes tend to revert, so the line explains the
+    // map instead of voting. The map still sets the take-profit levels in mkPlan.
+    f.push({ name: 'Liquidation pull', weight: 0, v: (pullUp - 0.5) * 2.5, pts: 0, ctx: true,
+      text: `${Math.round(pullUp * 100)}% of nearby estimated liquidations sit above price, ${Math.round((1 - pullUp) * 100)}% below.` });
     add('Buy vs sell pressure', 15, clamp(flowR * 2.5) * Math.min(1, 0.5 + relV / 2),
       `${flowR > 0.08 ? 'Buyers' : flowR < -0.08 ? 'Sellers' : 'Neither side'} pushed harder in the last ${cfg.flowLabel}${flowSrc === 'trades' ? ' (real trades)' : ''}. Volume is ${relV.toFixed(1)}x normal.`);
     if (oiChg != null) add('Open interest change', 10, oiChg > 0 ? Math.sign(pxChg) * clamp(oiChg / 0.01) : -Math.sign(pxChg) * clamp(-oiChg / 0.01) * 0.5,
@@ -1062,7 +1065,7 @@ function render() {
     const r = el('div', 'row'); const t = el('div');
     t.append(el('strong', '', f.name)); t.title = f.text;
     if (f.name === 'Filter') t.append(el('div', 'sub', f.text));
-    r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
+    r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), f.ctx ? '·' : (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
   const frows = [...W.children];
   frows.forEach((r, i) => { if (i > 2) r.classList.add('more'); });
