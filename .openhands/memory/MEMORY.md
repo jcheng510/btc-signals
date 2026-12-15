@@ -127,3 +127,13 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   `learn()` runs `rule: 'trend'` on 4h. `btSig()` at `v6`. Five years with the page's own `Backtest.simple(k,'trend',2,null)`:
   **4h 187t 25% win PF 1.43 +68% DD 14.5% (+14.6% last 2y)**; 1h 822t PF 1.01 −23% last 2y; 30m PF 0.79. The cross
   only pays on 4h: do not move it back to 1h. Win amount is the point (avg win ~4x avg loss), so a low win rate is expected.
+- **Timing study: 15m confirms entries, faster exits kill the edge (2026-12-15)**: harness `/tmp/timing2.js` (5m history →
+  5m/15m/1h/4h, one loop, stop checked on 5m). Five years / last 40%: entry at the 4h cross PF 1.89/1.68; **entry only
+  after a 15m close on the right side of its 20 (window 32h) PF 2.01/1.76, DD 13.4→11.8%**; 1h agree 1.81/1.60; 5m agree
+  1.91/1.56 (no better). Exits: 1h cross 1.30, **15m cross 0.92, 5m cross 0.37** — the 4h exit is the whole edge, any faster
+  exit cuts the winners. A 2x ATR15 stop gives 8% win / PF 1.46 / +139% but DD 34% (return/DD worse than 8.2 vs 4.1).
+  Implemented as `crossSignal(k, 2, C['15m'])` → `wait`/`trig`/`need`; the page shows "Waiting for a 15-minute close
+  above/below <20 average>" on a fresh cross and falls back to the cross close when the 15m series doesn't cover it.
+- **Funding history (`history/btc-funding-5y.json.gz`, hourly HL rates)**: mean 0.0041%/h = 36%/yr gross to shorts, 72% of
+  hours positive, cumulative 180% over 5 years; 2022 was negative (−18%/yr), 2024 best (+82%/yr), last 30d 12.4%/yr.
+  A 0.09% round trip needs ~22h of average funding. The Levels box now shows "Funding to shorts/longs +x%/h · y% a year".
