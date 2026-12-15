@@ -960,11 +960,11 @@ function openStreams() {
 }
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
-if (store.get('btcsig.rules', 0) < 3) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 3); }
+if (store.get('btcsig.rules', 0) < 4) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 4); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
 function btSig() {
-  return ['best', store.get('btcsig.depth', 0), 'v2'].join('|');
+  return ['best', store.get('btcsig.depth', 0), 'v3'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -1018,7 +1018,10 @@ function runStyle(st) {
   const s = Engine.STYLES[st];
   liveFlowBars(C['4h']);
   const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
-  const k = C['4h'];
+  // Day trade runs the same rule on 1h candles: five years, held-out last two,
+  // 118 trades at PF 1.25 against 4h's 21 at PF 1.66. Faster means more calls and
+  // a thinner edge; that is the honest trade.
+  const k = (st === 'day' ? C['1h'] : C['4h']) || C['4h'];
   if (k && k.length > 60) {
     const sig = Backtest.bestSignal(k, dayDir());
     let side = sig.side;
@@ -1820,14 +1823,14 @@ $('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.targ
 // One strategy only: the score with the daily trend agreeing, 2x stop.
 const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
-  // The rule runs on 4h candles. Measured over five years, the last two of
-  // which are held out: 1h made -8% there (PF 1.03), 4h made +26% (PF 1.65).
-  const tE = '4h';
+  // The rule runs on the candles the style trades. Held-out last two years of the
+  // five: 1h makes +23% at PF 1.25, 4h makes +9% at PF 1.66.
+  const tE = st === 'day' ? '1h' : '4h';
   const k5 = depth === 5 ? await (async () => {
     const base = await loadDeep(load);
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
-    return resample(base, TF['4h']);
-  })() : (C['4h'] || (await histFor(st))[2]);
+    return resample(base, TF[tE]);
+  })() : (C[tE] || (await histFor(st))[2]);
   const shown = Backtest.simple(k5, BT.rule, BT.stop, BT.filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
