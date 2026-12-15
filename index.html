@@ -38,7 +38,12 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow .stylebar{flex:none}
 .toprow .sizebar{flex:none;margin-left:auto}
 .call{display:flex;align-items:center;gap:10px}
-.badge{font-size:17px;font-weight:700;padding:2px 11px;border-radius:7px;letter-spacing:.04em;border:2px solid var(--muted);color:var(--muted)}
+.badge{font-size:22px;font-weight:700;padding:5px 16px;border-radius:8px;letter-spacing:.05em;border:2px solid var(--muted);color:var(--muted)}
+.watchbig{margin-top:8px;padding:10px 12px;border-radius:9px;background:rgba(255,190,60,.14);border:1px solid rgba(255,190,60,.55);border-left:4px solid var(--accent)}
+.watchbig h3{margin:0 0 3px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.watchbig div{font-size:14px;line-height:1.55}
+#why .row.more{display:none}
+#why.open .row.more{display:flex}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(61,220,151,.12);box-shadow:0 0 0 3px rgba(61,220,151,.07)}
 .badge.short{border-color:var(--down);color:var(--down);background:rgba(255,107,138,.12);box-shadow:0 0 0 3px rgba(255,107,138,.07)}
 .meter{flex:1;min-width:0}
@@ -55,8 +60,6 @@ h1{margin:0;font-size:18px;font-weight:700}
 .plan .wait{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:transparent;border:0;padding:2px 0}
 .plan .wait b{font-size:15px}
 .plan .wait span{font-size:13px}
-.copyhint{display:flex;flex-direction:column;gap:2px}
-.copyhint small{font-size:10px;color:var(--muted);max-width:120px;line-height:1.2}
 .stop span{color:var(--down)} .tgt span{color:var(--up)}
 .note{margin:0;color:var(--muted);font-size:12px}
 .note b{color:var(--text);font-weight:600}
@@ -81,8 +84,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .practice{display:block;min-height:0;overflow:auto}
 .chartcard{grid-column:1;grid-row:1}
 .btcard{grid-column:1;grid-row:2;align-self:start}
-.practice{grid-column:2;grid-row:1 / span 2}
-.context{grid-column:3;grid-row:1 / span 2}
+.context{grid-column:2;grid-row:1 / span 2}
+.practice{grid-column:3;grid-row:1 / span 2}
 .btOverlay{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0}
 .btcard .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
 .btcard .eqbox{height:64px;margin:4px 0 0}
@@ -202,7 +205,7 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 260px 224px;grid-template-rows:minmax(0,1fr) auto}}
+@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 300px 264px;grid-template-rows:minmax(0,1fr) auto}}
 @media(max-width:899px){.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
@@ -235,10 +238,10 @@ a{color:var(--accent)}
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
-      <div class="copyhint"><button class="btn sm" id="copyOrders">Copy order text</button><small id="copyMsg">to your clipboard</small></div>
     </div>
     </div>
     <div class="plan" id="plan"></div>
+    <div class="watchbig" id="watchBox" hidden></div>
   </section>
 
   <div class="body">
@@ -321,8 +324,7 @@ a{color:var(--accent)}
           <div id="book" hidden></div>
           <p class="sub" id="exstatus"></p>
           <p class="sub" id="styleHint"></p>
-          <p class="note" id="rule"></p>
-    <div class="ordersBlock">
+        <div class="ordersBlock">
       <h3>Orders and hedge</h3>
       <div id="orders" class="sub"></div>
       <p class="out" id="size"></p>
@@ -875,7 +877,7 @@ const store = {
 };
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
-let R = null, D = null, lastSide = null;
+let R = null, D = null, lastSide = null, whyOpen = false;
 
 const TF = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 const C = {};
@@ -993,9 +995,10 @@ function runStyle(st) {
     const wall = side > 0 ? R.walls && R.walls.ask : side < 0 ? R.walls && R.walls.bid : null;
     if (wall && wall.usd >= 5e6 && Math.abs(wall.px - R.price) / R.price < 0.0015) {
       R.factors = R.factors.concat([{ name: 'Wall in the way', v: 0, pts: 0, text: (side > 0 ? 'Sell' : 'Buy') + ' wall $' + (wall.usd / 1e6).toFixed(1) + 'M ' + ((wall.px - R.price) / R.price * 100).toFixed(2) + '% away. Waiting.' }]);
+      R.hold = 'A $' + (wall.usd / 1e6).toFixed(1) + 'M ' + (side > 0 ? 'sell' : 'buy') + ' wall sits ' + (Math.abs(wall.px - R.price) / R.price * 100).toFixed(2) + '% away, so the rule waits';
       side = 0;
     }
-    R.side = side; R.score = Math.round(sig.score); R.hold = sig.why || null;
+    R.side = side; R.score = Math.round(sig.score); R.hold = sig.why || R.hold || null;
     R.plan = side ? { side, entry: R.price, stop: sig.stop, t1: null, t2: null, risk: Math.abs(R.price - sig.stop), trend: true, since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false } : null;
   }
   RS[st] = R;
@@ -1020,21 +1023,16 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit at flip', plan.flipAt ? '~' + f0(plan.flipAt) : 'score 0', plan.flipAt ? pct(plan.flipAt) : 'when the score flips');
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
-    $('rule').replaceChildren('');
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit 1', f0(plan.t1), plan.rr1.toFixed(1) + 'R · ' + pct(plan.t1));
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
-    $('rule').innerHTML = '';
-    $('rule').append('Sell half at exit 1, then move your stop to entry. ',
-      el('b', '', plan.t1FromWall ? 'Exit 1 sits just before the nearest wall.' : plan.t1FromZone ? 'Exit 1 sits on a liquidation zone.' : 'Exit 1 is twice your risk.'));
   } else {
     const d = el('div', 'wait');
     d.append(el('b', '', 'No trade'), el('span', '', (R.hold || 'The signals disagree') + '.'), el('small', '', 'A call shows up here the moment they line up.'));
     P.append(d);
-    $('rule').textContent = 'No trade yet. ' + (R.hold || 'Signals disagree') + '.';
   }
   sizing();
 
@@ -1045,9 +1043,19 @@ function render() {
     if (f.name === 'Filter') t.append(el('div', 'sub', f.text));
     r.append(el('span', 'chip' + (f.pts > 2 ? ' up' : f.pts < -2 ? ' down' : ''), (f.pts > 0 ? '+' : '') + f.pts), t); W.append(r);
   }
+  const frows = [...W.children];
+  frows.forEach((r, i) => { if (i > 2) r.classList.add('more'); });
+  if (frows.length > 3) {
+    W.classList.toggle('open', whyOpen);
+    const b = el('button', 'btn sm', whyOpen ? 'Show less' : 'Show all ' + frows.length + ' signals');
+    b.onclick = () => { whyOpen = !whyOpen; W.classList.toggle('open', whyOpen); b.textContent = whyOpen ? 'Show less' : 'Show all ' + frows.length + ' signals'; };
+    W.append(b);
+  }
   const kk = C[V.tf] || (D && D.k5) || [];
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
-  if (watch.length) W.append(el('div', 'watch', 'Watch: ' + watch.join(' · ')));
+  const wb = $('watchBox');
+  if (watch.length) { wb.hidden = false; wb.replaceChildren(el('h3', '', 'Watch'), ...watch.map(w => el('div', '', w))); }
+  else { wb.hidden = true; wb.replaceChildren(); }
   LASTW = R.walls;
   // Keep every five minutes of the book, so whether a wall held or got pulled
   // can be checked against what price did next.
@@ -1059,7 +1067,7 @@ function render() {
       d.append(el('span', mins < 60 ? 'warn' : '', e.title), el('span', 'sub num', mins < 0 ? 'just out' : mins < 60 ? 'in ' + mins + ' min' : new Date(e.t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))); nb.append(d); }
     nb.append(el('div', 'gap')); }
   const soon = upc.find(e => Math.abs(e.t - Date.now()) < 60 * 6e4);
-  if (soon) { const w = el('b', 'warn', ' ' + soon.title + (soon.t > Date.now() ? ' in ' + Math.round((soon.t - Date.now()) / 6e4) + ' min.' : ' just came out.') + ' Expect big swings.'); $('rule').append(w); }
+  if (soon) { const w = el('div', 'newsrow', soon.title + (soon.t > Date.now() ? ' in ' + Math.round((soon.t - Date.now()) / 6e4) + ' min' : ' just out') + '. Expect big swings.'); w.className = 'warn'; $('newsBox').append(w); }
   const levels = $('levels'); levels.replaceChildren();
   const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
   const w = R.walls || { bids: [], asks: [] }, buyW = w.bids[0], sellW = w.asks[0];
@@ -1110,8 +1118,6 @@ function orders() {
   }
 }
 let ORD = [];
-const copyOrders = async btn => { try { await navigator.clipboard.writeText(ORD.join('\n')); $('copyMsg').textContent = 'Copied. Paste into your exchange.'; setTimeout(() => $('copyMsg').textContent = 'to your clipboard', 2500); } catch { $('copyMsg').textContent = 'Select the text under Orders and hedge.'; } };
-$('copyOrders').addEventListener('click', () => copyOrders($('copyOrders')));
 // Backtest results sit in the practice column, so they never cover the chart.
 function sizing() {
   orders();
