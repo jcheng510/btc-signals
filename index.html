@@ -226,7 +226,7 @@ a{color:var(--accent)}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
 @media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 300px 264px;grid-template-rows:minmax(0,1fr) auto}}
-@media(max-width:899px){.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
