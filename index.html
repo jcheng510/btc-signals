@@ -1173,7 +1173,7 @@ function runStyle(st) {
     if (st === 'trend' && sig.side) R.factors = [{ name: RULES[TRENDRULE].label, v: sig.side * 10, pts: side ? R.score : 0,
       text: (TRENDRULE === 'trend' ? 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' : 'The ' + RULES[TRENDRULE].label + ' has been ' + (sig.side > 0 ? 'long' : 'short') + ' since ') + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until the rule flips.' }].concat(R.factors);
     const entry = sig.entry != null ? sig.entry : R.price;
-    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend' && TRENDRULE === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held, exitText: st === 'trend' ? 'Close everything when the ' + RULES[TRENDRULE].label + ' flips' : null } : null;
+    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend' && TRENDRULE === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held, exitText: st === 'trend' ? 'Close when ' + RULES[TRENDRULE].label + ' flips' : null } : null;
   }
   RS[st] = R;
   RSat[st] = Date.now();
@@ -1289,7 +1289,7 @@ function render() {
     d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') : 'nothing big in the book'));
     return d;
   };
-  levels.append(wallCard(buyW, 'buy', 'Buy wall'), wallCard(sellW, 'sell', 'Sell wall'));
+  levels.append(wallCard(sellW, 'sell', 'Sell wall'), wallCard(buyW, 'buy', 'Buy wall'));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   const fr = D && D.ctx && D.ctx.funding;
@@ -1334,19 +1334,19 @@ function orders() {
     const move = (R.price - p.entry) / p.entry * 100 * p.side;
     line('Already open', (buy ? 'Long' : 'Short') + ' since ' + since + ' at ' + f0(p.entry),
       p.cross
-        ? 'The 20 average is still ' + (buy ? 'above' : 'below') + ' the 50, so the trade stays open. It is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '.'
-        : 'Price is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '. A new entry now would need a stop ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away, so the rule does not ask for one.');
+        ? (buy ? '20 above 50' : '20 below 50') + '. Still open. ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in profit' : 'against you') + '.'
+        : Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in profit' : 'against you') + '. No new entry: stop would be ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away.');
     const tp = planTp(p);
-    if (tp) line('Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : tp.from === 'you' ? 'Your own level.' : 'Where the score flips.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% from the entry, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
-    line('Exit', (p.exitText || (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close.');
+    if (tp) line('Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations.' : tp.from === 'wall' ? usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall.' : tp.from === 'you' ? 'Your level.' : 'Score flips here.') + ' ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away. ' + ((0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100) >= 1 ? 'Fees take ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.' : 'Fees under 1%.'));
+    line('Exit', (p.exitText || (p.cross ? 'Close when 20/50 cross back' : 'Close when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'Moves as candles close.');
     return;
   }
   line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
   line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.' + (p.stopMoved ? ' Pushed past the ' + f0(p.stopMoved) + ' cluster: price tags the near level first most of the time, so a stop sitting inside one gets hit early.' : ''));
   if (p.trend) {
     const tp = planTp(p);
-    if (tp) line('3. Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'you' ? 'Your own level.' : tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there, so that is where the move usually stops.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : 'The score flips there, so the trade ends.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
-    line(tp ? '4. Exit' : '3. Exit', (p.exitText || (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close. It ends the trade even if the take profit has not filled.');
+    if (tp) line('3. Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'you' ? 'Your level.' : tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations.' : tp.from === 'wall' ? usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall.' : 'Score flips here.') + ' ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away. ' + ((0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100) >= 1 ? 'Fees take ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.' : 'Fees under 1%.'));
+    line(tp ? '4. Exit' : '3. Exit', (p.exitText || (p.cross ? 'Close when 20/50 cross back' : 'Close when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'Moves as candles close. Ends the trade even if the take profit has not filled.');
   }
   else {
     line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
@@ -1361,7 +1361,7 @@ function sizing() {
   store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
   if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
-  if (p.open) { o.textContent = 'The call is already open, so there is no new size to work out. ' + (R.price && p.entry ? 'It is ' + (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from the entry.' : ''); return; }
+  if (p.open) { o.textContent = 'Call already open. ' + (R.price && p.entry ? (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from entry.' : ''); return; }
   const risk = a * rp / 100, btc = risk / p.risk, notional = btc * p.entry;
   o.textContent = `Trade ${btc.toFixed(4)} BTC ($${f0(notional)}). That is ${(notional / a).toFixed(1)}x your account. You lose $${f0(risk)} if the stop hits.`;
 }
