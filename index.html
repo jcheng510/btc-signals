@@ -214,6 +214,10 @@ a{color:var(--accent)}
 .stylebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .stylebar .seg button{font-family:var(--sans);font-size:11px;padding:3px 6px}
 .stylebar .sub{font-size:11px}
+.rulebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.rulebar[hidden]{display:none}
+.rulebar .seg button{font-family:var(--sans);font-size:11px;padding:3px 6px}
+.rulebar .sub{font-size:11px}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px 38px 34px 56px;gap:6px;align-items:start}
 .cmp>span{text-align:right;font-size:12px}.cmp>span:first-child{text-align:left;font-size:12.5px;font-weight:600}
 .cmp small{display:none;font-weight:400;margin-top:2px}.cmp:hover small,.cmp.open small{display:block}
@@ -222,7 +226,7 @@ a{color:var(--accent)}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
 @media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 300px 264px;grid-template-rows:minmax(0,1fr) auto}}
-@media(max-width:899px){.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
 </style>
@@ -251,6 +255,9 @@ a{color:var(--accent)}
       </div>
     </div>
     <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div></div>
+    <div class="rulebar" id="rulebar" hidden><span class="sub">Trend rule</span><div class="seg" role="group" aria-label="Trend rule">
+      <button data-rule="trend">20/50 cross</button><button data-rule="atr2">2-swing</button><button data-rule="donch100">100-bar</button><button data-rule="ema20100">20/100 cross</button>
+    </div><span class="sub" id="rulePf"></span></div>
     <div class="fields sizebar">
       <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
@@ -776,7 +783,7 @@ const Backtest = (() => {
     const has = k.map(x => x.d != null), dAvg = [];
     { const a = 2 / 43; let e = 0, seen = 0;
       for (let i = 0; i < n; i++) { if (has[i]) { e = seen ? Math.abs(k[i].d) * a + e * (1 - a) : Math.abs(k[i].d); seen++; } dAvg.push(seen >= 12 ? e : 0); } }
-    return { c, e20: ema(20), e50: ema(50), e200: ema(200), atr, atr50, rsi, volAvg, bbM, bbU, bbL, hiN, loN, has, dAvg };
+    return { c, e20: ema(20), e50: ema(50), e100: ema(100), e200: ema(200), atr, atr50, rsi, volAvg, bbM, bbU, bbL, hiN, loN, has, dAvg };
   }
   // One score from price and volume alone, so it can be replayed over years.
   // Weights were fixed by hand; the threshold was picked on the first 60% of the
@@ -831,6 +838,17 @@ const Backtest = (() => {
     trendLong: { name: 'Trend, long only, 4x stop', note: 'Only takes the 20/50 cross up, never shorts, and gives the trade four swings of room instead of two. Over five years that is the difference between losing a third of the account and making about half.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : 0,
       stop: (I, i, s, e) => e - s * 4 * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
+    atr2: { name: 'Breakout, 2 swings', note: 'Buy a close two swings above the one before it, short two swings below, flip on the opposite move, stop two swings. Five years on 4h at 1% risk: 91 trades, profit factor 1.93, worst drawdown 11.2%. Best of 17 rules tested and the only one that held its rank from the first 60% of the data to the last 40%.',
+      entry: (I, i, k) => k[i].c > k[i - 1].c + 2 * I.atr[i] ? 1 : k[i].c < k[i - 1].c - 2 * I.atr[i] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i],
+      exit: (I, i, p, k) => p.side > 0 ? k[i].c < k[i - 1].c - 2 * I.atr[i] : k[i].c > k[i - 1].c + 2 * I.atr[i] },
+    donch100: { name: '100-bar breakout', note: 'Buy a close above the highest high of the last 100 bars, short a close below the lowest low. Exits on the opposite 100-bar level or a 2x swing stop. Five years on 4h at 1% risk: 96 trades, profit factor 1.27. It kept its rank out of sample, but the return is the weakest of the four.',
+      entry: (I, i, k) => k[i].c > I.hiN(i, 100) ? 1 : k[i].c < I.loN(i, 100) ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i],
+      exit: (I, i, p, k) => p.side > 0 ? k[i].c < I.loN(i, 100) : k[i].c > I.hiN(i, 100) },
+    ema20100: { name: '20/100 average cross', note: 'The 20/50 cross with the slow average moved out to 100 bars, so it trades less and holds longer. Five years on 4h at 1% risk: 121 trades, profit factor 1.63, and the deepest drawdown of the four at 20.2%.',
+      entry: (I, i) => I.e20[i] > I.e100[i] && I.e20[i - 1] <= I.e100[i - 1] ? 1 : I.e20[i] < I.e100[i] && I.e20[i - 1] >= I.e100[i - 1] ? -1 : 0,
+      stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e100[i]) < 0 },
     best: { name: 'Score + daily trend', note: 'The score (trend, momentum, RSI, volume, volatility) taken only when the daily trend agrees. Best of everything tested on five years of 1h candles.',
       entry: (I, i, k) => { const s = scoreAt(I, i, k); return s >= SCORE.th ? 1 : s <= -SCORE.th ? -1 : 0; },
       stop: (I, i, s, e) => e - s * 2 * I.atr[i], exit: (I, i, p, k) => p.side * scoreAt(I, i, k) <= 0 },
@@ -953,7 +971,25 @@ const Backtest = (() => {
     if (at(b) !== s) { for (let n = 0; n < 22; n++) { const m = (a + b) / 2; if (at(m) === s) a = m; else b = m; } exit = b; }
     return { side: s, entry, stop, exit, since: trig ? trig.t : k[e].t, crossPx, held: true, spread: (I.e20[i] - I.e50[i]) / I.atr[i], score: 0, trig, need, wait };
   }
-  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal };
+  // The live call for the rule picked in the trend tab, in the same shape
+  // crossSignal returns so the plan, stop and exit line all work unchanged.
+  function ruleSignal(k, key, stopMult) {
+    if (!k || k.length < 130) return null;
+    const I = indicators(k), i = k.length - 1, px = k[i].c, sm = stopMult || 2;
+    const at = (j) => key === 'atr2'
+      ? (k[j].c > k[j - 1].c + 2 * I.atr[j] ? 1 : k[j].c < k[j - 1].c - 2 * I.atr[j] ? -1 : 0)
+      : key === 'donch100'
+      ? (k[j].c > I.hiN(j, 100) ? 1 : k[j].c < I.loN(j, 100) ? -1 : 0)
+      : (I.e20[j] > I.e100[j] && I.e20[j - 1] <= I.e100[j - 1] ? 1 : I.e20[j] < I.e100[j] && I.e20[j - 1] >= I.e100[j - 1] ? -1 : 0);
+    let side = 0, j = i;
+    for (; j > Math.max(1, i - 3000); j--) { const f = at(j); if (f) { side = f; break; } }
+    if (!side) return { side: 0, stop: null, exit: null, since: null, entry: null, held: true, spread: 0, score: 0, why: 'No trend rule signal in the last 3,000 bars' };
+    const entry = k[j].c, stop = entry - side * sm * I.atr[j];
+    const exit = key === 'atr2' ? px - side * 2 * I.atr[i] : key === 'donch100' ? (side > 0 ? I.loN(i, 100) : I.hiN(i, 100)) : null;
+    const spread = key === 'ema20100' ? (I.e20[i] - I.e100[i]) / I.atr[i] : Math.abs(px - (exit == null ? stop : exit)) / I.atr[i];
+    return { side, entry, stop, exit, since: k[j].t, crossPx: entry, held: true, spread, score: 0, wait: false, why: null };
+  }
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal, ruleSignal };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -1041,9 +1077,21 @@ let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
 if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 5); }
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
+// The four trend rules that survived the five-year test. 2-swing breakout is the
+// best of the 17 tried and the only one that held its rank from the first 60% of
+// the data to the last 40%, so it is the default. The profit factors are this
+// page's own 5-year 4h replay, so they match what Run backtest shows.
+const RULES = {
+  trend: { label: '20/50 cross', pf: '1.43' },
+  atr2: { label: '2-swing breakout', pf: '1.93' },
+  donch100: { label: '100-bar breakout', pf: '1.27' },
+  ema20100: { label: '20/100 cross', pf: '1.63' },
+};
+let TRENDRULE = store.get('btcsig.trendrule', 'atr2');
+if (!RULES[TRENDRULE]) TRENDRULE = 'atr2';
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
 function btSig() {
-  return [STYLE, store.get('btcsig.depth', 0), 'v7'].join('|');
+  return [STYLE, TRENDRULE, store.get('btcsig.depth', 0), 'v8'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -1103,7 +1151,7 @@ function runStyle(st) {
   const k = (st === 'day' ? C['30m'] : C['4h']) || C['4h'];
   // The trend tab trades the 20/50 cross on its own timeframe, the way the
   // backtest's trend rule does. The other tabs trade the score.
-  const sig = st === 'trend' ? Backtest.crossSignal(C['4h'] || k, 2, C['15m']) : (k && k.length > 60 ? Backtest.bestSignal(k, dayDir()) : null);
+  const sig = st === 'trend' ? (TRENDRULE === 'trend' ? Backtest.crossSignal(C['4h'] || k, 2, C['15m']) : Backtest.ruleSignal(C['4h'] || k, TRENDRULE, 2)) : (k && k.length > 60 ? Backtest.bestSignal(k, dayDir()) : null);
   if (sig) {
     let side = sig.side;
     if (st === 'trend' && sig.wait) {
@@ -1122,10 +1170,10 @@ function runStyle(st) {
     R.score = st === 'trend'
       ? (side ? Math.round(Math.max(-100, Math.min(100, side * Math.abs(sig.spread) * 100))) : 0)
       : Math.round(sig.score);
-    if (st === 'trend' && sig.side) R.factors = [{ name: '20/50 cross', v: sig.side * 10, pts: side ? R.score : 0,
-      text: 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until they cross back.' }].concat(R.factors);
+    if (st === 'trend' && sig.side) R.factors = [{ name: RULES[TRENDRULE].label, v: sig.side * 10, pts: side ? R.score : 0,
+      text: (TRENDRULE === 'trend' ? 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' : 'The ' + RULES[TRENDRULE].label + ' has been ' + (sig.side > 0 ? 'long' : 'short') + ' since ') + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until the rule flips.' }].concat(R.factors);
     const entry = sig.entry != null ? sig.entry : R.price;
-    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held } : null;
+    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend' && TRENDRULE === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held, exitText: st === 'trend' ? 'Close when ' + RULES[TRENDRULE].label + ' flips' : null } : null;
   }
   RS[st] = R;
   RSat[st] = Date.now();
@@ -1241,7 +1289,7 @@ function render() {
     d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') : 'nothing big in the book'));
     return d;
   };
-  levels.append(wallCard(buyW, 'buy', 'Buy wall'), wallCard(sellW, 'sell', 'Sell wall'));
+  levels.append(wallCard(sellW, 'sell', 'Sell wall'), wallCard(buyW, 'buy', 'Buy wall'));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   const fr = D && D.ctx && D.ctx.funding;
@@ -1286,19 +1334,19 @@ function orders() {
     const move = (R.price - p.entry) / p.entry * 100 * p.side;
     line('Already open', (buy ? 'Long' : 'Short') + ' since ' + since + ' at ' + f0(p.entry),
       p.cross
-        ? 'The 20 average is still ' + (buy ? 'above' : 'below') + ' the 50, so the trade stays open. It is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '.'
-        : 'Price is ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in your favour' : 'against you') + '. A new entry now would need a stop ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away, so the rule does not ask for one.');
+        ? (buy ? '20 above 50' : '20 below 50') + '. Still open. ' + Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in profit' : 'against you') + '.'
+        : Math.abs(move).toFixed(1) + '% ' + (move >= 0 ? 'in profit' : 'against you') + '. No new entry: stop would be ' + (Math.abs(p.stop - R.price) / R.price * 100).toFixed(0) + '% away.');
     const tp = planTp(p);
-    if (tp) line('Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : tp.from === 'you' ? 'Your own level.' : 'Where the score flips.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% from the entry, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
-    line('Exit', (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips') + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close.');
+    if (tp) line('Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations.' : tp.from === 'wall' ? usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall.' : tp.from === 'you' ? 'Your level.' : 'Score flips here.') + ' ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away. ' + ((0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100) >= 1 ? 'Fees take ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.' : 'Fees under 1%.'));
+    line('Exit', (p.exitText || (p.cross ? 'Close when 20/50 cross back' : 'Close when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'Moves as candles close.');
     return;
   }
   line('1. Entry', p.better ? side(['Limit buy ', 'Limit sell ']) + q.toFixed(4) + ' BTC at ' + f0(p.better) : side(['Market buy ', 'Market sell ']) + q.toFixed(4) + ' BTC', p.better ? 'or buy at market now if you don’t want to wait' : '');
   line('2. Stop loss', side(['Stop-market sell ', 'Stop-market buy ']) + q.toFixed(4) + ' BTC, trigger ' + f0(p.stop) + ', reduce-only', 'If you use a stop-limit instead: trigger ' + f0(p.stop) + ', limit ' + f0(lim) + '. Stop-market is safer: a stop-limit can get skipped when liquidations make price jump.' + (p.stopMoved ? ' Pushed past the ' + f0(p.stopMoved) + ' cluster: price tags the near level first most of the time, so a stop sitting inside one gets hit early.' : ''));
   if (p.trend) {
     const tp = planTp(p);
-    if (tp) line('3. Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'you' ? 'Your own level.' : tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations sit there, so that is where the move usually stops.' : tp.from === 'wall' ? 'A ' + usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall sits there.' : 'The score flips there, so the trade ends.') + ' That is ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away, so a 4 bps round trip costs ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.');
-    line(tp ? '4. Exit' : '3. Exit', (p.cross ? 'Close everything when the 20 average crosses back' : 'Close everything when the score flips') + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'This line moves as new candles close. It ends the trade even if the take profit has not filled.');
+    if (tp) line('3. Take profit', side(['Limit sell ', 'Limit buy ']) + q.toFixed(4) + ' BTC at ' + f0(tp.px) + ', reduce-only', (tp.from === 'you' ? 'Your level.' : tp.from === 'cluster' ? usd(tp.usd) + ' of liquidations.' : tp.from === 'wall' ? usd(tp.usd) + ' ' + (p.side < 0 ? 'buy' : 'sell') + ' wall.' : 'Score flips here.') + ' ' + (Math.abs(tp.px - p.entry) / p.entry * 100).toFixed(2) + '% away. ' + ((0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100) >= 1 ? 'Fees take ' + (0.0008 / (Math.abs(tp.px - p.entry) / p.entry) * 100).toFixed(0) + '% of it.' : 'Fees under 1%.'));
+    line(tp ? '4. Exit' : '3. Exit', (p.exitText || (p.cross ? 'Close when 20/50 cross back' : 'Close when the score flips')) + (p.flipAt ? ' (about ' + f0(p.flipAt) + ' now)' : ''), 'Moves as candles close. Ends the trade even if the take profit has not filled.');
   }
   else {
     line('3. Take profit 1', side(['Limit sell ', 'Limit buy ']) + (q / 2).toFixed(4) + ' BTC at ' + f0(p.t1) + ', reduce-only', 'When it fills, move the stop to ' + f0(p.entry) + ' (your entry).');
@@ -1313,7 +1361,7 @@ function sizing() {
   store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
   if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
-  if (p.open) { o.textContent = 'The call is already open, so there is no new size to work out. ' + (R.price && p.entry ? 'It is ' + (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from the entry.' : ''); return; }
+  if (p.open) { o.textContent = 'Call already open. ' + (R.price && p.entry ? (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from entry.' : ''); return; }
   const risk = a * rp / 100, btc = risk / p.risk, notional = btc * p.entry;
   o.textContent = `Trade ${btc.toFixed(4)} BTC ($${f0(notional)}). That is ${(notional / a).toFixed(1)}x your account. You lose $${f0(risk)} if the stop hits.`;
 }
@@ -1921,8 +1969,20 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 
 
 // Trading style switch
-const HINT = { day: '', swing: '', long: '', trend: 'Trades the 20/50 average cross on 4-hour candles: in while the 20 is above the 50, out when they cross back. It waits for a 15-minute close on the right side of the 20 before it enters.' };
-function paintStyle() { document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE)); $('styleHint').textContent = HINT[STYLE]; }
+const HINT = { day: '', swing: '', long: '', trend: 'Four rules survived five years of 4-hour candles, and you can switch between them above. The default, 2-swing breakout, buys a close two swings above the last one and flips on the opposite move; the 20/50 cross waits for a 15-minute close on the right side of the 20 before it enters.' };
+function paintStyle() {
+  document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE));
+  $('styleHint').textContent = HINT[STYLE];
+  const rb = $('rulebar'); if (rb) rb.hidden = STYLE !== 'trend';
+  document.querySelectorAll('[data-rule]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rule === TRENDRULE));
+  if ($('rulePf')) $('rulePf').textContent = STYLE === 'trend' ? 'profit factor ' + RULES[TRENDRULE].pf + ' over five years' : '';
+}
+document.querySelectorAll('[data-rule]').forEach(b => b.addEventListener('click', () => {
+  TRENDRULE = b.dataset.rule; store.set('btcsig.trendrule', TRENDRULE);
+  delete RS[STYLE]; paintStyle();
+  if (STYLE === 'trend') { runStyle(STYLE); R = RS[STYLE]; }
+  render();
+}));
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', async () => {
   STYLE = b.dataset.style; store.set('btcsig.style', STYLE); paintStyle();
   if (D) { runStyle(STYLE); R = RS[STYLE]; }
@@ -2060,7 +2120,7 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // five: 30m makes +31% at PF 1.27, 4h makes +13% at PF 2.32.
   // The cross rule only pays on 4h: over five years 1h makes 822 trades at PF 1.01
   // and loses 23% in the last two, 4h makes 187 at PF 1.43 and wins 15%.
-  const tE = st === 'trend' ? '4h' : st === 'day' ? '30m' : '4h', rule = st === 'trend' ? 'trend' : 'best', mult = 2, filters = st === 'trend' ? null : BT.filters;
+  const tE = st === 'trend' ? '4h' : st === 'day' ? '30m' : '4h', rule = st === 'trend' ? TRENDRULE : 'best', mult = 2, filters = st === 'trend' ? null : BT.filters;
   const k5 = depth === 5 ? await (async () => {
     const base = await loadDeep(load);
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
@@ -2073,7 +2133,7 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   const first = brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters));
   const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters));
   const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0),
-    note: st === 'trend' ? 'The card measures the cross alone. Waiting for a 15-minute close on the right side of the 20 lifted its five-year profit factor from 1.89 to 2.01.' : null };
+    note: st === 'trend' ? (TRENDRULE === 'trend' ? 'The card measures the cross alone. Waiting for a 15-minute close on the right side of the 20 lifted its five-year profit factor from 1.89 to 2.01.' : 'The card trades this rule alone on 4-hour candles, one position at a time, risking 1% of the account per trade.') : null };
   store.set('btcsig.bt.' + st, keep);
   return keep;
 }
