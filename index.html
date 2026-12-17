@@ -247,8 +247,29 @@ a{color:var(--accent)}
 .rail::-webkit-scrollbar-thumb{background:#4a3f86;border-radius:4px}
 .rail::-webkit-scrollbar-track{background:transparent}}
 @media(min-width:900px){.context,.practice,.btcard{min-height:0;overflow:hidden}}
-@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:minmax(0,1fr);flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
+/* Phones: nothing may be wider than the screen. Every strip wraps or clips its own text. */
+@media(max-width:640px){
+main{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.card{padding:8px}
+header{gap:6px}.price{font-size:18px}h1{font-size:16px}
+.toprow .call{min-width:0}
+.tools{justify-content:flex-start}
+.seg{flex-wrap:wrap;min-width:0}
+.seg button{padding:4px 5px;min-width:24px;font-size:11.5px}
+.stile{overflow:hidden}
+.stile .sl,.stile .sv,.stile .sv small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stile .sv{font-size:12px}
+.stile .stk{flex-wrap:wrap}
+.stats b{font-size:12px}
+.legend{gap:6px 10px;font-size:11px}
+.plan span{font-size:15px}
+.ticket{grid-template-columns:1fr 1fr}
+.ticket label{grid-column:span 1}
+.ticket .buy,.ticket .sell{grid-column:span 1}
+#book .bwarn{white-space:normal}
+}
 @media(max-width:480px){.spotx{display:none}}
 </style>
 </head>
@@ -1647,7 +1668,9 @@ function draw() {
       x.strokeStyle = rgba(col, 0.95); x.lineWidth = 1;
       x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(plotW, yy + 0.5); x.stroke();
       tag(w.px, '', col, 0, [], false);
-      const wtxt = (col === '#f472b6' ? 'Sell wall ' : 'Buy wall ') + usd(w.usd);
+      // Narrow charts get the short name so the chip does not cover the candles.
+      const short = plotW < 420;
+      const wtxt = (short ? (col === '#f472b6' ? 'Sell ' : 'Buy ') : (col === '#f472b6' ? 'Sell wall ' : 'Buy wall ')) + usd(w.usd);
       x.font = '700 11px ' + css('--sans'); x.textAlign = 'left';
       const wtw = x.measureText(wtxt).width + 8;
       const wtx = plotW - wtw - 6;
