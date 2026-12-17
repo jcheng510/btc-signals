@@ -155,23 +155,24 @@ canvas{touch-action:none;cursor:grab}
 h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
 #book{margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
 #book .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
-.bookcard .stats{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);grid-template-columns:repeat(2,minmax(0,1fr))}
+.bookcard .stats{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);grid-template-columns:repeat(3,minmax(0,1fr))}
 #book .bhead b{font-size:11px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
 #book .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:5px;border:1px solid}
 #book .tag.flat{color:var(--muted);border-color:var(--line2)}
 #book .tag.long{color:var(--up);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.1)}
 #book .tag.short{color:var(--down);border-color:rgba(255,107,138,.4);background:rgba(255,107,138,.1)}
 #book .leg{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:1px 0}
-#book .leg .nm{color:var(--muted)}
-#book .bwarn{margin:5px 0 0;font-size:11.5px;line-height:1.35;color:#ffd166}
+#book .leg .nm{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#book .leg span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#book .bwarn{margin:4px 0 0;font-size:11px;line-height:1.3;color:#ffd166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wallrow{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:1px 0;border:0;background:none}
 .wallrow .wlabel{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .wallrow.buy .wlabel{color:var(--up)} .wallrow.sell .wlabel{color:var(--pink)}
 .wallrow b{font:600 14px var(--mono);letter-spacing:-.01em}
 .wallrow .wmeta{font-size:11px;color:var(--muted)}
-.z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
-.z span:first-child{white-space:nowrap;flex:none}
-.z span:last-child{color:var(--muted);text-align:right}
+.z{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0;font-size:12.5px}
+.z span:first-child{white-space:nowrap;flex:none;color:var(--muted)}
+.z span:last-child{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .context .z{font-size:12.5px}
 .fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
 .fields select{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 6px;font:600 12px var(--sans);margin-left:4px}
@@ -190,6 +191,7 @@ input:hover{border-color:var(--line2)}
 .btn:focus-visible,.link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 12px;font-size:12px;color:var(--muted)}
+.stats b{white-space:nowrap}
 .ticket{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px}
 .ticket .wide{grid-column:1 / -1}
 .ticket input{width:100%}
@@ -1384,12 +1386,7 @@ function render() {
   if (clusterLine) levels.append(el('div', 'sub', clusterLine));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
-  const fr = D && D.ctx && D.ctx.funding;
-  if (isFinite(fr)) {
-    const r = el('div', 'sub', 'Funding ' + (fr >= 0 ? '+' : '−') + Math.abs(fr * 8760 * 100).toFixed(0) + '%/yr, paid by ' + (fr >= 0 ? 'longs' : 'shorts'));
-    r.title = 'Paid by ' + (fr >= 0 ? 'longs' : 'shorts') + ', ' + Math.abs(fr * 100).toFixed(4) + '% an hour.';
-    levels.append(r);
-  }
+  // Funding already shows in the book card, in dollars a day. One place only.
   const live = Object.entries(EX).filter(([, v]) => v.ok).map(([n]) => n), blocked = Object.entries(EX).filter(([, v]) => v.ok === false).map(([n]) => n);
   $('exstatus').textContent = (live.length ? live.join(' + ') + ' live' : 'Connecting') + (blocked.length ? ' · ' + blocked.join('/') + ' blocked' : '');
 
@@ -2024,15 +2021,15 @@ function book() {
   const pnlRow = row('P&L now', money(pnl, true), pnl >= 0 ? 'w' : 'l');
   pnlRow.title = 'If you closed every leg at this price, fees included.';
   box.append(pnlRow);
-  box.append(row('Funding a day', Math.abs(fund) < 0.01 ? '$0' : (fund > 0 ? 'earns ' : 'costs ') + '$' + Engine.fmt(Math.abs(fund), Math.abs(fund) < 100 ? 2 : 0), fund > 0.01 ? 'w' : ''));
-  if (flat) box.append(row('Break-even', 'any price · the fees are the loss'));
+  box.append(row('Funding', Math.abs(fund) < 0.01 ? '$0' : (fund > 0 ? 'earns ' : 'costs ') + '$' + Engine.fmt(Math.abs(fund), Math.abs(fund) < 100 ? 2 : 0) + '/day', fund > 0.01 ? 'w' : ''));
+  if (flat) box.append(row('Break-even', 'any price'));
   else {
     const be = (A - real) / (N - F * Q);
     box.append(row('Break-even', '$' + f0(be)));
   }
   if (qLong && qShort && Math.max(qLong, qShort) > 0) {
     const drift = Math.abs(qLong - qShort) / Math.max(qLong, qShort) * 100;
-    if (drift > 20) box.append(el('p', 'bwarn', 'The ' + (qLong > qShort ? 'long' : 'short') + ' is ' + Math.round(drift) + '% bigger. That extra part is not hedged, it is a plain ' + (qLong > qShort ? 'long' : 'short') + '.'));
+    if (drift > 20) { const w = el('p', 'bwarn', 'Unhedged · ' + (qLong > qShort ? 'long' : 'short') + ' ' + Math.round(drift) + '% bigger'); w.title = 'The extra ' + (qLong > qShort ? 'long' : 'short') + ' is not covered by the other side.'; box.append(w); }
   }
 }
 
@@ -2041,19 +2038,23 @@ function paper() {
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
   const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
   const st = $('pstats'); st.replaceChildren();
-  const stat = (lab, val, cls) => { const s = el('span', '', lab); const b = el('b', cls || '', val); s.prepend(b); st.append(s); };
+  const stat = (lab, val, cls) => { const s = el('span', '', lab); const b = el('b', cls || '', val); s.prepend(b); st.append(s); return s; };
   stat('Balance', '$' + f0(eq));
-  stat('Total P&L', money(tot, true) + ' (' + (tot / PS.start * 100).toFixed(1) + '%)', tot > 0 ? 'w' : tot < 0 ? 'l' : '');
-  stat('Wins', w.length + ' · ' + money(w.reduce((s, h) => s + h.pnl, 0), true), 'w');
-  stat('Losses', l.length + ' · ' + money(l.reduce((s, h) => s + h.pnl, 0), true), 'l');
-  stat('Win rate', PS.hist.length ? Math.round(w.length / PS.hist.length * 100) + '%' : '—');
+  const pct = tot / PS.start * 100;
+  const tp = stat('Total P&L', money(tot, true), tot > 0 ? 'w' : tot < 0 ? 'l' : '');
+  tp.title = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% on the $' + f0(PS.start) + ' you started with.';
+  stat('Win rate', PS.hist.length ? Math.round(w.length / PS.hist.length * 100) + '% · ' + w.length + 'W ' + l.length + 'L' : '—');
   $('takeCall').disabled = !R.plan || R.plan.open;
   $('takeCall').textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : 'No call to take';
   book();
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
     const u = upnl(p), r = el('div', 'tr'), m = el('div', 'm');
-    m.append(el('b', '', (p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(4) + ' BTC @ ' + f0(p.entry)), document.createTextNode(' · stop ' + (p.stop ? f0(p.stop) : 'none') + ' · target ' + (p.half ? f0(p.t2) : p.t1 ? f0(p.t1) : 'none') + (p.half ? ' · half sold' : '')));
+    const bits = [(p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(4) + ' BTC @ ' + f0(p.entry)];
+    if (p.stop) bits.push('stop ' + f0(p.stop));
+    if (p.half) bits.push('half sold');
+    else if (p.t1) bits.push('target ' + f0(p.t1));
+    m.append(el('b', '', bits[0]), document.createTextNode(bits.length > 1 ? ' · ' + bits.slice(1).join(' · ') : ''));
     const c = el('button', 'btn sm', 'Close'); c.addEventListener('click', () => closeTrade(p.id));
     r.append(m, el('span', 'p ' + (u > 0 ? 'w' : u < 0 ? 'l' : ''), money(u + p.real, true)), c); ob.append(r);
   }
