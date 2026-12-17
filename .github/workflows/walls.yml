@@ -1,0 +1,37 @@
+name: Walls
+
+# One row of the top of the book every five minutes, so a wall that is pulled
+# and put back can be counted, and what price did after each pull can be studied.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: walls
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: node --test pipeline/test.mjs
+      - name: Read the book
+        run: node pipeline/walllog.mjs
+      - name: Commit the snapshot
+        run: |
+          if [ -n "$(git status --porcelain data/walls.json)" ]; then
+            git config user.name 'walls-bot'
+            git config user.email 'walls@users.noreply.github.com'
+            git add data/walls.json
+            git commit -m "Wall snapshot"
+            git push
+          fi
