@@ -57,6 +57,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .plan b{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan span{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .plan small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .past{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:5px;margin-top:1px}
+.plan .past b{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.plan .past span{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.plan .past i{font-style:normal;color:var(--text)}
 .plan div.stop{border-color:rgba(255,143,63,.4);background:rgba(255,143,63,.06)}.plan div.stop span{color:#ff9d55}
 .plan div.tgt{border-color:rgba(56,214,255,.38);background:rgba(56,214,255,.05)}.plan div.tgt span{color:var(--cyan)}
 .plan .wait{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:transparent;border:0;padding:2px 0}
@@ -259,7 +263,6 @@ a{color:var(--accent)}
       <button data-rule="trend">20/50 cross</button><button data-rule="atr2">2-swing</button><button data-rule="donch100">100-bar</button><button data-rule="ema20100">20/100 cross</button>
     </div><span class="sub" id="rulePf"></span></div>
     <div class="fields sizebar">
-      <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
       <label for="tp">Take profit ($)<input id="tp" inputmode="decimal" placeholder="auto"></label>
     </div>
@@ -348,6 +351,8 @@ a{color:var(--accent)}
           <div id="newsBox"></div>
           <h2>Levels</h2>
           <div id="levels"></div>
+          <h2>Positioning</h2>
+          <div id="posBox" class="sub">No flow read yet.</div>
           <div id="book" hidden></div>
           <p class="sub" id="exstatus"></p>
           <p class="sub" id="styleHint"></p>
@@ -989,7 +994,26 @@ const Backtest = (() => {
     const spread = key === 'ema20100' ? (I.e20[i] - I.e100[i]) / I.atr[i] : Math.abs(px - (exit == null ? stop : exit)) / I.atr[i];
     return { side, entry, stop, exit, since: k[j].t, crossPx: entry, held: true, spread, score: 0, wait: false, why: null };
   }
-  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal, ruleSignal };
+  // Every flip of a rule, newest first: the calls the boxes showed before today.
+  function flips(k, key, n) {
+    if (!k || k.length < 130) return [];
+    const I = indicators(k), out = [];
+    const at = (j) => key === 'atr2'
+      ? (k[j].c > k[j - 1].c + 2 * I.atr[j] ? 1 : k[j].c < k[j - 1].c - 2 * I.atr[j] ? -1 : 0)
+      : key === 'donch100'
+      ? (k[j].c > I.hiN(j, 100) ? 1 : k[j].c < I.loN(j, 100) ? -1 : 0)
+      : key === 'ema20100'
+      ? (I.e20[j] > I.e100[j] && I.e20[j - 1] <= I.e100[j - 1] ? 1 : I.e20[j] < I.e100[j] && I.e20[j - 1] >= I.e100[j - 1] ? -1 : 0)
+      : (I.e20[j] > I.e50[j] && I.e20[j - 1] <= I.e50[j - 1] ? 1 : I.e20[j] < I.e50[j] && I.e20[j - 1] >= I.e50[j - 1] ? -1 : 0);
+    let prev = 0;
+    for (let j = k.length - 1; j > 1 && out.length < (n || 4); j--) {
+      const f = at(j); if (!f) continue;
+      if (prev && f !== prev) out.push({ t: k[j].t, side: f, entry: k[j].c });
+      prev = f;
+    }
+    return out;
+  }
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal, ruleSignal, flips };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -1076,6 +1100,7 @@ function openStreams() {
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
 if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 5); }
+const ACCT = 10000;
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 // The four trend rules that survived the five-year test. 2-swing breakout is the
 // best of the 17 tried and the only one that held its rank from the first 60% of
@@ -1215,13 +1240,40 @@ function render() {
   const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
   if (plan && plan.trend) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
-    cell('', 'Entry', f0(plan.entry), plan.open ? 'in since ' + new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) : plan.late ? 'late entry' : 'trend just turned');
-    cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
-    const tp = planTp(plan), base = plan.open ? R.price : plan.entry,
-      tpPct = tp ? (Math.abs(tp.px - base) / base * 100).toFixed(2) + '%' : '';
-    cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
-      tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
-    cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
+    // An open call whose price has run away is not an entry any more: show the
+    // price you can actually get, and keep the old entry in the earlier row.
+    const away = Math.abs((R.price - plan.entry) / plan.entry) > 0.05;
+    cell('', 'Entry', plan.open && away ? f0(R.price) : f0(plan.entry),
+      plan.open && away ? 'late, the call opened at ' + f0(plan.entry) : plan.open ? 'open' : plan.late ? 'late entry' : 'just turned');
+    if (plan.open && away) {
+      cell('stop', 'Stop', '—', 'no new entry');
+      cell('tgt', 'Take profit', '—', 'wait for the next call');
+    } else {
+      cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
+      const tp = planTp(plan), base = plan.open ? R.price : plan.entry,
+        tpPct = tp ? (Math.abs(tp.px - base) / base * 100).toFixed(2) + '%' : '';
+      cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
+        tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
+    }
+    cell('', 'Move so far', ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%', 'from ' + f0(plan.crossPx));
+    const past = pastCalls();
+    {
+      const row = el('div', 'past');
+      row.append(el('b', '', 'Earlier'));
+      if (plan.open) {
+        const line = el('span', '', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ');
+        line.append(el('i', '', (plan.side > 0 ? 'long ' : 'short ') + f0(plan.entry)));
+        line.append(el('i', '', ' open'));
+        row.append(line);
+      }
+      for (const c of past) {
+        const line = el('span', '', new Date(c.t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ');
+        line.append(el('i', '', (c.side > 0 ? 'long ' : 'short ') + f0(c.entry)));
+        if (c.r != null) line.append(el('i', '', ' ' + (c.r >= 0 ? '+' : '−') + Math.abs(c.r).toFixed(1) + 'R'));
+        row.append(line);
+      }
+      if (row.children.length > 1) P.append(row);
+    }
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
@@ -1316,7 +1368,7 @@ function render() {
 }
 
 function orders() {
-  const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
+  const p = R && R.plan, box = $('orders'), a = ACCT, rp = parseFloat($('riskp').value);
   box.replaceChildren(); ORD = [];
   if (!p || !(p.risk > 0)) { box.textContent = 'No trade yet. ' + ((R && R.hold) || 'Signals disagree') + '.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
@@ -1357,8 +1409,8 @@ let ORD = [];
 // Backtest results sit in the practice column, so they never cover the chart.
 function sizing() {
   orders();
-  const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
-  store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
+  const p = R && R.plan, a = ACCT, rp = parseFloat($('riskp').value); const o = $('size');
+  store.set('btcsig.riskp', $('riskp').value);
   if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
   if (p.open) { o.textContent = 'Call already open. ' + (R.price && p.entry ? (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from entry.' : ''); return; }
@@ -1407,6 +1459,23 @@ function track() {
 // Chart view: which timeframe, how many bars, how far back, and the price window (null = fit)
 const V = { tf: store.get('btcsig.tf', '5m'), n: 100, end: 0, lo: null, hi: null, cur: null, sel: null, hover: null, heat: store.get('btcsig.heat', true) };
 const nice = r => { const p = Math.pow(10, Math.floor(Math.log10(r / 6))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => r / s <= 7) || 10 * p; };
+
+const HIST = {};
+// What the boxes said before today. The trend tab replays its rule over five
+// years and lists the trades it closed; the score styles list what this page
+// tracked and closed.
+function pastCalls() {
+  try {
+    if (STYLE !== 'trend' && STYLE !== 'long')
+      return store.get('btcsig.calls2', []).filter(c => c.style === STYLE && c.res && c.res !== 'open').slice(-3).reverse();
+    const key = STYLE === 'trend' ? TRENDRULE : 'trend';
+    const k = HC['4h'] || C['4h'];
+    if (!k) return [];
+    const ck = key + ':' + k.length;
+    if (!(ck in HIST)) HIST[ck] = (Backtest.simple(k, key, 2).trades || []).slice(-3).reverse();
+    return HIST[ck];
+  } catch { return []; }
+}
 
 function draw() {
   const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
@@ -2196,11 +2265,31 @@ async function tick() {
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
-for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
+for (const [id, key] of [['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('tp').addEventListener('input', () => { store.set('btcsig.tp', $('tp').value); if (R) { render(); draw(); } });
-$('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
+$('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
 { const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else btHint(); }
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
+
+// Who is trading, from the pipeline's last snapshot: block vs retail taker flow,
+// open interest, basis, whale wallets and the weekly CFTC file.
+async function positioning() {
+  const box = $('posBox'); if (!box) return;
+  try {
+    const r = await fetch('data/positioning.json', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const p = await r.json();
+    const age = (Date.now() - Date.parse(p.asOf)) / 6e4;
+    const m = v => (v >= 0 ? '+' : '−') + usd(Math.abs(v || 0));
+    const rows = [el('b', '', p.regime.label)];
+    rows.push(el('div', 'sub', 'Block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail) + ' · OI ' + p.openInterest.chgPct + '% · basis ' + p.basisPct + '%'));
+    if (p.whales) rows.push(el('div', 'sub', 'Whales net ' + (p.whales.netUsd >= 0 ? 'long ' : 'short ') + usd(Math.abs(p.whales.netUsd)) + ' · ' + p.whales.avgLeverage + 'x'));
+    if (p.cftc) rows.push(el('div', 'sub', 'CFTC ' + p.cftc.date + ': ' + p.cftc.read));
+    rows.push(el('div', 'sub', age < 120 ? 'Read ' + Math.round(age) + ' min ago' : 'Stale, ' + Math.round(age / 60) + 'h old'));
+    box.replaceChildren(...rows);
+  } catch { box.textContent = 'No flow read yet.'; }
+}
+positioning(); setInterval(positioning, 3e5);
 openStreams(); tick(); setInterval(tick, 15000);
 </script>
 </body>
