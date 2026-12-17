@@ -39,7 +39,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow .sizebar{flex:none;margin-left:auto}
 .call{display:flex;align-items:center;gap:10px}
 .badge{font-size:22px;font-weight:700;padding:5px 16px;border-radius:8px;letter-spacing:.05em;border:2px solid var(--muted);color:var(--muted)}
-.topbody{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:6px;align-items:start}
+.topbody{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:6px;align-items:center}
+.topbody.empty .watchbig{background:none;border:0;border-left:2px solid var(--accent);border-radius:0;padding:0 0 0 8px}
 .watchbig{margin:0;padding:6px 9px;border-radius:8px;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.4);border-left:3px solid var(--accent)}
 .watchbig h3{margin:0 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .watchbig div{font-size:11.5px;line-height:1.4}
@@ -105,8 +106,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .filterrow label{flex-direction:row;align-items:center;gap:4px;font-size:11px;color:var(--muted);margin:0}
 .filterrow input{margin:0}
 .context{min-height:0;overflow:auto}
-.chartcard{display:flex;flex-direction:column;gap:6px;min-height:0}
-.chartcard .chartbox{flex:1;min-height:260px}
+.chartcard{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+.chartcard .chartbox{flex:1;min-height:120px}
 .more summary{cursor:pointer;color:var(--accent);font:600 11.5px var(--sans);padding:1px 0}
 .more[open] summary{margin-bottom:6px}
 .sizebar{margin:0}
@@ -1336,6 +1337,7 @@ function render() {
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (R.crossWait) watch.unshift('15m close ' + (R.crossWait.side > 0 ? 'above' : 'below') + ' ' + f0(R.crossWait.need) + ' confirms the ' + (R.crossWait.side > 0 ? 'long' : 'short'));
   const wb = $('watchBox');
+  const body = document.querySelector('.topbody'); if (body) body.classList.toggle('empty', !document.getElementById('plan').children.length);
   // Walls and the cluster belong to Levels; Watch keeps only what changed.
   const clusterLine = watch.find(w => w.startsWith('Nearest cluster'));
   const rest = watch.filter(w => w !== clusterLine && !w.startsWith('Wall'));
