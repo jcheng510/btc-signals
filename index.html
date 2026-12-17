@@ -91,13 +91,12 @@ h1{margin:0;font-size:18px;font-weight:700}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
 .practice{display:block;min-height:0;overflow:auto}
-.chartcard{grid-column:1;grid-row:1}
-.btcard{grid-column:1;grid-row:2;align-self:start}
-.context{grid-column:2;grid-row:1 / span 2}
-.practice{grid-column:3;grid-row:1 / span 2}
+.chartcard{grid-column:1;grid-row:1;height:clamp(420px,60vh,660px)}
+.btcard{grid-column:1;grid-row:2}
+.context{grid-column:auto;grid-row:auto}
+.practice{grid-column:auto;grid-row:auto}
 .btOverlay{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0}
-.btcard .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
-.btcard .eqbox{height:64px;margin:4px 0 0}
+.btcard .eqbox{height:44px;margin:2px 0 0}
 .btcard.nores .eqbox{display:none}
 .btOverlay h3{margin:8px 0 4px}
 .btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -232,7 +231,9 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 300px 264px;grid-template-rows:minmax(0,1fr) auto}}
+@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+.rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}}
+@media(min-width:900px){.context,.practice,.btcard{min-height:0;overflow:hidden}}
 @media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.spotx{display:none}}
@@ -324,8 +325,20 @@ a{color:var(--accent)}
             </div>
         </section>
 
+<div class="rail">
+<section class="card context">
+          <h2>Levels</h2>
+          <div id="levels"></div>
+          <div id="newsBox"></div>
+          <h2>Why</h2>
+          <div id="why"></div>
+          <div id="posBox" class="sub">No flow read yet.</div>
+          <div id="book" hidden></div>
+          <p class="sub" id="exstatus"></p>
+        </section>
 <section class="card practice" id="practiceCard">
           <h2>Practice</h2>
+          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
           <div class="stats" id="pstats"></div>
           <div class="ticket">
             <button class="btn main wide" id="takeCall">Take the call</button>
@@ -339,33 +352,18 @@ a{color:var(--accent)}
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
-          <h3>Closed trades</h3>
-          <div id="phist" class="sub">Closed trades show up here.</div>
-          <div class="gap"></div>
           <h3>Signal calls (automatic)</h3>
           <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
           <div id="calls" class="sub"></div>
-          <div class="ordersBlock">
-            <h3>Orders and hedge</h3>
-            <div id="orders" class="sub"></div>
-            <p class="out" id="size"></p>
-            <h3>Hedge</h3>
-            <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
-            <p class="out" id="hedge"></p>
-          </div>
-          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
+          <h3>Orders and hedge</h3>
+          <div id="orders" class="sub"></div>
+          <p class="out" id="size"></p>
+          <h3>Hedge</h3>
+          <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
+          <p class="out" id="hedge"></p>
         </section>
 
-<section class="card context">
-          <h2>Levels</h2>
-          <div id="levels"></div>
-          <div id="newsBox"></div>
-          <h2>Why</h2>
-          <div id="why"></div>
-          <div id="posBox" class="sub">No flow read yet.</div>
-          <div id="book" hidden></div>
-          <p class="sub" id="exstatus"></p>
-        </section>
+        </div>
     </div>
   </div>
 
@@ -1437,7 +1435,8 @@ function sizing() {
   orders();
   const p = R && R.plan, a = ACCT, rp = parseFloat($('riskp').value); const o = $('size');
   store.set('btcsig.riskp', $('riskp').value);
-  if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
+  if (!p) { o.textContent = ''; o.hidden = true; return; }
+  o.hidden = false;
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
   if (p.open) { o.textContent = 'Call already open. ' + (R.price && p.entry ? (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from entry.' : ''); return; }
   const risk = a * rp / 100, btc = risk / p.risk, notional = btc * p.entry;
@@ -2034,7 +2033,7 @@ function paper() {
     const c = el('button', 'btn sm', 'Close'); c.addEventListener('click', () => closeTrade(p.id));
     r.append(m, el('span', 'p ' + (u > 0 ? 'w' : u < 0 ? 'l' : ''), money(u + p.real, true)), c); ob.append(r);
   }
-  const hb = $('phist'); hb.replaceChildren(); if (!PS.hist.length) hb.textContent = 'Closed trades show up here.';
+  const hb = $('phist'); if (hb) { hb.replaceChildren(); if (!PS.hist.length) hb.textContent = 'Closed trades show up here.'; }
   for (const h of PS.hist.slice(-12).reverse()) {
     const r = el('div', 'tr'), m = el('div', 'm');
     m.append(el('b', '', (h.side > 0 ? 'Long ' : 'Short ') + f0(h.entry) + ' → ' + f0(h.exit)), document.createTextNode(' · ' + h.reason + ' · ' + new Date(h.tClose).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
