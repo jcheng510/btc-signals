@@ -49,10 +49,12 @@ h1{margin:0;font-size:18px;font-weight:700}
 #why.open .row.more{display:flex}
 .badge.long{border-color:var(--up);color:var(--up);background:rgba(61,220,151,.12);box-shadow:0 0 0 3px rgba(61,220,151,.07)}
 .badge.short{border-color:var(--down);color:var(--down);background:rgba(255,107,138,.12);box-shadow:0 0 0 3px rgba(255,107,138,.07)}
-.meter{flex:1;min-width:0}
+.meter{flex:1;min-width:0;position:relative}
 .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pink),#3b3270 35%,#3b3270 65%,var(--up))}
 .bar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:var(--text);transform:translateX(-2px)}
-.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;position:relative}
+/* The value sits in the middle without shoving Short and Long off their ends. */
+.scale span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--text)}
 .plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .plan div{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .plan b{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -153,6 +155,7 @@ canvas{touch-action:none;cursor:grab}
 h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
 #book{margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
 #book .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.bookcard .stats{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);grid-template-columns:repeat(2,minmax(0,1fr))}
 #book .bhead b{font-size:11px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
 #book .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:5px;border:1px solid}
 #book .tag.flat{color:var(--muted);border-color:var(--line2)}
@@ -161,14 +164,11 @@ h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transf
 #book .leg{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:1px 0}
 #book .leg .nm{color:var(--muted)}
 #book .bwarn{margin:5px 0 0;font-size:11.5px;line-height:1.35;color:#ffd166}
-.wallrow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"label price" "label meta";gap:1px 9px;align-items:center;
-  padding:5px 9px;border-radius:9px;border:1px solid;margin:0 0 6px}
-.wallrow.buy{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.32)}
-.wallrow.sell{background:rgba(244,114,182,.08);border-color:rgba(244,114,182,.32)}
-.wallrow .wlabel{grid-area:label;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.15;max-width:64px}
+.wallrow{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:1px 0;border:0;background:none}
+.wallrow .wlabel{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .wallrow.buy .wlabel{color:var(--up)} .wallrow.sell .wlabel{color:var(--pink)}
-.wallrow b{grid-area:price;font:600 16px var(--mono);letter-spacing:-.01em}
-.wallrow .wmeta{grid-area:meta;font-size:11px;color:var(--muted)}
+.wallrow b{font:600 14px var(--mono);letter-spacing:-.01em}
+.wallrow .wmeta{font-size:11px;color:var(--muted)}
 .z{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
 .z span:first-child{white-space:nowrap;flex:none}
 .z span:last-child{color:var(--muted);text-align:right}
@@ -238,7 +238,12 @@ a{color:var(--accent)}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
 @media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
-.rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}}
+.rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#4a3f86 transparent}
+/* Cards keep their height, so the rail scrolls instead of squeezing the last card. */
+.rail>*{flex:0 0 auto}
+.rail::-webkit-scrollbar{width:8px}
+.rail::-webkit-scrollbar-thumb{background:#4a3f86;border-radius:4px}
+.rail::-webkit-scrollbar-track{background:transparent}}
 @media(min-width:900px){.context,.practice,.btcard{min-height:0;overflow:hidden}}
 @media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
@@ -331,7 +336,7 @@ a{color:var(--accent)}
         </section>
 
 <div class="rail">
-<section class="card bookcard" id="book" hidden></section>
+<section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div></section>
 <section class="card context">
           <h2>Levels</h2>
           <div id="levels"></div>
@@ -344,7 +349,6 @@ a{color:var(--accent)}
 <section class="card practice" id="practiceCard">
           <h2>Practice</h2>
           <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
-          <div class="stats" id="pstats"></div>
           <div class="ticket">
             <button class="btn main wide" id="takeCall">Take the call</button>
             <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
@@ -356,6 +360,9 @@ a{color:var(--accent)}
           <p class="out" id="pmsg"></p>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
+          <div class="gap"></div>
+          <h3>Order history</h3>
+          <div id="phist" class="sub">Closed trades show up here.</div>
           <div class="gap"></div>
           <h3>Signal calls (automatic)</h3>
           <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
@@ -1653,9 +1660,14 @@ function draw() {
       x.strokeStyle = rgba(col, 0.95); x.lineWidth = 1;
       x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(plotW, yy + 0.5); x.stroke();
       tag(w.px, '', col, 0, [], false);
+      const wtxt = (col === '#f472b6' ? 'Sell wall ' : 'Buy wall ') + usd(w.usd);
+      x.font = '700 11px ' + css('--sans'); x.textAlign = 'left';
+      const wtw = x.measureText(wtxt).width + 8;
+      x.fillStyle = 'rgba(11,16,32,.92)'; x.fillRect(6, yy - 18, wtw, 14);
+      x.fillStyle = col; x.fillText(wtxt, 10, yy - 7);
     };
-    if (R.walls.bid) band(R.walls.bid.px, '#3ddc97');
-    if (R.walls.ask) band(R.walls.ask.px, '#f472b6');
+    if (R.walls.bid) band(R.walls.bid, '#3ddc97');
+    if (R.walls.ask) band(R.walls.ask, '#f472b6');
   }
   // Magnet chips claim their spot first, so no label lands under one.
   const magnetRects = magnets.map(m => {
@@ -1976,11 +1988,14 @@ function managePaper() {
 // Your book: what the open positions add up to. Two sides do not cancel the fees,
 // and they do not cancel funding unless the sizes match exactly.
 function book() {
-  const box = $('book'); if (!box) return;
+  const box = $('bookrows'); if (!box) return;
   const pos = PS.pos.filter(p => p.qty > 1e-9);
   box.replaceChildren();
-  if (!pos.length) { box.hidden = true; return; }
-  box.hidden = false;
+  if (!pos.length) {
+    const h = el('div', 'bhead'); h.append(el('b', '', 'Your book'), el('span', 'tag flat', 'flat'));
+    box.append(h, el('p', 'sub', 'No open trades.'));
+    return;
+  }
   const px = R.price, F = FEE;
   const qLong = pos.filter(p => p.side > 0).reduce((s, p) => s + p.qty, 0);
   const qShort = pos.filter(p => p.side < 0).reduce((s, p) => s + p.qty, 0);
