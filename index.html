@@ -345,7 +345,6 @@ a{color:var(--accent)}
           <h2>Why</h2>
           <div id="why"></div>
           <div id="posBox" class="sub">No flow read yet.</div>
-          <p class="sub" id="exstatus"></p>
         </section>
 <section class="card practice" id="practiceCard">
           <h2>Practice</h2>
@@ -1386,8 +1385,6 @@ function render() {
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   // Funding already shows in the book card, in dollars a day. One place only.
-  const live = Object.entries(EX).filter(([, v]) => v.ok).map(([n]) => n), blocked = Object.entries(EX).filter(([, v]) => v.ok === false).map(([n]) => n);
-  $('exstatus').textContent = (live.length ? live.join(' + ') + ' live' : 'Connecting') + (blocked.length ? ' · ' + blocked.join('/') + ' blocked' : '');
 
   hedging(); track(); managePaper(); paper(); draw();
   checkAlerts();
