@@ -1,0 +1,37 @@
+name: Positioning
+
+# Reads taker flow, open interest, basis, whale wallets and the weekly CFTC file,
+# then commits one small snapshot the page shows. Every 15 minutes.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: positioning
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: node --test pipeline/test.mjs
+      - name: Read the market
+        run: node pipeline/collect.mjs --seconds 60
+      - name: Commit the snapshot
+        run: |
+          if [ -n "$(git status --porcelain data/positioning.json)" ]; then
+            git config user.name 'positioning-bot'
+            git config user.email 'positioning@users.noreply.github.com'
+            git add data/positioning.json
+            git commit -m "Positioning snapshot"
+            git push
+          fi

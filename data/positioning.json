@@ -1,0 +1,49 @@
+{
+  "asOf": "2026-12-17T17:12:56.184Z",
+  "windowSec": 46,
+  "venue": "okx",
+  "price": {
+    "last": 46076.8,
+    "chgPct": 0.036
+  },
+  "trades": 2423,
+  "notionalUsd": 2993085,
+  "tiers": {
+    "retail": 36747,
+    "mid": 355625,
+    "block": -111299,
+    "counts": {
+      "retail": 2337,
+      "mid": 85,
+      "block": 1
+    }
+  },
+  "clusters": [],
+  "openInterest": {
+    "usd": 1440095135,
+    "chgPct": 0.049
+  },
+  "basisPct": -0.0412,
+  "fundingPct": 0.0056,
+  "whales": null,
+  "cftc": {
+    "date": "2026-12-14",
+    "assetMgrNet": 2224,
+    "levNet": -2689,
+    "carry": true,
+    "read": "mixed positioning",
+    "assetMgrLongChg": 583,
+    "levShortChg": -81,
+    "openInterest": 18931
+  },
+  "regime": {
+    "regime": "neutral",
+    "label": "No clear side",
+    "confidence": 0.2,
+    "why": [
+      "block down 111k",
+      "retail up 37k",
+      "open interest 0.0%"
+    ]
+  }
+}
