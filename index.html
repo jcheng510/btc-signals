@@ -57,6 +57,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .plan b{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan span{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .plan small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .past{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:5px;margin-top:1px}
+.plan .past b{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.plan .past span{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.plan .past i{font-style:normal;color:var(--text)}
 .plan div.stop{border-color:rgba(255,143,63,.4);background:rgba(255,143,63,.06)}.plan div.stop span{color:#ff9d55}
 .plan div.tgt{border-color:rgba(56,214,255,.38);background:rgba(56,214,255,.05)}.plan div.tgt span{color:var(--cyan)}
 .plan .wait{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:transparent;border:0;padding:2px 0}
@@ -990,7 +994,26 @@ const Backtest = (() => {
     const spread = key === 'ema20100' ? (I.e20[i] - I.e100[i]) / I.atr[i] : Math.abs(px - (exit == null ? stop : exit)) / I.atr[i];
     return { side, entry, stop, exit, since: k[j].t, crossPx: entry, held: true, spread, score: 0, wait: false, why: null };
   }
-  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal, ruleSignal };
+  // Every flip of a rule, newest first: the calls the boxes showed before today.
+  function flips(k, key, n) {
+    if (!k || k.length < 130) return [];
+    const I = indicators(k), out = [];
+    const at = (j) => key === 'atr2'
+      ? (k[j].c > k[j - 1].c + 2 * I.atr[j] ? 1 : k[j].c < k[j - 1].c - 2 * I.atr[j] ? -1 : 0)
+      : key === 'donch100'
+      ? (k[j].c > I.hiN(j, 100) ? 1 : k[j].c < I.loN(j, 100) ? -1 : 0)
+      : key === 'ema20100'
+      ? (I.e20[j] > I.e100[j] && I.e20[j - 1] <= I.e100[j - 1] ? 1 : I.e20[j] < I.e100[j] && I.e20[j - 1] >= I.e100[j - 1] ? -1 : 0)
+      : (I.e20[j] > I.e50[j] && I.e20[j - 1] <= I.e50[j - 1] ? 1 : I.e20[j] < I.e50[j] && I.e20[j - 1] >= I.e50[j - 1] ? -1 : 0);
+    let prev = 0;
+    for (let j = k.length - 1; j > 1 && out.length < (n || 4); j--) {
+      const f = at(j); if (!f) continue;
+      if (prev && f !== prev) out.push({ t: k[j].t, side: f, entry: k[j].c });
+      prev = f;
+    }
+    return out;
+  }
+  return { run, calibrate, lookup, simple, hold, STRATS, SCORE, scoreAt, bestSignal, crossSignal, ruleSignal, flips };
 })();
 if (typeof module !== 'undefined') module.exports = Backtest;
 
@@ -1224,6 +1247,18 @@ function render() {
     cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
       tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
     cell('', 'Trend since', new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }), ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%');
+    const past = pastCalls();
+    if (past.length) {
+      const row = el('div', 'past');
+      row.append(el('b', '', 'Earlier'));
+      for (const c of past) {
+        const line = el('span', '', new Date(c.t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ');
+        line.append(el('i', '', (c.side > 0 ? 'long ' : 'short ') + f0(c.entry)));
+        if (c.r != null) line.append(el('i', '', ' ' + (c.r >= 0 ? '+' : '−') + Math.abs(c.r).toFixed(1) + 'R'));
+        row.append(line);
+      }
+      P.append(row);
+    }
   } else if (plan) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
     cell('', 'Entry', f0(plan.entry), plan.better ? 'or ' + f0(plan.better) : 'at market');
@@ -1409,6 +1444,27 @@ function track() {
 // Chart view: which timeframe, how many bars, how far back, and the price window (null = fit)
 const V = { tf: store.get('btcsig.tf', '5m'), n: 100, end: 0, lo: null, hi: null, cur: null, sel: null, hover: null, heat: store.get('btcsig.heat', true) };
 const nice = r => { const p = Math.pow(10, Math.floor(Math.log10(r / 6))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => r / s <= 7) || 10 * p; };
+
+const HIST = {};
+// What the boxes said before today. The trend tab replays its rule over five
+// years and lists the trades it closed; the score styles list what this page
+// tracked and closed.
+function pastCalls() {
+  try {
+    if (STYLE !== 'trend' && STYLE !== 'long')
+      return store.get('btcsig.calls2', []).filter(c => c.style === STYLE && c.res && c.res !== 'open').slice(-3).reverse();
+    const key = STYLE === 'trend' ? TRENDRULE : 'trend';
+    const k = HC['4h'] || C['4h'];
+    if (!k) return [];
+    const ck = key + ':' + k.length;
+    if (!(ck in HIST)) HIST[ck] = (Backtest.simple(k, key, 2).trades || []).slice(-3).reverse();
+    if (!HC['4h'] && !HIST.want) {
+      HIST.want = 1;
+      histFor(STYLE).then(() => { HIST.want = 0; render(); }).catch(() => { HIST.want = 0; });
+    }
+    return HIST[ck];
+  } catch { return []; }
+}
 
 function draw() {
   const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
