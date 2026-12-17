@@ -259,7 +259,6 @@ a{color:var(--accent)}
       <button data-rule="trend">20/50 cross</button><button data-rule="atr2">2-swing</button><button data-rule="donch100">100-bar</button><button data-rule="ema20100">20/100 cross</button>
     </div><span class="sub" id="rulePf"></span></div>
     <div class="fields sizebar">
-      <label for="acct">Account size ($)<input id="acct" inputmode="decimal" value="10000"></label>
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
       <label for="tp">Take profit ($)<input id="tp" inputmode="decimal" placeholder="auto"></label>
     </div>
@@ -348,6 +347,8 @@ a{color:var(--accent)}
           <div id="newsBox"></div>
           <h2>Levels</h2>
           <div id="levels"></div>
+          <h2>Positioning</h2>
+          <div id="posBox" class="sub">No flow read yet.</div>
           <div id="book" hidden></div>
           <p class="sub" id="exstatus"></p>
           <p class="sub" id="styleHint"></p>
@@ -1076,6 +1077,7 @@ function openStreams() {
 let k4hAt = 0, DJ = null, DJat = 0;
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
 if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 5); }
+const ACCT = 10000;
 let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 // The four trend rules that survived the five-year test. 2-swing breakout is the
 // best of the 17 tried and the only one that held its rank from the first 60% of
@@ -1316,7 +1318,7 @@ function render() {
 }
 
 function orders() {
-  const p = R && R.plan, box = $('orders'), a = parseFloat($('acct').value), rp = parseFloat($('riskp').value);
+  const p = R && R.plan, box = $('orders'), a = ACCT, rp = parseFloat($('riskp').value);
   box.replaceChildren(); ORD = [];
   if (!p || !(p.risk > 0)) { box.textContent = 'No trade yet. ' + ((R && R.hold) || 'Signals disagree') + '.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
@@ -1357,8 +1359,8 @@ let ORD = [];
 // Backtest results sit in the practice column, so they never cover the chart.
 function sizing() {
   orders();
-  const p = R && R.plan, a = parseFloat($('acct').value), rp = parseFloat($('riskp').value); const o = $('size');
-  store.set('btcsig.acct', $('acct').value); store.set('btcsig.riskp', $('riskp').value);
+  const p = R && R.plan, a = ACCT, rp = parseFloat($('riskp').value); const o = $('size');
+  store.set('btcsig.riskp', $('riskp').value);
   if (!p) { o.textContent = 'Position size shows up with the next call.'; return; }
   if (!(a > 0) || !(rp > 0)) { o.textContent = 'Type your account size and risk to see how much to trade.'; return; }
   if (p.open) { o.textContent = 'Call already open. ' + (R.price && p.entry ? (Math.abs((R.price - p.entry) / p.entry) * 100).toFixed(1) + '% from entry.' : ''); return; }
@@ -2196,11 +2198,31 @@ async function tick() {
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
-for (const [id, key] of [['acct', 'btcsig.acct'], ['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
+for (const [id, key] of [['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
 $('tp').addEventListener('input', () => { store.set('btcsig.tp', $('tp').value); if (R) { render(); draw(); } });
-$('acct').addEventListener('input', sizing); $('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
+$('riskp').addEventListener('input', sizing); $('held').addEventListener('input', () => R && hedging());
 { const s = btSaved(); if (s) setTimeout(() => showBacktest(s), 0); else btHint(); }
 new ResizeObserver(() => R && draw()).observe(document.querySelector('.chartbox'));
+
+// Who is trading, from the pipeline's last snapshot: block vs retail taker flow,
+// open interest, basis, whale wallets and the weekly CFTC file.
+async function positioning() {
+  const box = $('posBox'); if (!box) return;
+  try {
+    const r = await fetch('data/positioning.json', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const p = await r.json();
+    const age = (Date.now() - Date.parse(p.asOf)) / 6e4;
+    const m = v => (v >= 0 ? '+' : '−') + usd(Math.abs(v || 0));
+    const rows = [el('b', '', p.regime.label)];
+    rows.push(el('div', 'sub', 'Block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail) + ' · OI ' + p.openInterest.chgPct + '% · basis ' + p.basisPct + '%'));
+    if (p.whales) rows.push(el('div', 'sub', 'Whales net ' + (p.whales.netUsd >= 0 ? 'long ' : 'short ') + usd(Math.abs(p.whales.netUsd)) + ' · ' + p.whales.avgLeverage + 'x'));
+    if (p.cftc) rows.push(el('div', 'sub', 'CFTC ' + p.cftc.date + ': ' + p.cftc.read));
+    rows.push(el('div', 'sub', age < 120 ? 'Read ' + Math.round(age) + ' min ago' : 'Stale, ' + Math.round(age / 60) + 'h old'));
+    box.replaceChildren(...rows);
+  } catch { box.textContent = 'No flow read yet.'; }
+}
+positioning(); setInterval(positioning, 3e5);
 openStreams(); tick(); setInterval(tick, 15000);
 </script>
 </body>
