@@ -91,7 +91,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
 .practice{display:block;min-height:0;overflow:auto}
-.chartcard{grid-column:1;grid-row:1;height:clamp(420px,60vh,660px)}
+.chartcard{grid-column:1;grid-row:1;min-height:320px}
 .btcard{grid-column:1;grid-row:2}
 .context{grid-column:auto;grid-row:auto}
 .practice{grid-column:auto;grid-row:auto}
@@ -99,8 +99,9 @@ h1{margin:0;font-size:18px;font-weight:700}
 .btcard .eqbox{height:44px;margin:2px 0 0}
 .btcard.nores .eqbox{display:none}
 .btOverlay h3{margin:8px 0 4px}
-.btHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.btHead{display:flex;align-items:center;gap:8px}
 .btHead h2{margin:0}
+.btHead .sub{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .filterrow{display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 0}
 .filterrow label{flex-direction:row;align-items:center;gap:4px;font-size:11px;color:var(--muted);margin:0}
 .filterrow input{margin:0}
@@ -195,6 +196,11 @@ input:hover{border-color:var(--line2)}
 .ticket{grid-template-columns:repeat(6,1fr)}.ticket label{grid-column:span 2}.ticket .buy,.ticket .sell{grid-column:span 3}
 .ticket .buy,.ticket .sell{padding:9px}
 .stats b{display:block;font:600 15px var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.btcard .stats{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11.5px;align-items:baseline}
+.btcard .stats span{display:flex;gap:4px;align-items:baseline}
+.btcard .stats b{display:inline;font-size:12px}
+.btcard .eqbox{height:40px;margin:2px 0 0}
+.btcard{padding-bottom:8px}
 .tr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}
 .tr:first-child{border-top:0}
 .tr .m{flex:1;min-width:0;color:var(--muted)}
@@ -231,7 +237,7 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
 .rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}}
 @media(min-width:900px){.context,.practice,.btcard{min-height:0;overflow:hidden}}
 @media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:1fr;flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
@@ -318,14 +324,14 @@ a{color:var(--accent)}
         </section>
 <section class="card btcard" id="btCard">
 <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
-   <div class="btHead"><h2>Backtest</h2></div>
-          <div class="fields" style="margin-top:0"><button class="btn main" id="btRun">Run backtest</button><label class="sub" for="btDepth">History <select id="btDepth"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg">The score with the daily trend on its side.</span></div>
+   <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btRun">Run</button><label class="sub" for="btDepth"><select id="btDepth" aria-label="History"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg"></span></div>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
             </div>
         </section>
 
 <div class="rail">
+<section class="card bookcard" id="book" hidden></section>
 <section class="card context">
           <h2>Levels</h2>
           <div id="levels"></div>
@@ -333,7 +339,6 @@ a{color:var(--accent)}
           <h2>Why</h2>
           <div id="why"></div>
           <div id="posBox" class="sub">No flow read yet.</div>
-          <div id="book" hidden></div>
           <p class="sub" id="exstatus"></p>
         </section>
 <section class="card practice" id="practiceCard">
@@ -1335,7 +1340,7 @@ function render() {
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (R.crossWait) watch.unshift('15m close ' + (R.crossWait.side > 0 ? 'above' : 'below') + ' ' + f0(R.crossWait.need) + ' confirms the ' + (R.crossWait.side > 0 ? 'long' : 'short'));
   const wb = $('watchBox');
-  const body = document.querySelector('.topbody'); if (body) body.classList.toggle('empty', !document.getElementById('plan').children.length);
+  const body = document.querySelector('.topbody'); if (body) body.classList.toggle('empty', !!document.querySelector('#plan .wait'));
   // Walls and the cluster belong to Levels; Watch keeps only what changed.
   const clusterLine = watch.find(w => w.startsWith('Nearest cluster'));
   const rest = watch.filter(w => w !== clusterLine && !w.startsWith('Wall'));
