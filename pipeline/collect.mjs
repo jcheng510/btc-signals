@@ -28,7 +28,8 @@ const walletsFile = resolve(args.wallets || resolve(HERE, 'wallets.json'));
 async function pickVenue() {
   if (args.venue === 'okx') return 'okx';
   if (args.venue === 'binance') return 'binance';
-  return (await binance.reachable()) ? 'binance' : 'okx';
+  if (args.venue === 'hyperliquid') return 'hyperliquid';
+  return (await binance.reachable()) ? 'binance' : 'hyperliquid';
 }
 
 async function readWallets() {
@@ -52,13 +53,17 @@ const onTrade = t => {
 
 const oiNow = async () => venue === 'binance'
   ? (await binance.openInterest()).oi
-  : (await okx.openInterest()).oi;
+  : venue === 'hyperliquid'
+    ? (await hl.ctx()).oi
+    : (await okx.openInterest()).oi;
 
 let stream, ctVal = 0;
 const oiStart = await oiNow().catch(() => null);
 const t0 = Date.now();
 if (venue === 'binance') {
   stream = binance.streamAggTrades({ onTrade });
+} else if (venue === 'hyperliquid') {
+  stream = hl.tradeStream({ onTrade });
 } else {
   ctVal = (await okx.instrument()).ctVal;
   stream = okx.takerStream({ ctVal, onTrade });
@@ -66,10 +71,11 @@ if (venue === 'binance') {
 await new Promise(r => setTimeout(r, seconds * 1000));
 stream.close?.() ?? stream.stop?.();
 
+const hlCtx = venue === 'hyperliquid' ? await hl.ctx().catch(() => null) : null;
 const [oiEnd, bas, fund] = await Promise.all([
   oiNow().catch(() => null),
-  okx.basis().catch(() => null),
-  okx.funding().catch(() => null)
+  venue === 'hyperliquid' ? Promise.resolve(hlCtx) : okx.basis().catch(() => null),
+  venue === 'hyperliquid' ? Promise.resolve(hlCtx ? { rate: hlCtx.funding } : null) : okx.funding().catch(() => null)
 ]);
 
 let whales = null;

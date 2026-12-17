@@ -94,3 +94,47 @@ export async function whaleBook(addresses, { fetchImpl = fetch, concurrency = 6,
     positions: out.sort((a, b) => b.notional - a.notional).slice(0, 20)
   };
 }
+
+// Perp context for one coin: open interest in coins, mark vs oracle price
+// (that gap is the basis) and the hourly funding rate.
+export async function ctx(coin = 'BTC', fetchImpl = fetch) {
+  const r = await fetchImpl(INFO, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'metaAndAssetCtxs' }),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!r.ok) throw new Error('metaAndAssetCtxs ' + r.status);
+  const [meta, ctxs] = await r.json();
+  const i = (meta?.universe || []).findIndex(u => u.name === coin);
+  if (i < 0 || !ctxs?.[i]) throw new Error('no ctx for ' + coin);
+  const c = ctxs[i];
+  return {
+    oi: Number(c.openInterest),
+    mark: Number(c.markPx),
+    oracle: Number(c.oraclePx),
+    funding: Number(c.funding),
+    basisPct: Number(c.oraclePx) ? (Number(c.markPx) - Number(c.oraclePx)) / Number(c.oraclePx) : 0
+  };
+}
+
+// Taker trades straight off the exchange socket. side "B" is a taker buy.
+export function tradeStream({ coin = 'BTC', onTrade, onStatus = () => {} }) {
+  const ws = new WebSocket('wss://api.hyperliquid.xyz/ws');
+  ws.onopen = () => {
+    try { ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin } })); } catch {}
+    onStatus('open');
+  };
+  ws.onclose = () => onStatus('closed');
+  ws.onerror = () => onStatus('error');
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.channel !== 'trades' || !Array.isArray(m.data)) return;
+    for (const t of m.data) {
+      const px = Number(t.px), sz = Number(t.sz);
+      if (!(px > 0 && sz > 0)) continue;
+      onTrade({ ts: Number(t.time) || Date.now(), px, notional: px * sz, side: t.side === 'B' ? 1 : -1, venue: 'hyperliquid' });
+    }
+  };
+  return { close: () => { try { ws.close(); } catch {} } };
+}
