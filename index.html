@@ -77,11 +77,13 @@ h1{margin:0;font-size:18px;font-weight:700}
 .tabs button[aria-selected="true"]{color:#0b0818;background:linear-gradient(90deg,var(--violet),var(--pink))}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .context{font-size:12px;overflow-x:hidden}
-.context h2{font-size:14px}
+.context h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 0 4px}
+.context h2:first-child{margin-top:0}
 .context .row{padding:4px 0;gap:6px}
 .context .chip{width:36px;font-size:11px}
 .context .row strong{font-size:12px}
-.context .z{font-size:11.5px;gap:6px}
+.context .z{font-size:11.5px;gap:6px;white-space:nowrap}
+.context .z span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .context .wallrow{padding:5px 7px;gap:0 6px}
 .context .wallrow b{font-size:14.5px}
 .context .wallrow .wlabel{max-width:58px;font-size:10px}
@@ -342,29 +344,26 @@ a{color:var(--accent)}
           <h3>Signal calls (automatic)</h3>
           <div class="tally"><span>Wins <b class="w" id="wins">0</b></span><span>Losses <b class="l" id="losses">0</b></span><span>Open <b id="open">0</b></span></div>
           <div id="calls" class="sub"></div>
+          <div class="ordersBlock">
+            <h3>Orders and hedge</h3>
+            <div id="orders" class="sub"></div>
+            <p class="out" id="size"></p>
+            <h3>Hedge</h3>
+            <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
+            <p class="out" id="hedge"></p>
+          </div>
           <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
         </section>
 
 <section class="card context">
-          <h2>Why this call</h2>
-          <div id="why"></div>
-          <div id="newsBox"></div>
           <h2>Levels</h2>
           <div id="levels"></div>
-          <h2>Positioning</h2>
+          <div id="newsBox"></div>
+          <h2>Why</h2>
+          <div id="why"></div>
           <div id="posBox" class="sub">No flow read yet.</div>
           <div id="book" hidden></div>
           <p class="sub" id="exstatus"></p>
-          <p class="sub" id="styleHint"></p>
-        <div class="ordersBlock">
-      <h3>Orders and hedge</h3>
-      <div id="orders" class="sub"></div>
-      <p class="out" id="size"></p>
-      <div class="gap"></div>
-      <h3>Hedge</h3>
-      <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
-      <p class="out" id="hedge"></p>
-    </div>
         </section>
     </div>
   </div>
@@ -1380,20 +1379,10 @@ function render() {
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   const fr = D && D.ctx && D.ctx.funding;
-  if (isFinite(fr)) levels.append(zr('Funding to ' + (fr >= 0 ? 'shorts' : 'longs'),
-    (fr >= 0 ? '+' : '') + (fr * 100).toFixed(4) + '%/h · ' + (fr * 8760 * 100 >= 0 ? '+' : '') + (fr * 8760 * 100).toFixed(0) + '% a year', fr >= 0 ? 'w' : 'l'));
-  const hr = LQ.filter(l => l.t > Date.now() - 36e5);
-  const sL = hr.filter(l => l.side > 0).reduce((s, l) => s + l.usd, 0), sS = hr.filter(l => l.side < 0).reduce((s, l) => s + l.usd, 0);
-  levels.append(zr('Longs wiped', usd(sL), 'l'), zr('Shorts wiped', usd(sS), 'w'));
-  const big = side => [...hr].filter(l => l.side === side).sort((a, b) => b.usd - a.usd)[0];
-  const bl = big(1), bs = big(-1);
-  levels.append(zr('Biggest long', bl ? f0(bl.px) + ' · ' + usd(bl.usd) : 'none', 'l'), zr('Biggest short', bs ? f0(bs.px) + ' · ' + usd(bs.usd) : 'none', 'w'));
-  const ml = (R.map && R.map.longs) || [];
-  const bands = [[1, .9], [.9, .8], [.8, .7], [.7, .6], [.6, .5], [.5, .4], [.4, 0]];
-  const rows = bands.map(([a, b]) => { const hi = price * a, lo = price * b; const u = ml.filter(x => x.px >= lo && x.px < hi).reduce((s, x) => s + x.usd, 0); return [hi, lo, u]; }).filter(r => r[2] > 0);
-  if (rows.length) {
-    levels.append(el('div', 'sub', 'Long map below (estimated)'));
-    for (const [hi, lo, u] of rows) levels.append(zr(lo > 0 ? f0(hi) + '–' + f0(lo) : 'below ' + f0(hi), usd(u), 'l'));
+  if (isFinite(fr)) {
+    const r = el('div', 'sub', 'Funding ' + (fr >= 0 ? '+' : '−') + Math.abs(fr * 8760 * 100).toFixed(0) + '%/yr, paid by ' + (fr >= 0 ? 'longs' : 'shorts'));
+    r.title = 'Paid by ' + (fr >= 0 ? 'longs' : 'shorts') + ', ' + Math.abs(fr * 100).toFixed(4) + '% an hour.';
+    levels.append(r);
   }
   const live = Object.entries(EX).filter(([, v]) => v.ok).map(([n]) => n), blocked = Object.entries(EX).filter(([, v]) => v.ok === false).map(([n]) => n);
   $('exstatus').textContent = (live.length ? live.join(' + ') + ' live' : 'Connecting') + (blocked.length ? ' · ' + blocked.join('/') + ' blocked' : '');
@@ -1405,7 +1394,7 @@ function render() {
 function orders() {
   const p = R && R.plan, box = $('orders'), a = ACCT, rp = parseFloat($('riskp').value);
   box.replaceChildren(); ORD = [];
-  if (!p || !(p.risk > 0)) { box.textContent = 'No trade yet. ' + ((R && R.hold) || 'Signals disagree') + '.'; return; }
+  if (!p || !(p.risk > 0)) { box.textContent = 'No trade yet.'; return; }
   if (!(a > 0) || !(rp > 0)) { box.textContent = 'Type your account size and risk above.'; return; }
   const q = a * rp / 100 / p.risk, buy = p.side > 0, side = w => (buy ? w[0] : w[1]), atr = R.ind.atr;
   const buf = Math.max(R.price * 0.001, 0.5 * atr), lim = p.stop - (buy ? buf : -buf);
@@ -1456,7 +1445,7 @@ function sizing() {
 function hedging() {
   const h = parseFloat($('held').value), o = $('hedge'), g = R.hedge; store.set('btcsig.held', $('held').value);
   if (!(h > 0)) { o.textContent = 'Type how much BTC you hold.'; return; }
-  if (!g.pct) { o.textContent = R.side > 0 ? 'No hedge now. The call is long.' : `No hedge now. Sellers aren't in control. It switches on when the score drops below −15.`; return; }
+  if (!g.pct) { o.textContent = R.side > 0 ? 'No hedge. The call is long.' : 'No hedge. Turns on under −15.'; return; }
   const sz = h * g.pct / 100, n = sz * R.price, fd = n * g.fundDay;
   o.textContent = `Short ${sz.toFixed(4)} BTC ($${f0(n)}) on a perp. That covers ${g.pct}% of your ${h} BTC. Funding ${fd >= 0 ? 'pays you' : 'costs you'} about $${Math.abs(fd).toFixed(2)} a day. Close the hedge when a 1h candle closes above ${f0(g.liftAbove)}.`;
 }
@@ -2076,7 +2065,7 @@ for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null)
 const HINT = { day: '', swing: '', long: '', trend: 'Four rules survived five years of 4-hour candles, and you can switch between them above. The default, 2-swing breakout, buys a close two swings above the last one and flips on the opposite move; the 20/50 cross waits for a 15-minute close on the right side of the 20 before it enters.' };
 function paintStyle() {
   document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === STYLE));
-  $('styleHint').textContent = HINT[STYLE];
+  const hint = $('styleHint'); if (hint) hint.textContent = HINT[STYLE];
   const rb = $('rulebar'); if (rb) rb.hidden = STYLE !== 'trend';
   document.querySelectorAll('[data-rule]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rule === TRENDRULE));
   if ($('rulePf')) $('rulePf').textContent = STYLE === 'trend' ? 'profit factor ' + RULES[TRENDRULE].pf + ' over five years' : '';
@@ -2316,13 +2305,9 @@ async function positioning() {
     const p = await r.json();
     const age = (Date.now() - Date.parse(p.asOf)) / 6e4;
     const m = v => (v >= 0 ? '+' : '−') + usd(Math.abs(v || 0));
-    const rows = [el('b', '', p.regime.label)];
-    rows.push(el('div', 'sub', 'Block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail)));
-    rows.push(el('div', 'sub', 'Open interest ' + p.openInterest.chgPct + '% · basis ' + p.basisPct + '%'));
-    if (p.whales) rows.push(el('div', 'sub', 'Whales net ' + (p.whales.netUsd >= 0 ? 'long ' : 'short ') + usd(Math.abs(p.whales.netUsd)) + ' · ' + p.whales.avgLeverage + 'x'));
-    if (p.cftc) rows.push(el('div', 'sub', 'CFTC ' + p.cftc.date + ': ' + p.cftc.read));
-    rows.push(el('div', 'sub', age < 120 ? 'Read ' + Math.round(age) + ' min ago' : 'Stale, ' + Math.round(age / 60) + 'h old'));
-    box.replaceChildren(...rows);
+    const line = el('div', 'sub', p.regime.label + ' · block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail) + ' · OI ' + p.openInterest.chgPct + '%');
+    line.title = (p.cftc ? 'CFTC ' + p.cftc.date + ': ' + p.cftc.read + '. ' : '') + (age < 120 ? 'Read ' + Math.round(age) + ' min ago.' : 'Stale, ' + Math.round(age / 60) + 'h old.');
+    box.replaceChildren(line);
   } catch { box.textContent = 'No flow read yet.'; }
 }
 positioning(); setInterval(positioning, 3e5);
