@@ -1046,6 +1046,35 @@ const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'ca
 const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null } };
 let LQ = store.get('btcsig.liqs', []);
 let LASTW = null;
+// Walls that come and go are usually fake. Count each price's appearances in the
+// last six hours, so a level pulled four times reads as noise, not support.
+const FLICK = {};
+function trackWalls(w) {
+  const now = Date.now(), live = new Set();
+  for (const x of [...(w.bids || []).slice(0, 3), ...(w.asks || []).slice(0, 3)]) if (x) live.add(Math.round(x.px));
+  for (const [k, f] of Object.entries(FLICK)) if (now - f.t > 6 * 36e5) delete FLICK[k];
+  for (const px of live) {
+    const f = FLICK[px] || (FLICK[px] = { n: 0, on: false, t: now });
+    if (!f.on) f.n++;
+    f.on = true; f.t = now;
+  }
+  for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; }
+}
+// The five-minute book snapshots the Walls workflow commits, so a wall that
+// keeps coming back shows its count even on a fresh tab.
+let WALLROWS = [];
+fetch('data/walls.json').then(r => r.json()).then(j => { WALLROWS = j.rows || []; }).catch(() => {});
+const flickOf = px => {
+  const k = Math.round(px), live = FLICK[k];
+  if (live && live.n > 2) return live.n;
+  let n = 0, on = false;
+  for (const r of WALLROWS.slice(-72)) {
+    const here = [r.bid, r.ask].some(w => w && Math.round(w.px) === k);
+    if (here && !on) n++;
+    on = here;
+  }
+  return n > 2 ? n : 0;
+};
 const addLiq = (ex, side, px, usdv, t) => { if (!(usdv > 0) || !(px > 0)) return; const id = ex + t + px + usdv; if (LQ.some(l => l.id === id)) return; LQ.push({ id, ex, side, px, usd: usdv, t }); };
 const pruneLiq = () => { const cut = Date.now() - 864e5; LQ = LQ.filter(l => l.t > cut).slice(-4000); store.set('btcsig.liqs', LQ); };
 const J = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -1243,19 +1272,21 @@ function render() {
     // An open call whose price has run away is not an entry any more: show the
     // price you can actually get, and keep the old entry in the earlier row.
     const away = Math.abs((R.price - plan.entry) / plan.entry) > 0.05;
-    cell('', 'Entry', plan.open && away ? f0(R.price) : f0(plan.entry),
-      plan.open && away ? 'late, the call opened at ' + f0(plan.entry) : plan.open ? 'open' : plan.late ? 'late entry' : 'just turned');
     if (plan.open && away) {
-      cell('stop', 'Stop', '—', 'no new entry');
-      cell('tgt', 'Take profit', '—', 'wait for the next call');
+      // The move is over. A call you cannot enter is not a call, so say that and
+      // show nothing else.
+      const note = el('div', 'past');
+      note.append(el('b', '', 'No new entry'), el('span', '', ' the call opened at ' + f0(plan.entry) + ' and is ' + Math.abs((R.price - plan.entry) / plan.entry * 100).toFixed(0) + '% in'));
+      P.append(note);
     } else {
+      cell('', 'Entry', f0(plan.entry), plan.open ? 'open' : plan.late ? 'late entry' : 'just turned');
       cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
       const tp = planTp(plan), base = plan.open ? R.price : plan.entry,
         tpPct = tp ? (Math.abs(tp.px - base) / base * 100).toFixed(2) + '%' : '';
       cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
         tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
+      cell('', 'Move so far', ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%', 'from ' + f0(plan.crossPx));
     }
-    cell('', 'Move so far', ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%', 'from ' + f0(plan.crossPx));
     const past = pastCalls();
     {
       const row = el('div', 'past');
@@ -1306,11 +1337,12 @@ function render() {
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (R.crossWait) watch.unshift('15m close ' + (R.crossWait.side > 0 ? 'above' : 'below') + ' ' + f0(R.crossWait.need) + ' confirms the ' + (R.crossWait.side > 0 ? 'long' : 'short'));
   const wb = $('watchBox');
-  if (watch.length) {
+  // Walls and the cluster belong to Levels; Watch keeps only what changed.
+  const clusterLine = watch.find(w => w.startsWith('Nearest cluster'));
+  const rest = watch.filter(w => w !== clusterLine && !w.startsWith('Wall'));
+  if (rest.length) {
     wb.hidden = false;
-    // The cluster line is the one that sets the take profit, so it goes first.
-    const cluster = watch.find(w => w.startsWith('Nearest cluster'));
-    const list = cluster ? [cluster, ...watch.filter(w => w !== cluster)] : watch;
+    const list = rest;
     const cap = matchMedia('(max-width: 899px)').matches ? 1 : 2;
     const shown = watchOpen ? list : list.slice(0, cap);
     wb.replaceChildren(el('h3', '', 'Watch'), ...shown.map(w => el('div', '', w)));
@@ -1335,13 +1367,16 @@ function render() {
   const levels = $('levels'); levels.replaceChildren();
   const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
   const w = R.walls || { bids: [], asks: [] }, buyW = w.bids[0], sellW = w.asks[0];
+  trackWalls(w);
   const wallCard = (x, kind, label) => {
     const d = el('div', 'wallrow ' + kind);
     d.append(el('span', 'wlabel', label), el('b', 'num', x ? f0(x.px) : 'none'));
-    d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') : 'nothing big in the book'));
+    const fl = x ? flickOf(x.px) : 0;
+    d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') + (fl ? ' · pulled ' + fl + '× in 6h' : '') : 'nothing big in the book'));
     return d;
   };
   levels.append(wallCard(sellW, 'sell', 'Sell wall'), wallCard(buyW, 'buy', 'Buy wall'));
+  if (clusterLine) levels.append(el('div', 'sub', clusterLine));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   const fr = D && D.ctx && D.ctx.funding;
@@ -1965,11 +2000,11 @@ function book() {
   box.append(head);
   const row = (k, v, cls) => { const d = el('div', 'z num'); d.append(el('span', '', k), el('span', cls || '', v)); return d; };
   const netUsd = Math.abs(N) * px;
-  box.append(row('Net', Math.abs(N) < 1e-4 ? '0.0000 BTC · $0' : (N >= 0 ? '+' : '−') + Math.abs(N).toFixed(4) + ' BTC · ' + money(netUsd)));
+  box.append(row('Net', Math.abs(N) < 1e-4 ? 'flat' : (N >= 0 ? '+' : '−') + Math.abs(N).toFixed(2) + ' BTC · ' + usd(netUsd)));
   if (qLong && qShort) {
     const leg = (side, q) => { const pnl2 = pos.filter(p => p.side === side).reduce((s, p) => s + (p.real || 0) + p.side * (px - p.entry) * p.qty, 0);
       const avg = pos.filter(p => p.side === side).reduce((s, p) => s + p.entry * p.qty, 0) / q;
-      const d = el('div', 'leg'); d.append(el('span', 'nm', (side > 0 ? 'Long ' : 'Short ') + q.toFixed(4) + ' @ ' + f0(avg)), el('span', pnl2 >= 0 ? 'w' : 'l', money(pnl2, true))); return d; };
+      const d = el('div', 'leg'); d.append(el('span', 'nm', (side > 0 ? 'Long ' : 'Short ') + q.toFixed(2) + ' @ ' + f0(avg)), el('span', pnl2 >= 0 ? 'w' : 'l', money(pnl2, true))); return d; };
     box.append(leg(1, qLong), leg(-1, qShort));
   }
   const pnlRow = row('P&L now', money(pnl, true), pnl >= 0 ? 'w' : 'l');
@@ -2282,7 +2317,8 @@ async function positioning() {
     const age = (Date.now() - Date.parse(p.asOf)) / 6e4;
     const m = v => (v >= 0 ? '+' : '−') + usd(Math.abs(v || 0));
     const rows = [el('b', '', p.regime.label)];
-    rows.push(el('div', 'sub', 'Block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail) + ' · OI ' + p.openInterest.chgPct + '% · basis ' + p.basisPct + '%'));
+    rows.push(el('div', 'sub', 'Block ' + m(p.tiers.block) + ' · retail ' + m(p.tiers.retail)));
+    rows.push(el('div', 'sub', 'Open interest ' + p.openInterest.chgPct + '% · basis ' + p.basisPct + '%'));
     if (p.whales) rows.push(el('div', 'sub', 'Whales net ' + (p.whales.netUsd >= 0 ? 'long ' : 'short ') + usd(Math.abs(p.whales.netUsd)) + ' · ' + p.whales.avgLeverage + 'x'));
     if (p.cftc) rows.push(el('div', 'sub', 'CFTC ' + p.cftc.date + ': ' + p.cftc.read));
     rows.push(el('div', 'sub', age < 120 ? 'Read ' + Math.round(age) + ' min ago' : 'Stale, ' + Math.round(age / 60) + 'h old'));

@@ -4,6 +4,7 @@ import { bandOf, createCvd, createCluster } from './lib/tiers.mjs';
 import { classify } from './lib/regime.mjs';
 import { parse as parseCftc, summarise as summariseCftc } from './feeds/cftc.mjs';
 import { parseLeaderboard, btcPosition } from './feeds/hyperliquid.mjs';
+import { topWalls, flicker, study } from './lib/walls.mjs';
 
 test('bands split at 10k and 100k in USD', () => {
   assert.equal(bandOf(9_999), 'retail');
@@ -106,4 +107,41 @@ test('btcPosition keeps the sign and the liquidation price', () => {
   assert.equal(p.notional, 90_000);
   assert.equal(p.liquidationPx, 66_000);
   assert.equal(btcPosition({ assetPositions: [] }), null);
+});
+
+test('topWalls picks the biggest order within 1% of the mid', () => {
+  const book = {
+    bids: [{ px: 45_000, sz: 1 }, { px: 45_010, sz: 1 }, { px: 45_020, sz: 1 }, { px: 44_900, sz: 900 }],
+    asks: [{ px: 45_040, sz: 1 }, { px: 45_050, sz: 1 }, { px: 45_060, sz: 1 }, { px: 45_070, sz: 300 }]
+  };
+  const w = topWalls(book, { ctVal: 1 });
+  assert.equal(w.mid, 45_020);
+  assert.equal(w.bid.px, 44_900);
+  assert.equal(Math.round(w.bid.usd), 44_900 * 900);
+  assert.equal(w.ask.px, 45_070);
+  assert.equal(topWalls({ bids: [], asks: [] }).mid, 0);
+  const flat = topWalls({ bids: [{ px: 45_000, sz: 2 }, { px: 44_990, sz: 2 }], asks: [{ px: 45_010, sz: 2 }] });
+  assert.equal(flat.bid, null, 'an even book has no wall');
+});
+
+test('flicker counts each time a level comes back', () => {
+  const row = (t, bp, ap) => ({ t, px: 45_000, bid: bp ? { px: bp, usd: 1e6 } : null, ask: ap ? { px: ap, usd: 1e6 } : null });
+  const rows = [row(0, 44_990, 45_010), row(1, 44_990, null), row(2, 44_990, 45_010), row(3, null, 45_010), row(4, 44_990, null)];
+  const f = flicker(rows);
+  assert.equal(f.get(44_990).n, 2, 'bid pulled once, put back once');
+  assert.equal(f.get(45_010).n, 2, 'ask pulled once, put back once');
+  assert.equal(f.get(44_990).on, true);
+  assert.equal(f.get(45_010).on, false);
+});
+
+test('study splits the move after a pull by how often the level came back', () => {
+  const row = (t, bp) => ({ t, px: 100, bid: bp ? { px: bp, usd: 1e6 } : null, ask: null });
+  // 45_000-ish levels, price walks up 1% an hour.
+  const rows = [row(0, 99), row(1, 99), row(2, null), row(3, 99), row(4, null)];
+  const candles = [0, 1, 2, 3, 4, 5, 6].map(h => ({ t: h * 36e5, c: 100 * 1.01 ** h }));
+  const s = study(rows, candles, { horizons: [1] });
+  assert.equal(s[1]['1'].n, 1, 'first pull');
+  assert.equal(s[1]['2'].n, 1, 'second pull');
+  assert.equal(s[1]['1'].up, 1);
+  assert.ok(s[1]['1'].sum > 0);
 });

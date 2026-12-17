@@ -38,3 +38,15 @@ hundred wallets stays inside the public rate limit.
 `pipeline/lib/regime.mjs` names the tape from the four signals: whale longs,
 retail FOMO, cash-and-carry, short squeeze, or neutral. Every threshold is a
 named constant at the top of that file.
+
+## Walls
+
+`pipeline/walllog.mjs` reads the top 400 levels of the OKX swap book every five
+minutes and keeps the biggest order on each side, if it is at least 20× the
+median level size. `.github/workflows/walls.yml` runs it and commits
+`data/walls.json` (one week, 5-minute rows).
+
+`pipeline/wallstudy.mjs` replays those rows against hourly candles and prints
+what price did 1, 4 and 24 hours after each pull, split by how many times that
+level had already come back. A level pulled three times is noise; the study is
+there to check that it behaves like noise.

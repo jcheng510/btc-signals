@@ -10,6 +10,17 @@ export async function instrument(instId = 'BTC-USDT-SWAP', fetchImpl = fetch) {
   return { ctVal: Number(row.ctVal), ctValCcy: row.ctValCcy, instId };
 }
 
+export async function book(instId = 'BTC-USDT-SWAP', depth = 50, fetchImpl = fetch) {
+  const r = await fetchImpl(`${API}/market/books?instId=${instId}&sz=${depth}`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('book ' + r.status);
+  const j = await r.json(), row = (j.data || [])[0] || {};
+  return {
+    t: Number(row.ts) || Date.now(),
+    bids: (row.bids || []).map(b => ({ px: Number(b[0]), sz: Number(b[1]) })),
+    asks: (row.asks || []).map(a => ({ px: Number(a[0]), sz: Number(a[1]) }))
+  };
+}
+
 export async function openInterest(instId = 'BTC-USDT-SWAP', fetchImpl = fetch) {
   const r = await fetchImpl(`${API}/public/open-interest?instId=${instId}`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('openInterest ' + r.status);
