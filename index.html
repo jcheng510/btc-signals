@@ -293,7 +293,7 @@ a{color:var(--accent)}
 <section class="card chartcard">
           <div class="tools">
             <div class="seg" role="group" aria-label="Timeframe">
-              <button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
+              <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
             </div>
             <div class="seg" role="group" aria-label="Zoom and move">
               <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -305,7 +305,7 @@ a{color:var(--accent)}
           </div>
           <div class="chartbox">
             <div class="info" id="info" hidden></div>
-            <canvas id="chart" role="img" aria-label="Five minute BTC candles with estimated liquidation levels"></canvas>
+            <canvas id="chart" role="img" aria-label="BTC candles with estimated liquidation levels"></canvas>
                       </div>
           <div class="stateStrip" id="stateStrip"></div>
           <div class="legend">
@@ -1048,7 +1048,7 @@ const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', h
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
 let R = null, D = null, lastSide = null, whyOpen = false, watchOpen = false;
 
-const TF = { '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
+const TF = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 const C = {};
 const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
 
@@ -1175,6 +1175,8 @@ async function load() {
   if (slow) slowAt = Date.now();
   Object.assign(C, { '5m': k5, '15m': k15, '30m': k30, '1h': k1h, '4h': k4h, '1d': k1d, '1w': k1w });
   if (!C[V.tf] || V.tf === '15m') C[V.tf] = await candles(V.tf);
+  // A minute bar is out of date within a refresh, so refetch it while it is on screen.
+  if (V.tf === '1m') C['1m'] = await candles('1m');
   const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
   D = { k5, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
@@ -1377,16 +1379,8 @@ function render() {
   if (soon) { const w = el('div', 'newsrow', soon.title + (soon.t > Date.now() ? ' in ' + Math.round((soon.t - Date.now()) / 6e4) + ' min' : ' just out') + '. Expect big swings.'); w.className = 'warn'; $('newsBox').append(w); }
   const levels = $('levels'); levels.replaceChildren();
   const zr = (a, b, cls) => { const d = el('div', 'z num'); d.append(el('span', cls || '', a), el('span', '', b)); return d; };
-  const w = R.walls || { bids: [], asks: [] }, buyW = w.bids[0], sellW = w.asks[0];
+  const w = R.walls || { bids: [], asks: [] };
   trackWalls(w);
-  const wallCard = (x, kind, label) => {
-    const d = el('div', 'wallrow ' + kind);
-    d.append(el('span', 'wlabel', label), el('b', 'num', x ? f0(x.px) : 'none'));
-    const fl = x ? flickOf(x.px) : 0;
-    d.append(el('span', 'wmeta', x ? usd(x.usd) + ' · ' + Math.abs((x.px - price) / price * 100).toFixed(2) + '% ' + (x.px < price ? 'below' : 'above') + (fl ? ' · pulled ' + fl + '× in 6h' : '') : 'nothing big in the book'));
-    return d;
-  };
-  levels.append(wallCard(sellW, 'sell', 'Sell wall'), wallCard(buyW, 'buy', 'Buy wall'));
   if (clusterLine) levels.append(el('div', 'sub', clusterLine));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
@@ -1663,8 +1657,9 @@ function draw() {
       const wtxt = (col === '#f472b6' ? 'Sell wall ' : 'Buy wall ') + usd(w.usd);
       x.font = '700 11px ' + css('--sans'); x.textAlign = 'left';
       const wtw = x.measureText(wtxt).width + 8;
-      x.fillStyle = 'rgba(11,16,32,.92)'; x.fillRect(6, yy - 18, wtw, 14);
-      x.fillStyle = col; x.fillText(wtxt, 10, yy - 7);
+      const wtx = plotW - wtw - 6;
+      x.fillStyle = 'rgba(11,16,32,.92)'; x.fillRect(wtx, yy - 18, wtw, 14);
+      x.fillStyle = col; x.fillText(wtxt, wtx + 4, yy - 7);
     };
     if (R.walls.bid) band(R.walls.bid, '#3ddc97');
     if (R.walls.ask) band(R.walls.ask, '#f472b6');
@@ -1695,7 +1690,16 @@ function draw() {
     }
     else { tag(p.t1, '', '#38d6ff', 2, []); if (p.t2 !== p.t1) tag(p.t2, '', '#38d6ff', 2, [6, 4]); }
   }
+  // The live price gets a line of its own, so the tag on the axis is never a number in the air.
+  if (R.price > lo && R.price < hi) {
+    x.strokeStyle = rgba(css('--text'), 0.55); x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, y(R.price) + 0.5); x.lineTo(plotW, y(R.price) + 0.5); x.stroke();
+  }
   tag(R.price, '', css('--text'));
+  if (R.price > lo && R.price < hi) {
+    x.font = '700 10px ' + css('--sans'); x.textAlign = 'right'; x.fillStyle = css('--text');
+    x.fillText('Last', plotW - 6, y(R.price) - 5);
+  }
   // The magnets are the loudest thing on the chart: a glowing line and a solid chip.
   for (const m of (typeof magnetRects === 'undefined' ? [] : magnetRects)) {
     const yy = y(m.px) + 0.5;
