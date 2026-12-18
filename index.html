@@ -1365,8 +1365,8 @@ function wallEvent(kind, f) {
   // far away was pulled. Over 20 hours the first kind was followed by a move in
   // the next five minutes far more often than chance, the second kind was not.
   const eaten = gap <= 0.002;
-  const when = kind === 'placed' ? 'placed at ' + fmt(f.px)
-    : 'at ' + fmt(f.px) + (eaten ? ' eaten at the touch after ' : ' pulled after ') + mins + ' min';
+  const when = kind === 'placed' ? 'placed at ' + f0(f.px)
+    : 'at ' + f0(f.px) + (eaten ? ' eaten at the touch after ' : ' pulled after ') + mins + ' min';
   sendAlert('wall' + kind + Math.round(f.px) + Math.floor(Date.now() / 3e5),
     side + ' wall ' + usd(f.usd) + ' ' + when,
     kind === 'placed' ? 'It is ' + (gap * 100).toFixed(2) + '% from price.'
@@ -1525,6 +1525,34 @@ const Whales = (() => {
   draw();
   return { add, line };
 })();
+// Binance's own book. A wall on both exchanges is a level; a wall on one is one
+// venue's business. Read over REST, no key, once every fifteen seconds.
+const BnBook = (() => {
+  let bids = [], asks = [], src = 'perp', at = 0;
+  const get = async url => { try { const r = await fetch(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } };
+  async function load() {
+    if (Date.now() - at < 15000) return;
+    at = Date.now();
+    // The futures API is blocked in some countries, so the public spot mirror is
+    // the fallback. The line says which book it read.
+    let d = await get('https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=500');
+    src = 'perp';
+    if (!d) { d = await get('https://data-api.binance.vision/api/v3/depth?symbol=BTCUSDT&limit=500'); src = 'spot'; }
+    if (!d || !d.bids) return;
+    bids = d.bids.map(([p, q]) => ({ px: +p, usd: +p * +q }));
+    asks = d.asks.map(([p, q]) => ({ px: +p, usd: +p * +q }));
+  }
+  // The biggest order within 1% of price, and only if it stands out from the rest.
+  const pick = (list, px) => {
+    const near = list.filter(x => Math.abs(x.px - px) / px <= 0.01);
+    if (!near.length) return null;
+    const sizes = near.map(x => x.usd).sort((a, b) => a - b), med = sizes[sizes.length >> 1] || 0;
+    const best = near.reduce((a, b) => (b.usd > a.usd ? b : a));
+    return med > 0 && best.usd >= med * 5 ? best : null;
+  };
+  return { load, top: px => (px > 0 && bids.length ? { src, bid: pick(bids, px), ask: pick(asks, px) } : null) };
+})();
+
 // Live liquidation streams. If an exchange is blocked where you are, it just stays quiet.
 function openStreams() {
   const ws = (name, url, onOpen, onMsg) => {
@@ -1537,6 +1565,14 @@ function openStreams() {
   ws('OKX', 'wss://ws.okx.com:8443/ws/v5/public', s => { s.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: 'BTC-USDT-SWAP' }, { channel: 'trades', instId: 'BTC-USD-SWAP' }] })); setInterval(() => { try { s.send('ping'); } catch {} }, 25000); },
     d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy'); Whales.add(x.instId, +x.px, usdv, x.side, +x.ts, x.tradeId); } });
   ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@forceOrder', null, d => { const o = d.o; if (o) addLiq('Binance', o.S === 'SELL' ? 1 : -1, +o.ap || +o.p, (+o.ap || +o.p) * +o.q, +o.T); });
+  // Binance prints feed the same panel, so a burst that shows on both venues is
+  // one order working two books rather than one exchange's noise.
+  ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@aggTrade', null, d => {
+    if (!d.p || !d.q) return;
+    const usdv = +d.p * +d.q;
+    liveCvdTrade(+d.T, usdv, d.m === false);
+    Whales.add('BN-BTCUSDT', +d.p, usdv, d.m === false ? 'buy' : 'sell', +d.T, d.a);
+  });
   ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
     d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
 }
@@ -1823,9 +1859,20 @@ function render() {
   const w = R.walls || { bids: [], asks: [] };
   trackWalls(w);
   if (clusterLine) levels.append(el('div', 'sub', clusterLine));
+  const bn = BnBook.top(R.price);
+  if (bn && (bn.bid || bn.ask)) {
+    const near = (a, b) => a && b && Math.abs(a.px - b.px) / b.px < 0.001;
+    levels.append(el('div', 'sub', 'Binance ' + bn.src + ' book: ' +
+      (bn.bid ? 'buy ' + usd(bn.bid.usd) + ' at ' + f0(bn.bid.px) : 'no big buy') + ' · ' +
+      (bn.ask ? 'sell ' + usd(bn.ask.usd) + ' at ' + f0(bn.ask.px) : 'no big sell') +
+      (near(bn.bid, w.bid) || near(bn.ask, w.ask) ? ' · same level on both books' : '')));
+  }
   const wc = store.get('btcsig.wallCount', {});
   if (wc.d === new Date().toISOString().slice(0, 10) && (wc.placed || wc.pulled))
     levels.append(el('div', 'sub', 'Walls today: ' + wc.placed + ' placed · ' + wc.pulled + ' pulled'));
+  // The strip ships hidden and nothing ever showed it, so these lines were built
+  // and thrown away.
+  levels.hidden = !levels.childElementCount;
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   // Funding already shows in the book card, in dollars a day. One place only.
@@ -2364,7 +2411,14 @@ async function setTF(tf) {
 const FEE = 0.00045;
 const P0 = () => ({ start: 10000, bal: 10000, pos: [], hist: [], seq: 1 });
 let PS = store.get('btcsig.paper', null) || P0();
-const pSave = () => { if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.'); syncPush(); };
+// A tab that loaded while the page was broken, or one that never got past the
+// first paint, must not be able to write an empty book over a real one.
+const pSave = () => {
+  const old = store.get('btcsig.paper', null);
+  if (old && (old.hist || []).length && !(PS.hist || []).length && !PS.cleared) { PS = old; return; }
+  if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.');
+  syncPush();
+};
 // Sync: one code and one server hold the same book on every device.
 let SYNC = store.get('btcsig.sync', null);
 const syncOn = () => !!(SYNC && SYNC.url && SYNC.code);
@@ -2752,7 +2806,7 @@ let btAuto = setInterval(() => {
 
 let deepAsked = false;
 async function tick() {
-  try { await load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
+  try { await load(); BnBook.load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
     // Nothing saved yet? Run one in the background so the card is never blank.
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
