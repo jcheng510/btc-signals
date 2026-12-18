@@ -167,3 +167,42 @@ A real 5m variant would need its own threshold/stop measured on 5m.
 - Chart timeframes are buttons with `data-tf` (1m…1W, plus `1mo` since PR #74); `TF` holds the bar length and `IV()` maps `1mo` to the venue's `1M` (capital M is the month, lowercase `1m` is the minute). Month axis labels read `Feb '20`.
 - Page shell: `.cols` grid (1fr + 360px) holds `.colmain` (top card + `.body > .workspace` with chart/backtest) and `.rail` (Your book, whales, headlines). The rail runs full height from the top (PR #75); `setView` hides `.cols`, so Journal/Story drop the whole column.
 - Journal add: a box at the top right of the Journal (`#journal .jadd` → `#fPnl` + `#fAdd`, day from the calendar's `picked`). Trades are `{ id, d, pnl }`; old rows may still carry side/entry/exit/size/note and render when present. `pnlNum()` strips `$`, commas and the unicode minus. (PR #76)
+- Journal persistence: `localStorage['btcsig.trades']` per browser/origin (localhost:8768 and github.io are separate). Sheet sync (PR #78): the box posts `{op:'add'|'remove', d, pnl, id}` with `mode:'no-cors'` + `text/plain` to a pasted Apps Script Web app (`sync/journal-sheet.gs`, tab `App entries`), then reads `gviz?sheet=App%20entries` back to confirm; every load pulls both tabs and merges. Deletions are remembered in `btcsig.journal.gone` so a pull cannot resurrect them. `?sync=<url>` sets the link on a new device. `journal.js` (`JournalFile.amount/pack/parse/merge`, tested by `journal.test.js`) backs the box's Save a copy / Load; merge dedupes by day+amount counting, not ids, so re-loading and other-device copies don't double. (PR #77)
+
+## btc-signals: wall pulls carry no signal (measured 2026-12-18, 241 instances / 20.4h)
+- 1h after a bid pull: mean +0.025%, 46% up. After an ask pull: +0.027%, 46% up. 2h: +0.03% / +0.05%, 43% up.
+- corr(size, |1h move|) -0.05, corr(distance, |1h move|) +0.06, corr(distance, lifetime) -0.01.
+- $1M+ pulls (n=24): -0.069% at 1h, 42% up. Noise, not an edge.
+- Reading: no direction and no volatility information at 1-2h. "Buy and sell walls" (10 pts) is decoration,
+  not evidence. The 20h sample and the 5-min cadence cannot see a wall placed and pulled between snapshots.
+
+## btc-signals: shipped 2026-12-18 (#82, #83)
+- #82 page: whale bursts (prints >= $100k summed over 60s; $1M + 3 prints shows a burst block with the
+  price move since the first print and an absorbed verdict; `Whales.line()` feeds the Watch box); liquidation
+  map now keeps a dot on the 12 biggest in view plus a ring that grows and fades over 15s on a print over
+  $250k (`FLASHING` + `setTimeout(draw, 120)`); `wallEvent()` pushes when a wall over $5M is placed or
+  pulled and counts the day in the Levels panel; `TP_IN` constant.
+- #83 pipeline: `topWalls` keeps the 3 biggest orders a side (`bids`/`asks`, `bid`/`ask` still first),
+  `rowWalls()` reads old and new rows. GitHub Actions cron minimum is 5 minutes, so 1-min cadence is
+  impossible on this host - the cadence stayed at 5 min.
+- TP_IN measured: the 20/50 replay gives identical numbers at 0 and 0.15 (+62.3%, 155 trades, PF 1.48)
+  because that rule exits on the opposite cross. The target only affects the suggested limit order on the
+  day and swing plans. Left at 0.15.
+
+## btc-signals: walls do not hold (measured 2026-12-18 from data/walls.json)
+- 126 five-minute snapshots, 20.4 h. 159 nearest-wall instances (>= $200k, 2.2x median, within 2%).
+- Only 2 of 159 lasted 30 minutes; median lifetime 1 snapshot. Price reached the recorded level in
+  125; the wall was still recorded on arrival in 11 (9%); price was beyond it within 30 min in 115 (92%).
+- Caveat: the snapshot keeps only the *nearest* wall per side, so "pulled" cannot be told apart from
+  "no longer nearest". The arrival test is the solid one. To fix, record the top 5 walls per side at
+  1-minute cadence (writer: .github/workflows/walls.yml -> data/walls.json).
+- "Buy and sell walls" still votes 10 points on wall bias. This sample says it should not, but 20 h is
+  too little to retune; measure weeks first.
+
+## btc-signals: stop-run guard shipped (#81, 2026-12-13)
+- `Engine.sweepAt(k,i,atr)`: wick past the 12-bar extreme, closes back inside, gives back >50% of the
+  bar. `analyze` blocks the call when the sweep is on the entry's side; `Backtest.simple(...,guard)`
+  does the same for the card. Switch "Stop runs" (default on) writes `btcsig.guard`; `btSig()` has 'v10'.
+- 5y 4h 20/50 cross: guard off +68.0% / 187 trades / PF 1.43 / +0.34R; on +62.3% / 155 / PF 1.48 / +0.38R.
+- `mkPlan` now runs `stopBeyond` and puts t1/t2 0.15 ATR inside the level; `planTp` uses the same offset.
+- `sweep.test.js` extracts the function text out of index.html and evals it, so the test runs shipped code.

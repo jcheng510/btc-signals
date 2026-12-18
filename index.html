@@ -1360,10 +1360,18 @@ function wallEvent(kind, f) {
   if (!store.get('btcsig.wallPush', true)) return;
   const side = f.side > 0 ? 'Buy' : 'Sell';
   const mins = Math.max(1, Math.round((Date.now() - (f.seen || f.t)) / 6e4));
-  const when = kind === 'placed' ? 'placed at ' + fmt(f.px) : 'at ' + fmt(f.px) + ' pulled after ' + mins + ' min';
+  const gap = Math.abs(f.px - R.price) / R.price;
+  // A wall that goes while price is pressing on it was eaten. One that goes from
+  // far away was pulled. Over 20 hours the first kind was followed by a move in
+  // the next five minutes far more often than chance, the second kind was not.
+  const eaten = gap <= 0.002;
+  const when = kind === 'placed' ? 'placed at ' + fmt(f.px)
+    : 'at ' + fmt(f.px) + (eaten ? ' eaten at the touch after ' : ' pulled after ') + mins + ' min';
   sendAlert('wall' + kind + Math.round(f.px) + Math.floor(Date.now() / 3e5),
     side + ' wall ' + usd(f.usd) + ' ' + when,
-    kind === 'placed' ? 'It is ' + ((Math.abs(f.px - R.price) / R.price) * 100).toFixed(2) + '% from price.' : 'Price is free to move through it.',
+    kind === 'placed' ? 'It is ' + (gap * 100).toFixed(2) + '% from price.'
+      : eaten ? 'Price was on it. It went, and price usually keeps going that way for a few minutes.'
+      : 'Pulled from ' + (gap * 100).toFixed(2) + '% away, so nothing was tested.',
     f.side > 0 ? 'green_circle' : 'red_circle');
 }
 function trackWalls(w) {
