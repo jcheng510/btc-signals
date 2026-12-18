@@ -2307,7 +2307,8 @@ async function loadDeepMap() {
 }
 $('btRun').addEventListener('click', runBacktest);
 { const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); }
-$('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.target.value); btHint(); });
+// Switching the menu runs the test straight away, so the card never sits empty.
+$('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.target.value); btHint(); if (!$('btRun').disabled) runBacktest(); });
 // One strategy only: the score with the daily trend agreeing, 2x stop.
 const BT = { rule: 'best', stop: 2, filters: { daily: 1 } };
 async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
@@ -2321,13 +2322,19 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
     return resample(base, TF[tE]);
   })() : (C[tE] || (await histFor(st))[2]);
+  // The rule skips the first 300 candles to warm its averages, so a short view has
+  // nothing left to trade. Say so once, with the number, instead of failing later.
+  if (!k5 || k5.length < 340) throw new Error('SHORT:' + (k5 ? k5.length : 0));
   const shown = Backtest.simple(k5, rule, mult, filters);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
   const brief = r => ({ ret: r.ret, n: r.trades.length, pf: r.pf, win: r.winRate });
-  const first = brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters));
-  const last = brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters));
-  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split: { first, last }, curve: shown.curve.filter((_, i) => i % step === 0),
+  // A split only means something on the long history: the first half has to hold
+  // more than the warm-up, and "first 3 years" is not a thing over ten days.
+  const split = depth === 5 && cut > 340 && k5.length - cut > 200
+    ? { first: brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters)), last: brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters)) }
+    : null;
+  const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split, curve: shown.curve.filter((_, i) => i % step === 0),
     note: st === 'trend' ? (TRENDRULE === 'trend' ? 'The card measures the cross alone. Waiting for a 15-minute close on the right side of the 20 lifted its five-year profit factor from 1.89 to 2.01.' : 'The card trades this rule alone on 4-hour candles, one position at a time, risking 1% of the account per trade.') : null };
   store.set('btcsig.bt.' + st, keep);
   return keep;
@@ -2340,7 +2347,12 @@ async function runBacktest() {
     const res = await learn(st, p => { m.textContent = 'Replaying… ' + Math.round(p * 100) + '%'; }, depth, p => { m.textContent = 'Loading 5 years… ' + Math.round(p * 100) + '%'; });
     store.set('btcsig.last', { style: st, depth });
     if (st === STYLE) showBacktest(res);
-  } catch (e) { m.textContent = "Couldn't get the history. Try again in a minute."; }
+  } catch (e) {
+    const short = /^SHORT:(\d+)$/.exec(e && e.message || '');
+    m.textContent = short
+      ? 'This view has ' + short[1] + ' candles and the rule needs a few hundred to warm up. Switch the menu to 5 years, or zoom the chart out.'
+      : "Couldn't get the history. Try again in a minute.";
+  }
   b.disabled = false;
 }
 
