@@ -2415,6 +2415,15 @@ async function setTF(tf) {
   cv.addEventListener('pointerleave', () => { if (V.hover != null) { V.hover = null; draw(); } });
   const end = e => { if (down && !down.moved && pts.size === 1 && V.cur && e.type === 'pointerup') { const p = priceAt(e); V.sel = V.sel != null && Math.abs(V.sel - p) < (V.cur.hi - V.cur.lo) * 0.01 ? null : p; V.hover = null; draw(); } pts.delete(e.pointerId); last = null; down = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  // The level box sits over the candles. A click anywhere off the chart puts it
+  // away, so the chart can be read without it.
+  document.addEventListener('pointerdown', e => {
+    if (V.sel == null || cv.contains(e.target)) return;
+    V.sel = null; V.hover = null; draw();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && V.sel != null) { V.sel = null; V.hover = null; draw(); }
+  });
   cv.addEventListener('pointermove', e => {
     if (!V.cur) return;
     if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') { V.hover = priceAt(e); draw(); } return; }
