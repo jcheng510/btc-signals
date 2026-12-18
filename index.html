@@ -1581,7 +1581,9 @@ function draw() {
   const k = C[V.tf]; if (!k || !k.length) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const ax = 58, mapW = Math.min(150, w * 0.28), plotW = w - ax, top = 8;
+  // The axis holds the price and, for a wall, its size: 88px on a desktop, and the
+  // size is dropped on a phone rather than covering the candles.
+  const ax = w > 900 ? 96 : 58, mapW = Math.min(150, w * 0.28), plotW = w - ax, top = 8;
   V.n = Math.max(15, Math.min(k.length, V.n));
   V.end = Math.max(-V.n * 0.25, Math.min(k.length - V.n, V.end));
   const start = k.length - V.end - V.n, cw = (plotW - mapW * 0.15) / V.n;
@@ -1710,16 +1712,21 @@ function draw() {
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
     // On a phone the axis is too narrow for "TP 44,207"; the number alone still fits.
-    const num = label + f0(v), txt = num + (suffix ? ' ' + suffix : '');
+    const num = label + f0(v);
     x.font = '600 11.5px ' + css('--mono');
-    // On a phone half the plot is too much to give a label; the number alone stays.
-    const cap = Math.max(ax, Math.min(ax + 90, plotW * 0.45));
-    const tw = x.measureText(txt).width, bw = Math.max(ax, Math.min(cap, tw + 7)), bx = plotW + ax - bw;
-    // A suffix (the wall size) grows the tag left over the candles, so the label sits
-    // to the right of the price instead of floating in its own box.
-    x.fillStyle = col; x.fillRect(bx, ty - 9, bw, 18);
+    const nw = x.measureText(num).width;
+    // The size sits right of the price, small, inside the axis: a tag never reaches
+    // over the candles, so nothing on the chart is covered.
+    x.font = '600 9.5px ' + css('--mono');
+    // The word "Buy" or "Sell" goes first when the axis is too tight: the tag's own
+    // colour already says which side, and the legend names the two.
+    const fits = t => nw + x.measureText(' ' + t).width <= ax - 7;
+    const tail = !suffix ? '' : fits(suffix) ? ' ' + suffix : fits(suffix.replace(/^(Buy|Sell) /, '')) ? ' ' + suffix.replace(/^(Buy|Sell) /, '') : '';
+    x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18);
     x.fillStyle = css('--bg'); x.textAlign = 'left';
-    x.fillText(tw + 7 > ax && tw + 7 <= cap ? txt : num, bx + 3, ty + 4); };
+    x.font = '600 11.5px ' + css('--mono');
+    x.fillText(num, plotW + 3, ty + 4);
+    if (tail) { x.font = '600 9.5px ' + css('--mono'); x.fillText(tail, plotW + 3 + nw, ty + 4); } };
   // Live order-book walls: a band of resting size, not a dashed trade line. The band says
   // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
   if (R.walls) {
@@ -2100,14 +2107,6 @@ function book() {
   stat(money(tot, true), 'Total P&L', tot > 0 ? 'w' : tot < 0 ? 'l' : '', (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% on the $' + f0(PS.start) + ' you started with.');
   stat(PS.hist.length ? Math.round(win / PS.hist.length * 100) + '% · ' + win + 'W ' + lose + 'L' : '—', 'Win rate');
   box.append(grid);
-  // Each leg on its own line, so a short that is under water is easy to spot.
-  for (const p of pos) {
-    const u = upnl(p);
-    const d = el('div', 'z num');
-    d.append(el('span', '', (p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(3) + ' @ ' + f0(p.entry)), el('span', u >= 0 ? 'w' : 'l', money(u, true)));
-    d.title = p.side > 0 ? 'Long: gains when price rises.' : 'Short: gains when price falls.';
-    box.append(d);
-  }
   if (qLong && qShort && Math.max(qLong, qShort) > 0) {
     const drift = Math.abs(qLong - qShort) / Math.max(qLong, qShort) * 100;
     if (drift > 20) { const w = el('p', 'bwarn', 'Unhedged · ' + (qLong > qShort ? 'long' : 'short') + ' ' + Math.round(drift) + '% bigger'); w.title = 'The extra ' + (qLong > qShort ? 'long' : 'short') + ' is not covered by the other side.'; box.append(w); }
@@ -2119,8 +2118,10 @@ function paper() {
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
   const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
   const st = $('pstats'); if (st) { st.replaceChildren(); st.hidden = true; }
-  $('takeCall').disabled = !R.plan || R.plan.open;
-  $('takeCall').textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : 'No call to take';
+  const tc = $('takeCall');
+  tc.hidden = !R.plan;
+  tc.disabled = !R.plan || R.plan.open;
+  tc.textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : '';
   book();
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
