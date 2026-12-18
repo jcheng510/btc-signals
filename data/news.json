@@ -1,8 +1,8 @@
 {
- "asOf": 1797603263946,
+ "asOf": 1797606808155,
  "window": {
-  "from": 1792419263946,
-  "to": 1797603263946
+  "from": 1792422808155,
+  "to": 1797606808155
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,9 +17,9 @@
   "bull": {
    "n": 73,
    "mean": [
-    -0.146,
-    -0.047,
-    -0.516
+    -0.142,
+    -0.022,
+    -0.494
    ],
    "median": [
     -0.067,
@@ -28,7 +28,7 @@
    ],
    "up": [
     0.45,
-    0.51,
+    0.53,
     0.55
    ]
   },
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.036,
+    -0.037,
     -0.146,
-    -0.894
+    -0.896
    ],
    "median": [
     -0.024,
@@ -70,6 +70,24 @@
   }
  },
  "now": [
+  {
+   "t": 1797605036581,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797604654359,
+   "title": "bitget receives full vasp license dubais vara",
+   "url": "https://cointelegraph.com/news/bitget-receives-full-vasp-license-dubais-vara",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797603890112,
+   "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
+   "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
+   "tone": "bull"
+  },
   {
    "t": 1797602130315,
    "title": "world liberty pay 365k justin sun legal fees",
@@ -101,22 +119,10 @@
    "tone": "neutral"
   },
   {
-   "t": 1797576635664,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
    "t": 1797573988783,
    "title": "solana founder q1 2027 quantum resistant consensus finality",
    "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
    "tone": "neutral"
-  },
-  {
-   "t": 1797570290496,
-   "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
-   "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
-   "tone": "bull"
   },
   {
    "t": 1797562217211,
@@ -147,12 +153,6 @@
    "title": "sp ranks ethereum lowest risk defi lending solana base",
    "url": "https://cointelegraph.com/news/sp-ranks-ethereum-lowest-risk-defi-lending-solana-base",
    "tone": "bear"
-  },
-  {
-   "t": 1797534168448,
-   "title": "russia brazil move close gaps crypto regulation",
-   "url": "https://cointelegraph.com/news/russia-brazil-move-close-gaps-crypto-regulation",
-   "tone": "neutral"
   }
  ]
 }
