@@ -436,9 +436,6 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <span class="lbr"></span>
             <span class="lgroup">Market</span>
             <span><i style="background:#fff"></i>Price</span>
-            <span><i style="background:#9aa8ff"></i>VWAP</span>
-            <span><i style="background:#ffd166"></i>20 avg</span>
-            <span><i style="background:#c8cfe8"></i>50 avg</span>
             <span><i style="background:#3ddc97"></i>Buy wall</span>
             <span><i style="background:#f472b6"></i>Sell wall</span>
             <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
@@ -1842,36 +1839,11 @@ function draw() {
     for (const b of arr.filter(b => b.px > lo && b.px < hi).sort((a, b) => b.usd - a.usd).slice(0, 2)) magnets.push({ px: b.px, usd: b.usd, name, col });
   }
   magnets.sort((a, b) => b.usd - a.usd);
-  // 50 and 20 averages, then VWAP, each labelled so colour is not the only cue
-  const e20 = Engine.ema(k.map(c => c.c), 20), e50 = Engine.ema(k.map(c => c.c), 50);
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
-  // Level labels sit on a dark plate so they stay readable over candles and heatmap.
-  const usedY = [], usedYR = [], chipYs = [];
-  const lbl = (text, px, py, col, align = 'left') => {
-    x.font = '600 12px ' + css('--sans');
-    const tw = x.measureText(text).width + 10, lx = align === 'right' ? px - tw : px;
-    let ly = Math.max(top + 12, Math.min(bot - 2, py));
-    if (align === 'right') { for (let n = 0; n < 8 && usedYR.some(u => Math.abs(u - ly) < 16); n++) ly = Math.min(bot - 2, ly + 16); usedYR.push(ly); }
-    else { for (let n = 0; n < 10 && (usedY.some(u => Math.abs(u - ly) < 16) || chipYs.some(u => Math.abs(u - ly) < 18)); n++) ly = Math.min(bot - 2, ly + 16); usedY.push(ly); }
-    // A label pushed off its line gets a leader back to it, so the price it names stays clear.
-    if (align === 'right' && Math.abs(ly - Math.max(top + 12, Math.min(bot - 2, py))) > 4) {
-      x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = 1;
-      x.beginPath(); x.moveTo(lx + tw, ly - 4); x.lineTo(px, Math.max(top + 2, Math.min(bot - 2, py))); x.stroke();
-      x.globalAlpha = 1;
-    }
-    x.fillStyle = 'rgba(11,16,32,.90)'; x.fillRect(lx, ly - 11, tw, 15);
-    x.fillStyle = col; x.textAlign = 'left'; x.fillText(text, lx + 5, ly);
-  };
-  const avg = (arr, col) => { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); let st = false;
-    for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(arr[i])) : x.moveTo(X(i), y(arr[i])); st = true; } x.stroke(); };
-  avg(e50, '#c8cfe8'); avg(e20, '#ffd166');
-  const li = Math.min(k.length - 1, Math.ceil(start + V.n));
+  const chipYs = [];
   // A wall tag is wide and reaches left into the plot; move a name out of its way.
   const wallNear = yp => !!(R.walls && [R.walls.bid, R.walls.ask].some(w2 => w2 && isFinite(w2.px) && Math.abs(y(w2.px) - yp) < 24));
   const lblX = yp => wallNear(yp) ? plotW - 82 : plotW - 4;
-  lbl('50 avg', lblX(y(e50[li])), y(e50[li]) - 3, '#c8cfe8', 'right');
-  lbl('20 avg', lblX(y(e20[li])), y(e20[li]) + 10, '#ffd166', 'right');
-  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#9aa8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', lblX(y(R.ind.vw)), y(R.ind.vw) - 12, '#9aa8ff', 'right'); }
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
