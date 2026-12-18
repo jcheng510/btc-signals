@@ -172,6 +172,13 @@ h1{margin:0;font-size:18px;font-weight:700}
 .wrow .usd{margin-left:auto;font-weight:600}
 .wrow.buy .usd{color:var(--up)} .wrow.sell .usd{color:var(--down)}
 .wrow i{font-style:normal;color:var(--muted);font-size:10.5px;min-width:56px;text-align:right}
+.wburst{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;border-radius:8px;margin-bottom:4px;font-size:11.5px;border:1px solid}
+.wburst.buy{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.35)}
+.wburst.sell{background:rgba(255,107,138,.1);border-color:rgba(255,107,138,.35)}
+.wburst b{font:600 11px var(--sans)}
+.wburst.buy b{color:var(--up)} .wburst.sell b{color:var(--down)}
+.wburst span{color:var(--text)}
+.wburst i{font-style:normal;color:var(--muted);flex-basis:100%;font-size:10.5px}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
 .chartcard{grid-column:1;grid-row:1;min-height:320px}
@@ -541,7 +548,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
-      <p class="note" style="display:block">You get a push when a new call fires or a whale prints, and nothing else. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
+      <p class="note" style="display:block">You get a push when a new call fires, a whale prints, or a wall over $5M is placed or pulled. That is all. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
       <ol class="steps">
         <li>Install <b>ntfy</b> from the App Store or Google Play.</li>
         <li>Tap <b>+</b> and type this topic: <code class="num" id="topicName"></code> <button class="btn sm" id="copyTopic">Copy</button></li>
@@ -549,6 +556,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <p class="note" style="display:block">Or open <a id="topicLink" target="_blank" rel="noopener"></a> on any device and tap Subscribe.</p>
       <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
       <label class="check"><input type="checkbox" id="whaleAlerts"> Push when a whale prints</label>
+      <label class="check"><input type="checkbox" id="wallAlerts"> Push when a big wall is placed or pulled</label>
       <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
       <button class="btn" id="closeAlerts">Close</button>
     </div>
@@ -770,6 +778,9 @@ const Engine = (() => {
   // A stop run: a bar that pokes past the last 12 bars' high or low and closes
   // back inside, giving back most of the poke. The move took stops; it did not
   // start a trend. Returns the side whose breakout failed.
+  // How far inside a level the target sits, in swings. Zero would sit on the
+  // level; the backtest picks the value.
+  const TP_IN = 0.15;
   function sweepAt(k, i, a) {
     if (i < 12 || i >= k.length || !(a > 0)) return null;
     const w = k.slice(i - 12, i);
@@ -896,16 +907,16 @@ const Engine = (() => {
       const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
       // Take profit just before the level, not on it: the cluster is where the
       // reversal happens, so the fill has to be inside it.
-      let t1 = zs[0] != null ? zs[0] - s * 0.15 * a : entry + s * 2 * risk, t1FromWall = false;
+      let t1 = zs[0] != null ? zs[0] - s * TP_IN * a : entry + s * 2 * risk, t1FromWall = false;
       // Take profit just before the nearest wall on the way, if it is closer
       // than the liquidation zone. Walls are where resting orders absorb the move.
       const wallT = s > 0 ? wl.ask : wl.bid;
       if (wallT) {
-        const cand = wallT.px - s * 0.15 * a;
+        const cand = wallT.px - s * TP_IN * a;
         if (s * (cand - entry) >= risk && Math.abs(cand - entry) <= 6 * risk && Math.abs(cand - entry) < Math.abs(t1 - entry)) { t1 = cand; t1FromWall = true; }
       }
       const z2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk);
-      const t2 = z2 != null ? z2 - s * 0.15 * a : t1 + s * 1.5 * risk;
+      const t2 = z2 != null ? z2 - s * TP_IN * a : t1 + s * 1.5 * risk;
       const better = e20;
       return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
@@ -966,7 +977,7 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -1330,20 +1341,46 @@ const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'ca
 // Other exchanges: open interest, plus real liquidations as they happen
 const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null } };
 let LQ = store.get('btcsig.liqs', []);
+// A print that just happened gets a ring that grows and fades for a few seconds,
+// so the eye catches it. After that the chart keeps only a dot, which is why the
+// screen stays readable when liquidations come in waves.
+let FLASHING = false, FLASH_T = 0;
 let LASTW = null;
 // Walls that come and go are usually fake. Count each price's appearances in the
 // last six hours, so a level pulled four times reads as noise, not support.
 const FLICK = {};
+// A wall that arrives or leaves is worth a push, because the pull is the part
+// that tells you price is free to move. Today's counts ride along in the panel.
+function wallEvent(kind, f) {
+  const day = new Date().toISOString().slice(0, 10);
+  const c = store.get('btcsig.wallCount', {});
+  if (c.d !== day) { c.d = day; c.placed = 0; c.pulled = 0; }
+  c[kind] = (c[kind] || 0) + 1;
+  store.set('btcsig.wallCount', c);
+  if (!store.get('btcsig.wallPush', true)) return;
+  const side = f.side > 0 ? 'Buy' : 'Sell';
+  const mins = Math.max(1, Math.round((Date.now() - (f.seen || f.t)) / 6e4));
+  const when = kind === 'placed' ? 'placed at ' + fmt(f.px) : 'at ' + fmt(f.px) + ' pulled after ' + mins + ' min';
+  sendAlert('wall' + kind + Math.round(f.px) + Math.floor(Date.now() / 3e5),
+    side + ' wall ' + usd(f.usd) + ' ' + when,
+    kind === 'placed' ? 'It is ' + ((Math.abs(f.px - R.price) / R.price) * 100).toFixed(2) + '% from price.' : 'Price is free to move through it.',
+    f.side > 0 ? 'green_circle' : 'red_circle');
+}
 function trackWalls(w) {
-  const now = Date.now(), live = new Set();
-  for (const x of [...(w.bids || []).slice(0, 3), ...(w.asks || []).slice(0, 3)]) if (x) live.add(Math.round(x.px));
+  const now = Date.now(), live = new Set(), meta = new Map();
+  for (const x of [...(w.bids || []).slice(0, 3), ...(w.asks || []).slice(0, 3)]) if (x) { const k = Math.round(x.px); live.add(k); meta.set(k, x); }
   for (const [k, f] of Object.entries(FLICK)) if (now - f.t > 6 * 36e5) delete FLICK[k];
   for (const px of live) {
     const f = FLICK[px] || (FLICK[px] = { n: 0, on: false, t: now });
-    if (!f.on) f.n++;
+    if (!f.on) {
+      f.n++;
+      const m = meta.get(+px) || {};
+      f.px = m.px; f.usd = m.usd; f.side = m.side; f.seen = now;
+      if (f.usd >= 5e6) wallEvent('placed', f);
+    }
     f.on = true; f.t = now;
   }
-  for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; }
+  for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; if (f.usd >= 5e6) wallEvent('pulled', f); }
 }
 // The five-minute book snapshots the Walls workflow commits, so a wall that
 // keeps coming back shows its count even on a fresh tab.
@@ -1402,6 +1439,11 @@ function series(kind, key) {
 const Whales = (() => {
   const KEY = 'btcsig.whales', MIN = 'btcsig.whaleMin';
   let list = store.get(KEY, []) || [], lastPush = 0;
+  // One big print is a market maker rolling. Three in a minute on the same side
+  // is a decision, so prints are summed in a rolling window and the sum is what
+  // the panel reports.
+  const WIN = 60e3, BIG = 1e6, FLOOR = 1e5;
+  let recent = [], bursts = [];
   const min = () => +store.get(MIN, 250000);
   const usdTxt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : '$' + Math.round(v / 1e3) + 'k');
   const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1409,16 +1451,52 @@ const Whales = (() => {
   function draw(fresh) {
     const box = $('whaleBox'); if (!box) return;
     const rows = list.filter(x => x.usd >= min()).slice(0, 12);
-    box.innerHTML = rows.length ? rows.map(x =>
+    box.innerHTML = burstHtml() + (rows.length ? rows.map(x =>
       '<div class="wrow ' + (x.buy ? 'buy' : 'sell') + (x.id === fresh ? ' fresh' : '') + '">' +
       '<b>' + (x.buy ? 'BUY' : 'SELL') + '</b>' +
       '<span class="sz num">' + x.btc.toFixed(x.btc < 10 ? 2 : 1) + ' BTC</span>' +
       '<span class="usd num">' + usdTxt(x.usd) + '</span>' +
       '<i>' + clock(x.t) + '</i></div>').join('')
-      : '<p class="sub">Listening to OKX perps. Prints past ' + usdTxt(min()) + ' land here. If OKX is blocked where you are, this stays quiet.</p>';
+      : '<p class="sub">Listening to OKX perps. Prints past ' + usdTxt(min()) + ' land here. If OKX is blocked where you are, this stays quiet.</p>');
+  }
+
+  // The freshest burst, for two minutes. After that it is history, not news.
+  const live = () => { const b = bursts[bursts.length - 1]; return b && Date.now() - b.t < 120e3 ? b : null; };
+
+  function burstHtml() {
+    const b = live(); if (!b) return '';
+    const move = b.from > 0 ? (b.px - b.from) / b.from : 0;
+    const pct = (move >= 0 ? '+' : '') + (move * 100).toFixed(2) + '%';
+    const withIt = Math.abs(move) >= 0.0015 && Math.sign(move) === (b.buy ? 1 : -1);
+    const verdict = withIt ? 'Price is going with it.' : Math.abs(move) < 0.0005 ? 'Absorbed: someone is on the other side.' : 'Only partly absorbed.';
+    return '<div class="wburst ' + (b.buy ? 'buy' : 'sell') + '">' +
+      '<b>Whales ' + (b.buy ? 'buying' : 'selling') + ' ' + usdTxt(b.usd) + '</b>' +
+      '<span>' + b.n + ' prints in ' + Math.max(1, Math.round(b.span / 1000)) + 's · price ' + pct + '</span>' +
+      '<i>' + verdict + '</i></div>';
+  }
+
+  // A burst that is still fresh, as one line for the Watch box.
+  function line() {
+    const b = live(); if (!b) return null;
+    return 'Whale ' + (b.buy ? 'buys' : 'sells') + ' ' + usdTxt(b.usd) + ' in ' + Math.max(1, Math.round(b.span / 1000)) + 's' +
+      (b.buy ? ', against this short' : ', against this long');
   }
 
   function add(instId, px, usdv, side, ts, tradeId) {
+    if (usdv >= FLOOR && px > 0) {
+      recent.push({ t: ts, buy: side === 'buy', usd: usdv, px });
+      recent = recent.filter(x => x.t >= ts - WIN);
+      for (const buy of [true, false]) {
+        const same = recent.filter(x => x.buy === buy);
+        const sum = same.reduce((s, x) => s + x.usd, 0);
+        if (sum < BIG || same.length < 3) continue;
+        const last = bursts[bursts.length - 1];
+        if (!last || last.buy !== buy || ts - last.t > WIN) {
+          bursts.push({ t: ts, buy, usd: sum, n: same.length, span: ts - same[0].t, from: same[0].px, px });
+          bursts = bursts.slice(-4);
+        } else { last.usd = sum; last.n = same.length; last.px = px; last.t = ts; }
+      }
+    }
     if (!(usdv >= min()) || !(px > 0)) return;
     const id = instId + ':' + tradeId;
     if (list.some(x => x.id === id)) return;
@@ -1437,7 +1515,7 @@ const Whales = (() => {
   const sel = $('whaleMin');
   if (sel) { sel.value = String(min()); sel.addEventListener('change', () => { store.set(MIN, +sel.value); draw(); }); }
   draw();
-  return { add };
+  return { add, line };
 })();
 // Live liquidation streams. If an exchange is blocked where you are, it just stays quiet.
 function openStreams() {
@@ -1587,11 +1665,11 @@ function planTp(p) {
   const ok = (px) => Math.abs(px - p.entry) >= min && (p.cross ? Math.abs(px - R.price) <= R.price * 0.15 : Math.abs(px - p.entry) <= 10 * risk);
   const z = zs.filter(z => p.side * (z.px - p.entry) > 0 && z.usd >= 2e6 && ok(z.px))
     .sort((a, b) => Math.abs(a.px - p.entry) - Math.abs(b.px - p.entry))[0];
-  if (z) return { px: z.px - p.side * 0.15 * atr, from: 'cluster', usd: z.usd };
+  if (z) return { px: z.px - p.side * Engine.TP_IN * atr, from: 'cluster', usd: z.usd };
   // No cluster in reach: the big buy wall under a short, or the sell wall over a long.
   const w = R.walls ? (p.side < 0 ? R.walls.bid : R.walls.ask) : null;
   if (w && w.px && w.usd >= 5e6 && p.side * (w.px - p.entry) > 0 && ok(w.px))
-    return { px: w.px - p.side * 0.15 * atr, from: 'wall', usd: w.usd };
+    return { px: w.px - p.side * Engine.TP_IN * atr, from: 'wall', usd: w.usd };
   return p.flipAt ? { px: p.flipAt, from: 'flip' } : null;
 }
 
@@ -1677,6 +1755,8 @@ function render() {
   const kk = C[V.tf] || (D && D.k5) || [];
   const watch = kk.length > 1 ? Engine.watchFlags({ factors, up, dn, candle: kk[kk.length - 2], atr: ind.atr, book, lastWalls: LASTW, price }) : [];
   if (R.crossWait) watch.unshift('15m close ' + (R.crossWait.side > 0 ? 'above' : 'below') + ' ' + f0(R.crossWait.need) + ' confirms the ' + (R.crossWait.side > 0 ? 'long' : 'short'));
+  const wburst = R.side ? Whales.line() : null;
+  if (wburst && (R.side > 0) !== (wburst.indexOf('buys') > 0)) watch.unshift(wburst);
   const wb = $('watchBox');
   const body = document.querySelector('.topbody'); if (body) body.classList.toggle('empty', !!document.querySelector('#plan .wait'));
   // Walls and the cluster belong to Levels; Watch keeps only what changed.
@@ -1735,11 +1815,15 @@ function render() {
   const w = R.walls || { bids: [], asks: [] };
   trackWalls(w);
   if (clusterLine) levels.append(el('div', 'sub', clusterLine));
+  const wc = store.get('btcsig.wallCount', {});
+  if (wc.d === new Date().toISOString().slice(0, 10) && (wc.placed || wc.pulled))
+    levels.append(el('div', 'sub', 'Walls today: ' + wc.placed + ' placed · ' + wc.pulled + ' pulled'));
   // Funding is the other side of the trade: whoever holds the side that pays can
   // hedge it and collect, which is the whole cash-and-carry trade in one line.
   // Funding already shows in the book card, in dollars a day. One place only.
 
   hedging(); track(); managePaper(); paper(); draw();
+  if (FLASHING) { clearTimeout(FLASH_T); FLASH_T = setTimeout(draw, 120); }
   checkAlerts();
 }
 
@@ -1861,6 +1945,7 @@ function pastCalls() {
 }
 
 function draw() {
+  FLASHING = false;
   const cv = $('chart'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   const k = C[V.tf]; if (!k || !k.length) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
@@ -1954,13 +2039,26 @@ function draw() {
     x.beginPath(); x.moveTo(cx, y(c.h)); x.lineTo(cx, y(c.l)); x.stroke();
     x.fillRect(cx - cw * 0.32, Math.min(y(c.o), y(c.c)), Math.max(1, cw * 0.64), Math.max(1, Math.abs(y(c.o) - y(c.c))));
   }
-  // real liquidations: red = longs wiped, green = shorts wiped
-  const lmax = Math.max(1, ...LQ.map(l => l.usd));
-  for (const l of LQ) {
-    const i = (l.t - k[0].t) / tfMs; if (i < start - 1 || i > start + V.n + 1 || l.px < lo || l.px > hi) continue;
-    const rr = Math.max(2, Math.min(10, Math.sqrt(l.usd / lmax) * 10));
-    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7); x.fillStyle = l.side > 0 ? 'rgba(255,93,108,.06)' : 'rgba(47,208,138,.06)'; x.fill();
-    x.lineWidth = 1; x.strokeStyle = l.side > 0 ? 'rgba(255,93,108,.8)' : 'rgba(47,208,138,.8)'; x.stroke();
+  // Real liquidations: red = longs wiped, green = shorts wiped. Only the biggest
+  // few in view keep a dot, because a ring on every print turned the chart into
+  // confetti. A print under fifteen seconds old also gets a ring that grows and
+  // fades, so a fresh one is still impossible to miss.
+  const lvis = LQ.filter(l => { const i = (l.t - k[0].t) / tfMs; return i >= start - 1 && i <= start + V.n + 1 && l.px >= lo && l.px <= hi; });
+  const lmax = Math.max(1, ...lvis.map(l => l.usd));
+  const lnow = Date.now();
+  for (const l of lvis.slice().sort((a, b) => b.usd - a.usd).slice(0, 12)) {
+    const i = (l.t - k[0].t) / tfMs, f = Math.sqrt(l.usd / lmax), rr = 1.6 + 3.4 * f;
+    x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7);
+    x.fillStyle = (l.side > 0 ? 'rgba(255,93,108,' : 'rgba(47,208,138,') + (0.22 + 0.5 * f) + ')'; x.fill();
+  }
+  for (const l of lvis) {
+    const age = lnow - l.t;
+    if (age < 0 || age > 15000 || l.usd < 250000) continue;
+    const f = age / 15000, i = (l.t - k[0].t) / tfMs;
+    x.beginPath(); x.arc(X(i), y(l.px), 4 + 20 * f, 0, 7);
+    x.strokeStyle = (l.side > 0 ? 'rgba(255,93,108,' : 'rgba(47,208,138,') + (0.75 * (1 - f)) + ')';
+    x.lineWidth = 2; x.stroke();
+    FLASHING = true;
   }
   x.restore();
   // plan lines + price tag: the trade levels are the loudest lines on the chart
@@ -2454,6 +2552,8 @@ $('alertBtn').addEventListener('click', () => { $('alertBox').hidden = false; $(
 $('phoneAlerts').addEventListener('change', e => store.set('btcsig.push', e.target.checked));
 $('whaleAlerts').checked = store.get('btcsig.whalePush', true);
 $('whaleAlerts').addEventListener('change', e => store.set('btcsig.whalePush', e.target.checked));
+$('wallAlerts').checked = store.get('btcsig.wallPush', true);
+$('wallAlerts').addEventListener('change', e => store.set('btcsig.wallPush', e.target.checked));
 $('closeAlerts').addEventListener('click', () => { $('alertBox').hidden = true; });
 $('alertBox').addEventListener('click', e => { if (e.target.id === 'alertBox') $('alertBox').hidden = true; });
 $('copyTopic').addEventListener('click', async () => { try { await navigator.clipboard.writeText(TOPIC); $('copyTopic').textContent = 'Copied'; } catch { $('copyTopic').textContent = 'Select and copy'; } });
