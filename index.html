@@ -130,7 +130,9 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal .jarow input{flex:1;min-width:0;font:13px var(--mono);padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 #journal .jarow input::placeholder{color:var(--muted)}
 #journal .jadd .out{margin:0}
-#journal .jcopy{display:flex;gap:6px}
+#journal .jcopy,#journal .jsync{display:flex;gap:6px}
+#journal .jsync input{flex:1;min-width:0;font:11px var(--mono);padding:5px 6px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#journal .jsync input::placeholder{color:var(--muted)}
 #journal .jnote{margin:0;font-size:11px;color:var(--muted)}
 @media(max-width:899px){#journal .jtop{grid-template-columns:minmax(0,1fr)}}
 #story{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
@@ -611,7 +613,11 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <button class="btn sm" id="jLoad">Load</button>
           <input type="file" id="jFile" accept="application/json,.json" hidden>
         </div>
-        <p class="jnote">Kept in this browser. Save a copy to move it to another device.</p>
+        <div class="jsync">
+          <input id="jSync" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Sheet sync link">
+          <button class="btn sm" id="jSyncUse">Use</button>
+        </div>
+        <p class="jnote" id="jNote">Kept in this browser. Save a copy to move it to another device.</p>
         <p class="out" id="jMsg"></p>
       </aside>
     </div>
@@ -3123,12 +3129,23 @@ openStreams(); tick(); setInterval(tick, 15000);
   function addTrade() {
     const pnl = JournalFile.amount($('fPnl').value);
     if (pnl == null) { msg('Type the P&L for this trade.'); return; }
-    trades.push({ id: uid(), d: picked, pnl });
+    const t = { id: uid(), d: picked, pnl };
+    trades.push(t);
     save();
-    msg('');
+    msg(syncUrl() ? 'Saved. Sending to the sheet…' : '');
     render();
     $('fPnl').value = '';
     $('fPnl').focus();
+    if (!syncUrl()) return;
+    post({ op: 'add', d: t.d, pnl: t.pnl, id: t.id }).then(() => {
+      setTimeout(async () => {
+        try {
+          const rows = appRows(grid(await readSheet('sheet=' + encodeURIComponent(APPTAB))));
+          const on = rows.some(r => r.id === t.id || (r.d === t.d && r.pnl === t.pnl));
+          msg(on ? 'On the sheet.' : 'Saved here. Not on the sheet yet — check the sync link.');
+        } catch { msg('Saved here. Could not read the sheet back.'); }
+      }, 5000);
+    });
   }
 
   function fromSheet(sessions) {
@@ -3144,7 +3161,7 @@ openStreams(); tick(); setInterval(tick, 15000);
     return rows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
   }
 
-  function readSheet() {
+  function readSheet(where) {
     return new Promise((ok, no) => {
       const g = (window.google = window.google || {});
       g.visualization = g.visualization || {};
@@ -3154,11 +3171,51 @@ openStreams(); tick(); setInterval(tick, 15000);
       const finish = (fn, v) => { if (done) return; done = true; clearTimeout(to); s.remove(); if (prev) g.visualization.Query.setResponse = prev; fn(v); };
       g.visualization.Query.setResponse = d => finish(ok, d);
       const s = document.createElement('script');
-      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/gviz/tq?tqx=out:json&gid=' + GID + '&_=' + Date.now();
+      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/gviz/tq?tqx=out:json&' + where + '&_=' + Date.now();
       const to = setTimeout(() => finish(no, new Error('The sheet did not answer in time.')), 15000);
       s.onerror = () => finish(no, new Error('Could not reach Google.'));
       document.head.append(s);
     });
+  }
+
+  // Entries typed in the app go to a tab the page can also read back, so the same
+  // journal shows on the phone. The tab is written by sync/journal-sheet.gs.
+  const SYNCK = 'btcsig.journal.sync', GONEK = 'btcsig.journal.gone', APPTAB = 'App entries';
+  const syncUrl = () => String(store.get(SYNCK, '') || '').trim();
+  let gone = store.get(GONEK, []);
+  if (!Array.isArray(gone)) gone = [];
+
+  function post(evt) {
+    const url = syncUrl();
+    if (!url) return Promise.resolve(false);
+    // text/plain keeps it a simple request, so Google needs no CORS preflight,
+    // and the answer is opaque: the sheet is read back to confirm.
+    return fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(evt) })
+      .then(() => true, () => false);
+  }
+
+  const appRows = g => JournalFile.fromTab(g && g.rows);
+
+  // Reads the sheet and folds in what is not here yet. Safe to run on every load.
+  async function pull() {
+    let added = 0;
+    for (const where of ['gid=' + GID, 'sheet=' + encodeURIComponent(APPTAB)]) {
+      try {
+        const g = grid(await readSheet(where));
+        const rows = where.startsWith('gid') ? fromSheet(parse(g)) : appRows(g);
+        const m = JournalFile.merge(trades, JournalFile.without(rows, gone));
+        if (m.added) { trades = m.trades; added += m.added; }
+      } catch { /* one tab missing is fine */ }
+    }
+    if (added) { save(); render(); }
+    return added;
+  }
+
+  function syncNote() {
+    $('jSync').value = syncUrl();
+    $('jNote').textContent = syncUrl()
+      ? 'Connected. New entries go to your sheet too.'
+      : 'Kept in this browser. Save a copy to move it to another device.';
   }
 
   const num2 = v => {
@@ -3215,14 +3272,14 @@ openStreams(); tick(); setInterval(tick, 15000);
   async function seed() {
     try {
       const cached = store.get(cacheKey, null);
-      const raw = cached && cached.table ? cached : await readSheet();
+      const raw = cached && cached.table ? cached : await readSheet('gid=' + GID);
       if (!raw || !raw.table) throw new Error('The sheet sent nothing this page can read.');
       store.set(cacheKey, raw);
       const g = grid(raw);
       const rows = fromSheet(parse(g));
       if (!rows.length) throw new Error('Nothing to copy.');
       trades = rows; save(); render();
-      msg('Copied ' + rows.length + ' trades from your sheet. It will not be read again.');
+      msg('Copied ' + rows.length + ' trades from your sheet.');
     } catch (e) {
       msg('No trades here yet. Add the first one below.');
       render();
@@ -3236,7 +3293,15 @@ openStreams(); tick(); setInterval(tick, 15000);
   });
   $('jDay').addEventListener('click', e => {
     const x = e.target.closest('[data-x]');
-    if (x) { trades = trades.filter(t => t.id !== x.dataset.x); save(); render(); }
+    if (!x) return;
+    const t = trades.find(v => v.id === x.dataset.x);
+    trades = trades.filter(v => v.id !== x.dataset.x);
+    if (t) {
+      gone.push({ d: t.d, pnl: t.pnl });
+      store.set(GONEK, gone);
+      if (syncUrl()) post({ op: 'remove', d: t.d, pnl: t.pnl });
+    }
+    save(); render();
   });
   $('fAdd').addEventListener('click', addTrade);
   $('fPnl').addEventListener('keydown', e => { if (e.key === 'Enter') addTrade(); });
@@ -3264,6 +3329,16 @@ openStreams(); tick(); setInterval(tick, 15000);
       msg(err && err.message ? err.message : 'That file could not be read.');
     }
   });
+  $('jSyncUse').addEventListener('click', async () => {
+    const v = $('jSync').value.trim();
+    store.set(SYNCK, v);
+    syncNote();
+    if (!v) { msg('Sync off. Entries stay in this browser.'); return; }
+    msg('Reading the sheet…');
+    const added = await pull();
+    msg(added ? 'Connected. ' + added + (added === 1 ? ' trade' : ' trades') + ' came in from the sheet.' : 'Connected. The sheet has nothing new.');
+  });
+
   const go = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); render(); };
   $('jPrev').addEventListener('click', () => go(-1));
   $('jNext').addEventListener('click', () => go(1));
@@ -3295,8 +3370,13 @@ openStreams(); tick(); setInterval(tick, 15000);
     }, 'image/png');
   });
 
+  // A link with ?sync= sets the sheet up on a new device: open it once on the phone.
+  const fromLink = new URLSearchParams(location.search).get('sync');
+  if (fromLink) store.set(SYNCK, fromLink.trim());
+  syncNote();
+
   render();
-  if (seeding) seed();
+  (async () => { if (seeding) await seed(); if (syncUrl()) await pull(); })();
   const seen = store.get('btcsig.view', 'signals');
   if (seen === 'journal' || seen === 'story') setView(seen);
 })();

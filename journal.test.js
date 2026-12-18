@@ -12,6 +12,20 @@ assert.strictEqual(J.amount(''), null);
 assert.strictEqual(J.amount('abc'), null);
 assert.strictEqual(J.amount(null), null);
 
+// A day comes back as text, as a Sheets date, or as the raw chart value.
+assert.strictEqual(J.day('2026-12-18'), '2026-12-18');
+assert.strictEqual(J.day("'2026-12-18"), '2026-12-18');
+assert.strictEqual(J.day('Date(2026,11,18)'), '2026-12-18');
+assert.strictEqual(J.day('12/18/2026'), '2026-12-18');
+assert.strictEqual(J.day('1/2/2026'), '2026-01-02');
+assert.strictEqual(J.day(''), '');
+assert.strictEqual(J.day(null), '');
+
+// The "App entries" tab: a header row, real rows, and junk to ignore.
+assert.deepStrictEqual(
+  J.fromTab([['Date', 'P&L', 'Id', 'Added'], ['2026-12-18', -420, 'abc', 'x'], ['12/19/2026', '$75', '', ''], ['', '', '', '']]),
+  [{ id: 'abc', d: '2026-12-18', pnl: -420 }, { id: '2026-12-19|75', d: '2026-12-19', pnl: 75 }]);
+
 // A saved copy reads back, in either shape, and keeps the fields older entries had.
 const saved = J.pack([{ id: 'a1', d: '2026-12-18', pnl: 1250, side: 'long', entry: 44000, size: 0.5, note: 'breakout' }], new Date('2026-12-18T09:00:00Z'));
 assert.strictEqual(saved.app, 'btc-signals');
@@ -61,5 +75,16 @@ assert.strictEqual(grown.trades.length, 2);
 const fresh = J.merge(one, [{ id: 'n1', d: '2026-12-19', pnl: -40 }, { id: 'n2', d: '2026-12-20', pnl: 75 }]);
 assert.strictEqual(fresh.added, 2);
 assert.deepStrictEqual(fresh.trades.map(t => t.d), ['2026-12-18', '2026-12-19', '2026-12-20']);
+
+// A trade deleted in the app stays deleted when the sheet is read again.
+const sheetRows = [
+  { id: 'a', d: '2026-12-18', pnl: 100 },
+  { id: 'b', d: '2026-12-18', pnl: 100 },
+  { id: 'c', d: '2026-12-19', pnl: -40 },
+];
+assert.deepStrictEqual(J.without(sheetRows, []).map(t => t.id), ['a', 'b', 'c']);
+assert.deepStrictEqual(J.without(sheetRows, [{ d: '2026-12-18', pnl: 100 }]).map(t => t.id), ['b', 'c']);
+assert.deepStrictEqual(J.without(sheetRows, [{ d: '2026-12-18', pnl: 100, n: 2 }]).map(t => t.id), ['c']);
+assert.deepStrictEqual(J.without(sheetRows, [{ d: '2026-12-18', pnl: 999 }]).map(t => t.id), ['a', 'b', 'c']);
 
 console.log('journal.test.js: all checks passed');

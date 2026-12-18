@@ -18,6 +18,34 @@ const JournalFile = (() => {
     return t === '' || !isFinite(+t) ? null : +t;
   }
 
+  const pad = n => String(n).padStart(2, '0');
+
+  // The sheet hands a day back as text, as a Sheets date, or as the raw
+  // "Date(2026,11,18)" the chart API uses. All three mean the same day.
+  function day(v) {
+    const s = String(v == null ? '' : v).trim().replace(/^'/, '');
+    const make = (y, m, d) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? y + '-' + pad(+m) + '-' + pad(+d) : '');
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m) return make(m[1], m[2], m[3]);
+    m = /^Date\((\d{4}),(\d{1,2}),(\d{1,2})/.exec(s);
+    if (m) return make(m[1], +m[2] + 1, m[3]);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+    if (m) return make(m[3], m[1], m[2]);
+    return '';
+  }
+
+  // The rows of the "App entries" tab: date, P&L, id, added.
+  function fromTab(rows) {
+    const out = [];
+    for (const r of rows || []) {
+      const d = day(r && r[0]);
+      const pnl = amount(r && r[1]);
+      if (!d || pnl == null) continue;
+      out.push({ id: String((r && r[2]) || '') || d + '|' + pnl, d, pnl });
+    }
+    return out;
+  }
+
   function pack(trades, now) {
     return { app: 'btc-signals', v: 1, savedAt: (now || new Date()).toISOString(), trades };
   }
@@ -32,7 +60,7 @@ const JournalFile = (() => {
     const trades = [];
     let skipped = 0;
     for (const r of rows) {
-      const d = r && String(r.d || '').slice(0, 10);
+      const d = day(r && r.d);
       const pnl = r ? amount(r.pnl) : null;
       if (!r || !D.test(d || '') || pnl == null) { skipped++; continue; }
       const t = { id: typeof r.id === 'string' && r.id ? r.id : d + '|' + pnl + '|' + trades.length, d, pnl };
@@ -67,6 +95,23 @@ const JournalFile = (() => {
     return { trades: out, added };
   }
 
-  return { amount, pack, parse, merge };
+  // Trades deleted in the app are remembered by day and amount, so pulling the
+  // sheet again does not bring them back.
+  function without(rows, gone) {
+    const left = {};
+    for (const g of gone || []) {
+      const k = g.d + '|' + g.pnl;
+      left[k] = (left[k] || 0) + (g.n || 1);
+    }
+    const out = [];
+    for (const r of rows) {
+      const k = r.d + '|' + r.pnl;
+      if (left[k] > 0) { left[k]--; continue; }
+      out.push(r);
+    }
+    return out;
+  }
+
+  return { amount, day, fromTab, pack, parse, merge, without };
 })();
 if (typeof module !== 'undefined') module.exports = JournalFile;
