@@ -291,6 +291,7 @@ input:hover{border-color:var(--line2)}
 .tr:first-child{border-top:0}
 .tr .m{flex:1;min-width:0;color:var(--muted)}
 .tr .m b{color:var(--text);font-weight:600}
+.tr .m b.long{color:var(--up)} .tr .m b.short{color:var(--down)}
 .tr .p{font-family:var(--mono);font-weight:600;text-align:right}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow-y:auto}
 .modal[hidden]{display:none}
@@ -2335,6 +2336,8 @@ function book() {
   }
 }
 
+const sideWord = side => el('b', side > 0 ? 'long' : 'short', side > 0 ? 'Long' : 'Short');
+
 function paper() {
   if (!R) return;
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
@@ -2344,18 +2347,19 @@ function paper() {
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
     const u = upnl(p), r = el('div', 'tr'), m = el('div', 'm');
-    const bits = [(p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(4) + ' BTC @ ' + f0(p.entry)];
+    const bits = [];
     if (p.stop) bits.push('stop ' + f0(p.stop));
     if (p.half) bits.push('half sold');
     else if (p.t1) bits.push('target ' + f0(p.t1));
-    m.append(el('b', '', bits[0]), document.createTextNode(bits.length > 1 ? ' · ' + bits.slice(1).join(' · ') : ''));
+    m.title = 'Size ' + p.qty.toFixed(4) + ' BTC';
+    m.append(sideWord(p.side), el('b', '', ' @ ' + f0(p.entry)), document.createTextNode(bits.length ? ' · ' + bits.join(' · ') : ''));
     const c = el('button', 'btn sm', 'Close'); c.addEventListener('click', () => closeTrade(p.id));
     r.append(m, el('span', 'p ' + (u > 0 ? 'w' : u < 0 ? 'l' : ''), money(u + p.real, true)), c); ob.append(r);
   }
   const hb = $('phist'); if (hb) { hb.replaceChildren(); if (!PS.hist.length) hb.textContent = 'Closed trades show up here.'; }
   for (const h of PS.hist.slice(-12).reverse()) {
     const r = el('div', 'tr'), m = el('div', 'm');
-    m.append(el('b', '', (h.side > 0 ? 'Long ' : 'Short ') + f0(h.entry) + ' → ' + f0(h.exit)), document.createTextNode(' · ' + h.reason + ' · ' + new Date(h.tClose).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+    m.append(sideWord(h.side), el('b', '', ' ' + f0(h.entry) + ' → ' + f0(h.exit)), document.createTextNode(' · ' + h.reason + ' · ' + new Date(h.tClose).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     r.append(m, el('span', 'p ' + (h.pnl > 0 ? 'w' : 'l'), money(h.pnl, true))); hb.append(r);
   }
 }
