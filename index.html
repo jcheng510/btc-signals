@@ -550,7 +550,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
-      <p class="note" style="display:block">You get a push when a new call fires, a whale prints, or a wall over $5M is placed or pulled. That is all. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
+      <p class="note" style="display:block">You get a push when a new call fires or a whale prints. That is all. No noise about walls, levels or news: wall activity is summed up in the panel under the book instead. Pushes come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
       <ol class="steps">
         <li>Install <b>ntfy</b> from the App Store or Google Play.</li>
         <li>Tap <b>+</b> and type this topic: <code class="num" id="topicName"></code> <button class="btn sm" id="copyTopic">Copy</button></li>
@@ -558,7 +558,6 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <p class="note" style="display:block">Or open <a id="topicLink" target="_blank" rel="noopener"></a> on any device and tap Subscribe.</p>
       <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
       <label class="check"><input type="checkbox" id="whaleAlerts"> Push when a whale prints</label>
-      <label class="check"><input type="checkbox" id="wallAlerts"> Push when a big wall is placed or pulled</label>
       <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
       <button class="btn" id="closeAlerts">Close</button>
     </div>
@@ -1351,30 +1350,46 @@ let LASTW = null;
 // Walls that come and go are usually fake. Count each price's appearances in the
 // last six hours, so a level pulled four times reads as noise, not support.
 const FLICK = {};
-// A wall that arrives or leaves is worth a push, because the pull is the part
-// that tells you price is free to move. Today's counts ride along in the panel.
+// Walls arrive and leave every minute, so a push per wall is noise. Each event
+// is kept for an hour instead and the panel says what the hour amounted to.
+const WEV = [];
+const WALL_MIN = 1e6; // a wall the summary counts; pushes are gone, so this can be low
 function wallEvent(kind, f) {
   const day = new Date().toISOString().slice(0, 10);
   const c = store.get('btcsig.wallCount', {});
   if (c.d !== day) { c.d = day; c.placed = 0; c.pulled = 0; }
   c[kind] = (c[kind] || 0) + 1;
   store.set('btcsig.wallCount', c);
-  if (!store.get('btcsig.wallPush', true)) return;
-  const side = f.side > 0 ? 'Buy' : 'Sell';
-  const mins = Math.max(1, Math.round((Date.now() - (f.seen || f.t)) / 6e4));
-  const gap = Math.abs(f.px - R.price) / R.price;
-  // A wall that goes while price is pressing on it was eaten. One that goes from
-  // far away was pulled. Over 20 hours the first kind was followed by a move in
-  // the next five minutes far more often than chance, the second kind was not.
-  const eaten = gap <= 0.002;
-  const when = kind === 'placed' ? 'placed at ' + f0(f.px)
-    : 'at ' + f0(f.px) + (eaten ? ' eaten at the touch after ' : ' pulled after ') + mins + ' min';
-  sendAlert('wall' + kind + Math.round(f.px) + Math.floor(Date.now() / 3e5),
-    side + ' wall ' + usd(f.usd) + ' ' + when,
-    kind === 'placed' ? 'It is ' + (gap * 100).toFixed(2) + '% from price.'
-      : eaten ? 'Price was on it. It went, and price usually keeps going that way for a few minutes.'
-      : 'Pulled from ' + (gap * 100).toFixed(2) + '% away, so nothing was tested.',
-    f.side > 0 ? 'green_circle' : 'red_circle');
+  WEV.push({ t: Date.now(), kind, px: f.px, usd: f.usd || 0, side: f.side > 0 ? 'buy' : 'sell', gap: Math.abs(f.px - R.price) / R.price });
+  if (WEV.length > 400) WEV.shift();
+}
+
+// One hour of wall activity in one line, plus what it means. A wall that goes
+// while price is on it was eaten, and over 20 hours of snapshots that was
+// followed by a move that way 65-69% of the time. One pulled from far away was
+// not: it was never tested, so it says nothing.
+function wallSummary(events = [], now = Date.now(), mins = 60) {
+  const cut = now - mins * 6e4;
+  const s = { placed: 0, pulled: 0, placedUsd: 0, pulledUsd: 0, eatenBuy: 0, eatenSell: 0, pulledBuy: 0, pulledSell: 0 };
+  for (const e of events) {
+    if (!(e.t >= cut)) continue;
+    s[e.kind] = (s[e.kind] || 0) + 1;
+    s[e.kind + 'Usd'] += e.usd || 0;
+    if (e.kind !== 'pulled') continue;
+    if (e.gap <= 0.002) { if (e.side === 'buy') s.eatenBuy++; else s.eatenSell++; }
+    else if (e.side === 'buy') s.pulledBuy++; else s.pulledSell++;
+  }
+  return s;
+}
+function wallRead(s = {}) {
+  const eaten = (s.eatenBuy || 0) + (s.eatenSell || 0);
+  if (eaten && s.eatenSell !== s.eatenBuy) return s.eatenSell > s.eatenBuy
+    ? 'Sell walls are being eaten at the touch, and price usually keeps going up through them for a few minutes.'
+    : 'Buy walls are being eaten at the touch, and price usually keeps going down through them for a few minutes.';
+  if (eaten) return 'Both sides lost a wall at the touch (' + s.eatenBuy + ' buy, ' + s.eatenSell + ' sell), so the hour has no lean.';
+  if ((s.pulledSell || 0) > (s.pulledBuy || 0) + 1) return 'Sell walls keep being pulled from a distance, so nothing above them was tested.';
+  if ((s.pulledBuy || 0) > (s.pulledSell || 0) + 1) return 'Buy walls keep being pulled from a distance, so nothing below them was tested.';
+  return '';
 }
 function trackWalls(w) {
   const now = Date.now(), live = new Set(), meta = new Map();
@@ -1386,16 +1401,33 @@ function trackWalls(w) {
       f.n++;
       const m = meta.get(+px) || {};
       f.px = m.px; f.usd = m.usd; f.side = m.side; f.seen = now;
-      if (f.usd >= 5e6) wallEvent('placed', f);
+      if (f.usd >= WALL_MIN) wallEvent('placed', f);
     }
     f.on = true; f.t = now;
   }
-  for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; if (f.usd >= 5e6) wallEvent('pulled', f); }
+  for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; if (f.usd >= WALL_MIN) wallEvent('pulled', f); }
 }
 // The five-minute book snapshots the Walls workflow commits, so a wall that
 // keeps coming back shows its count even on a fresh tab.
 let WALLROWS = [];
-fetch('data/walls.json').then(r => r.json()).then(j => { WALLROWS = j.rows || []; }).catch(() => {});
+// A fresh tab has no events of its own, so the last hour is rebuilt from the
+// five-minute snapshots the workflow commits: present, then gone, is a pull.
+function seedWallEvents(rows = []) {
+  const cut = Date.now() - 36e5;
+  let prev = null;
+  for (const r of rows) {
+    const cur = new Map();
+    for (const w of [...(r.bids || []), ...(r.asks || []), r.bid, r.ask]) if (w && w.px) cur.set(Math.round(w.px), w);
+    if (prev && r.t >= cut && r.px) {
+      const add = (w, kind) => { if ((w.usd || 0) >= WALL_MIN) WEV.push({ t: r.t, kind, px: w.px, usd: w.usd, side: w.px <= r.px ? 'buy' : 'sell', gap: Math.abs(w.px - r.px) / r.px }); };
+      for (const [k, w] of cur) if (!prev.has(k)) add(w, 'placed');
+      for (const [k, w] of prev) if (!cur.has(k)) add(w, 'pulled');
+    }
+    prev = cur;
+  }
+  WEV.sort((a, b) => a.t - b.t);
+}
+fetch('data/walls.json').then(r => r.json()).then(j => { WALLROWS = j.rows || []; seedWallEvents(WALLROWS); }).catch(() => {});
 const flickOf = px => {
   const k = Math.round(px), live = FLICK[k];
   if (live && live.n > 2) return live.n;
@@ -1869,9 +1901,19 @@ function render() {
       (bn.ask ? 'sell ' + usd(bn.ask.usd) + ' at ' + f0(bn.ask.px) : 'no big sell') +
       (near(bn.bid, w.bid) || near(bn.ask, w.ask) ? ' · same level on both books' : '')));
   }
-  const wc = store.get('btcsig.wallCount', {});
-  if (wc.d === new Date().toISOString().slice(0, 10) && (wc.placed || wc.pulled))
-    levels.append(el('div', 'sub', 'Walls today: ' + wc.placed + ' placed · ' + wc.pulled + ' pulled'));
+  const ws = wallSummary(WEV);
+  if (ws.placed || ws.pulled) {
+    const bits = [];
+    if (ws.placed) bits.push(ws.placed + ' placed (' + usd(ws.placedUsd) + ')');
+    if (ws.pulled) bits.push(ws.pulled + ' pulled (' + usd(ws.pulledUsd) + ')');
+    levels.append(el('div', 'sub', 'Walls last hour ($1M+): ' + bits.join(' · ')));
+    const read = wallRead(ws);
+    if (read) levels.append(el('div', 'sub', read));
+  } else {
+    const wc = store.get('btcsig.wallCount', {});
+    if (wc.d === new Date().toISOString().slice(0, 10) && (wc.placed || wc.pulled))
+      levels.append(el('div', 'sub', 'Walls today: ' + wc.placed + ' placed · ' + wc.pulled + ' pulled'));
+  }
   // The strip ships hidden and nothing ever showed it, so these lines were built
   // and thrown away.
   levels.hidden = !levels.childElementCount;
@@ -2669,8 +2711,6 @@ $('alertBtn').addEventListener('click', () => { $('alertBox').hidden = false; $(
 $('phoneAlerts').addEventListener('change', e => store.set('btcsig.push', e.target.checked));
 $('whaleAlerts').checked = store.get('btcsig.whalePush', true);
 $('whaleAlerts').addEventListener('change', e => store.set('btcsig.whalePush', e.target.checked));
-$('wallAlerts').checked = store.get('btcsig.wallPush', true);
-$('wallAlerts').addEventListener('change', e => store.set('btcsig.wallPush', e.target.checked));
 $('closeAlerts').addEventListener('click', () => { $('alertBox').hidden = true; });
 $('alertBox').addEventListener('click', e => { if (e.target.id === 'alertBox') $('alertBox').hidden = true; });
 $('copyTopic').addEventListener('click', async () => { try { await navigator.clipboard.writeText(TOPIC); $('copyTopic').textContent = 'Copied'; } catch { $('copyTopic').textContent = 'Select and copy'; } });
