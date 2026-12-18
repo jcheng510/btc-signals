@@ -99,11 +99,9 @@ h1{margin:0;font-size:18px;font-weight:700}
 .context .wallrow .wlabel{max-width:58px;font-size:10px}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
-.practice{display:block;min-height:0;overflow:auto}
 .chartcard{grid-column:1;grid-row:1;min-height:320px}
 .btcard{grid-column:1;grid-row:2}
 .context{grid-column:auto;grid-row:auto}
-.practice{grid-column:auto;grid-row:auto}
 .btOverlay{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0}
 .btcard .eqbox{height:44px;margin:2px 0 0}
 .btcard.nores .eqbox{display:none}
@@ -267,8 +265,9 @@ a{color:var(--accent)}
 .rail::-webkit-scrollbar{width:8px}
 .rail::-webkit-scrollbar-thumb{background:#4a3f86;border-radius:4px}
 .rail::-webkit-scrollbar-track{background:transparent}}
-@media(min-width:900px){.context,.practice,.btcard{min-height:0;overflow:hidden}}
-@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.practice,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:minmax(0,1fr);flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
+@media(min-width:900px){.context,.btcard{min-height:0;overflow:hidden}}
+.prac{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+@media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:minmax(0,1fr);flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 /* Phones: nothing may be wider than the screen. Every strip wraps or clips its own text. */
 @media(max-width:640px){
@@ -381,18 +380,8 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
         </section>
 
 <div class="rail">
-<section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div></section>
-<section class="card context">
-          <div id="levels" hidden></div>
-          <h2>Headlines</h2>
-          <div id="newsBox"></div>
-          <div id="newsStudy"></div>
-          <div id="newsNow"></div>
-          <h2>Why</h2>
-          <div id="why"></div>
-          <div id="posBox" class="sub">No flow read yet.</div>
-        </section>
-<section class="card practice" id="practiceCard">
+<section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div>
+<div class="prac" id="practiceCard">
           <h2>Practice</h2>
           <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
           <div class="ticket">
@@ -419,6 +408,16 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <h3>Hedge</h3>
           <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
           <p class="out" id="hedge"></p>
+          </div></section>
+<section class="card context">
+          <div id="levels" hidden></div>
+          <h2>Headlines</h2>
+          <div id="newsBox"></div>
+          <div id="newsStudy"></div>
+          <div id="newsNow"></div>
+          <h2>Why</h2>
+          <div id="why"></div>
+          <div id="posBox" class="sub">No flow read yet.</div>
         </section>
 
         </div>
