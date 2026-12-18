@@ -96,9 +96,35 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal th{position:sticky;top:0;background:var(--bg);font:600 11px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;z-index:1}
 #journal td.n{text-align:right}
 #journal tr:hover td{background:rgba(255,255,255,.03)}
-#journal .jstats{display:flex;gap:8px;flex-wrap:wrap;flex:none}
-#journal .jstat{border:1px solid var(--line);border-radius:9px;padding:5px 10px;font:600 13px var(--mono)}
-#journal .jstat span{display:block;font:500 10.5px var(--sans);color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+#journal .jhero{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+#journal .jtile{border:1px solid var(--line);border-radius:10px;padding:5px 11px;background:rgba(255,255,255,.02)}
+#journal .jtile b{display:block;font:600 16px var(--mono);font-variant-numeric:tabular-nums;line-height:1.15}
+#journal .jtile span{display:block;font:500 10.5px var(--sans);color:var(--muted);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+#journal .jtile.net b{font-size:24px}
+#journal .jtile.net.up b{color:var(--up)} #journal .jtile.net.down b{color:var(--down)}
+#journal .jcurve{flex:none;border:1px solid var(--line);border-radius:10px;padding:5px 8px 2px;background:rgba(255,255,255,.02)}
+#journal .jcurve[hidden]{display:none}
+#journal .jchead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--muted)}
+#journal .jchead b{font:600 13px var(--mono)}
+#journal .jcurve svg{display:block;width:100%;height:96px;margin-top:2px}
+#journal .jlist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px}
+#journal .jsess{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02)}
+#journal .jsess[open]{border-color:var(--line2);background:rgba(255,255,255,.035)}
+#journal .jsess>summary{display:flex;align-items:center;gap:9px;padding:6px 10px;cursor:pointer;list-style:none}
+#journal .jsess>summary::-webkit-details-marker{display:none}
+#journal .jsess .d{font:600 12px var(--mono);color:var(--muted);min-width:42px}
+#journal .jsess .p{font:600 14px var(--mono);min-width:88px;text-align:right;font-variant-numeric:tabular-nums}
+#journal .jsess .m{flex:1;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#journal .jsess .bar{flex:none;width:76px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+#journal .jmonth{font:600 10.5px var(--sans);color:var(--muted);letter-spacing:.09em;text-transform:uppercase;padding:5px 2px 0}
+#journal .jsess .bar i{display:block;height:100%;border-radius:3px;background:currentColor}
+#journal .jsess .bar i.up{color:var(--up)} #journal .jsess .bar i.down{color:var(--down)}
+#journal .jtrades{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px 61px}
+#journal .jtrades span{font:600 11.5px var(--mono);border-radius:6px;padding:2px 7px;background:rgba(255,255,255,.05)}
+#journal .jsheet{flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#journal .jsheet>summary{padding:5px 10px;font:500 11.5px var(--sans);color:var(--muted);cursor:pointer}
+#journal .jsheet .jwrap{max-height:42vh;border:0;border-top:1px solid var(--line);border-radius:0}
+@media (max-width:520px){#journal .jsess .bar{display:none} #journal .jtrades{padding-left:10px} #journal .jsess .p{min-width:74px}}
 #journal .up{color:var(--up)} #journal .down{color:var(--down)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .context{font-size:12px;overflow-x:hidden}
@@ -521,8 +547,10 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <button class="btn sm" id="jReload">Reload</button>
       <a class="btn sm" href="https://docs.google.com/spreadsheets/d/1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI/edit" target="_blank" rel="noopener">Open the sheet</a>
     </div>
-    <div class="jstats" id="jStats"></div>
-    <div class="jwrap"><table id="jTable"></table></div>
+    <div class="jhero" id="jHero"></div>
+    <div class="jcurve" id="jCurve" hidden></div>
+    <div class="jlist" id="jList"></div>
+    <details class="jsheet"><summary>The sheet itself</summary><div class="jwrap"><table id="jTable"></table></div></details>
     <p class="out" id="jMsg"></p>
   </section>
 </main>
@@ -930,6 +958,7 @@ const Backtest = (() => {
   // five years (highest profit factor with at least 150 trades) and then left
   // alone. The last 40% is the check, not the tuning set.
   const SCORE = { th: 90, w: { trend: 2, mom: 1, rsi: 0.5, vol: 1, regime: 0.5, body: 0, flow: 1, cum: 1 } };
+
   function scoreAt(I, i, k) {
     const w = SCORE.w, a = I.atr[i] || 1e-9, c = k[i].c, o = k[i].o, e20 = I.e20[i], e50 = I.e50[i];
     const cl = x => Math.max(-1, Math.min(1, x)), dir = Math.sign(e20 - e50);
@@ -2748,14 +2777,16 @@ openStreams(); tick(); setInterval(tick, 15000);
   if (RT.key && RT.acct) { meta().catch(() => {}); refresh(); setInterval(refresh, 30000); }
 })();
 // The journal is read straight from the sheet on every visit, so it cannot go stale.
-// Google's gviz endpoint answers as a script that calls one global, which is the only
-// way to read a sheet from a page without a server.
+// The sheet is kept sideways: one column per session, one number per trade down that
+// column, and a Total / Won / Lost / Win Rate block under them. This reads those
+// columns as sessions and draws the story, instead of showing the grid as it is.
 (() => {
   const q = new URLSearchParams(location.search);
   const SHEET = q.get('sheet') || '1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI';
   const GID = q.get('gid') || '0';
   const cacheKey = 'btcsig.journal.' + SHEET + '.' + GID;
   const msg = t => { const e = $('jMsg'); if (e) e.textContent = t || ''; };
+  const esc = s => String(s).replace(/[<>&"]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[m]));
 
   function readSheet() {
     return new Promise((ok, no) => {
@@ -2783,7 +2814,12 @@ openStreams(); tick(); setInterval(tick, 15000);
     if (t.endsWith('%')) t = t.slice(0, -1);
     return /^-?\d*\.?\d+$/.test(t) ? +t : null;
   };
-  const money = v => (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  const money = v => {
+    if (v == null) return '—';
+    const a = Math.abs(v), digits = a < 100 && a % 1 ? 2 : 0;
+    const body = '$' + a.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return v < 0 ? '−' + body : v > 0 ? '+' + body : body;
+  };
 
   function grid(d) {
     const t = d && d.table;
@@ -2809,35 +2845,126 @@ openStreams(); tick(); setInterval(tick, 15000);
     return { cols, rows };
   }
 
-  function render(g, at) {
+  // One session per dated column. The footer block is found by its own labels, so
+  // adding a trade or a session in the sheet needs no change here.
+  function parse(g) {
     const { cols, rows } = g;
-    const numeric = cols.map((c, i) => rows.filter(r => num(r[i]) != null).length > cols.length * 0 && rows.filter(r => num(r[i]) != null).length >= Math.max(2, rows.length * 0.6));
-    const th = cols.map(c => '<th>' + (c || '') + '</th>').join('');
-    const body = rows.map(r => '<tr>' + r.map((c, i) => '<td' + (numeric[i] ? ' class="n"' : '') + '>' + (c == null ? '' : String(c).replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))) + '</td>').join('') + '</tr>').join('');
-    $('jTable').innerHTML = '<thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody>';
-
-    const pnlAt = cols.findIndex(c => /p&?l|pnl|profit|net|result|gain/i.test(c) && numeric[cols.indexOf(c)]);
-    const rAt = cols.findIndex(c => /^(r|r multiple|risk multiple)$/i.test(String(c).trim()));
-    const stats = [];
-    if (pnlAt >= 0) {
-      const vals = rows.map(r => num(r[pnlAt])).filter(v => v != null);
-      const wins = vals.filter(v => v > 0).length, losses = vals.filter(v => v < 0).length;
-      const total = vals.reduce((a, b) => a + b, 0);
-      stats.push(['Net', money(total), total >= 0 ? 'up' : 'down']);
-      stats.push(['Trades', String(vals.length), '']);
-      stats.push(['Win rate', vals.length ? Math.round(wins / vals.length * 100) + '%' : '—', '']);
-      if (vals.length) {
-        stats.push(['Best', money(Math.max(...vals)), 'up']);
-        stats.push(['Worst', money(Math.min(...vals)), 'down']);
+    const label = i => String((rows[i] && rows[i][0]) || '').trim().toLowerCase();
+    const at = re => rows.findIndex((_, i) => re.test(label(i)));
+    const totalRow = at(/^total/), wonRow = at(/^won/), lostRow = at(/^lost/), wrRow = at(/^win\s*rate/);
+    const end = totalRow > 0 ? totalRow : rows.length;
+    const sessions = [];
+    for (let c = 1; c < cols.length; c++) {
+      const date = String(cols[c] || '').trim();
+      if (!date || !/\d/.test(date)) continue;      // the percent columns carry no date
+      const trades = [], notes = [];
+      for (let r = 1; r < end; r++) {
+        const v = rows[r] ? rows[r][c] : null;
+        const n = num(v);
+        if (n != null) trades.push(n);
+        else if (v != null && String(v).trim()) notes.push(String(v).trim());
       }
+      const cell = i => (i >= 0 && rows[i] ? rows[i][c] : null);
+      const won = num(cell(wonRow)), lost = num(cell(lostRow));
+      const total = num(cell(totalRow));
+      if (!trades.length && !total && !notes.length) continue;   // a date waiting for its first trade
+      sessions.push({
+        date, trades,
+        total: total != null ? total : trades.reduce((a, b) => a + b, 0),
+        won: won != null ? won : trades.filter(v => v > 0).length,
+        lost: lost != null ? lost : trades.filter(v => v < 0).length,
+        wr: num(cell(wrRow)),
+        note: notes.join(' · '),
+      });
     }
-    if (rAt >= 0) {
-      const vals = rows.map(r => num(r[rAt])).filter(v => v != null);
-      if (vals.length) stats.push(['Average R', (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2), '']);
-    }
-    $('jStats').innerHTML = stats.map(([k, v, cls]) => '<div class="jstat ' + cls + '">' + v + '<span>' + k + '</span></div>').join('');
-    $('jWhen').textContent = rows.length + ' rows · read ' + new Date(at).toLocaleString();
-    $('jTable').closest('.jwrap').hidden = !rows.length;
+    return sessions;
+  }
+
+  function stats(s) {
+    const sum = f => s.reduce((a, x) => a + f(x), 0);
+    const net = sum(x => x.total), wins = sum(x => x.won), losses = sum(x => x.lost);
+    const all = s.flatMap(x => x.trades);
+    const up = all.filter(v => v > 0), down = all.filter(v => v < 0);
+    const gw = up.reduce((a, b) => a + b, 0), gl = -down.reduce((a, b) => a + b, 0);
+    return {
+      net, wins, losses, n: wins + losses,
+      wr: wins + losses ? wins / (wins + losses) : null,
+      pf: gl ? gw / gl : null,
+      avgUp: up.length ? gw / up.length : null, avgDown: down.length ? gl / down.length : null,
+      best: s.reduce((a, x) => (x.total > a.total ? x : a), s[0]),
+      worst: s.reduce((a, x) => (x.total < a.total ? x : a), s[0]),
+    };
+  }
+
+  function tiles(s, st) {
+    const tile = (label, value, cls) => '<div class="jtile ' + (cls || '') + '"><b>' + value + '</b><span>' + label + '</span></div>';
+    const side = st.net >= 0 ? 'up' : 'down';
+    return [
+      tile(s.length + ' sessions · ' + st.n + ' trades', money(st.net), 'net ' + side),
+      tile('win rate', st.wr == null ? '—' : Math.round(st.wr * 100) + '%'),
+      tile('profit factor', st.pf == null ? '—' : st.pf.toFixed(2)),
+      tile('avg win / loss', st.avgUp == null || st.avgDown == null ? '—' : money(st.avgUp) + ' / ' + money(st.avgDown)),
+      tile('best · ' + st.best.date, money(st.best.total), 'up'),
+      tile('worst · ' + st.worst.date, money(st.worst.total), 'down'),
+    ].join('');
+  }
+
+  function curve(s, st) {
+    const run = []; let acc = 0;
+    for (const x of s) run.push(acc += x.total);
+    const w = 600, h = 96, pad = 6;
+    const lo = Math.min(0, ...run), hi = Math.max(0, ...run), span = hi - lo || 1;
+    const X = i => pad + i * (w - pad * 2) / Math.max(1, run.length - 1);
+    const Y = v => h - pad - (v - lo) / span * (h - pad * 2);
+    const line = run.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+    const area = line + ' L' + X(run.length - 1).toFixed(1) + ',' + Y(0).toFixed(1) + ' L' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' Z';
+    const tint = st.net >= 0 ? 'var(--up)' : 'var(--down)';
+    return '<div class="jchead"><span>Running total · ' + esc(s[0].date) + ' → ' + esc(s[s.length - 1].date) + '</span><span>' + s.length + ' sessions</span></div>' +
+      '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-label="Running total after each session">' +
+      '<defs><linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + tint + '" stop-opacity=".3"/><stop offset="1" stop-color="' + tint + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + area + '" fill="url(#jfill)"/>' +
+      '<line x1="0" x2="' + w + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="var(--line2)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + line + '" fill="none" stroke="' + tint + '" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + X(run.length - 1).toFixed(1) + '" cy="' + Y(run[run.length - 1]).toFixed(1) + '" r="3" fill="' + tint + '"/>' +
+      '</svg>';
+  }
+
+  // Newest session first: that is the one you look at. Open one to see its trades.
+  const monthOf = d => { const m = +String(d).split('/')[0]; return m >= 1 && m <= 12 ? new Date(2000, m - 1, 1).toLocaleString(undefined, { month: 'long' }) : ''; };
+  function sessions(s) {
+    const top = Math.max(...s.map(x => Math.abs(x.total)), 1);
+    let month = '';
+    return s.slice().reverse().map(x => {
+      const head = monthOf(x.date) !== month ? '<div class="jmonth">' + esc(month = monthOf(x.date)) + '</div>' : '';
+      const cls = x.total >= 0 ? 'up' : 'down', n = x.won + x.lost;
+      const wr = n ? Math.round(x.won / n * 100) + '% won' : '';
+      return head + '<details class="jsess"><summary>' +
+        '<span class="d">' + esc(x.date) + '</span>' +
+        '<span class="p ' + cls + '">' + money(x.total) + '</span>' +
+        '<span class="m">' + n + (n === 1 ? ' trade' : ' trades') + (wr ? ' · ' + wr : '') + (x.note ? ' · ' + esc(x.note) : '') + '</span>' +
+        '<span class="bar"><i class="' + cls + '" style="width:' + Math.max(3, Math.abs(x.total) / top * 100).toFixed(1) + '%"></i></span>' +
+        '</summary><div class="jtrades">' +
+        (x.trades.length ? x.trades.map(v => '<span class="' + (v >= 0 ? 'up' : 'down') + '">' + money(v) + '</span>').join('') : '<span>No trades written down.</span>') +
+        '</div></details>';
+    }).join('');
+  }
+
+  function sheetTable(g) {
+    const { cols, rows } = g;
+    const numeric = cols.map((c, i) => rows.filter(r => num(r[i]) != null).length >= Math.max(2, rows.length * 0.6));
+    return '<thead><tr>' + cols.map(c => '<th>' + esc(c || '') + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map((c, i) => '<td' + (numeric[i] ? ' class="n"' : '') + '>' + (c == null ? '' : esc(c)) + '</td>').join('') + '</tr>').join('') +
+      '</tbody>';
+  }
+
+  function render(g, at) {
+    const s = parse(g), st = s.length ? stats(s) : null;
+    $('jHero').innerHTML = st ? tiles(s, st) : '';
+    $('jCurve').hidden = !(s.length > 1);
+    $('jCurve').innerHTML = s.length > 1 ? curve(s, st) : '';
+    $('jList').innerHTML = s.length ? sessions(s) : '<p class="out">The sheet has no dated columns yet. Put a date over a column of trades and press Reload.</p>';
+    $('jTable').innerHTML = sheetTable(g);
+    $('jWhen').textContent = s.length ? s.length + ' sessions · ' + s[0].date + ' → ' + s[s.length - 1].date + ' · read ' + new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     msg('');
   }
 
@@ -2854,7 +2981,7 @@ openStreams(); tick(); setInterval(tick, 15000);
       else {
         msg('Google will not hand the sheet to this page. In the sheet: Share → Anyone with the link → Viewer, then press Reload.');
         $('jWhen').textContent = '';
-        $('jTable').closest('.jwrap').hidden = true;
+        $('jHero').innerHTML = ''; $('jList').innerHTML = ''; $('jCurve').hidden = true;
       }
     }
   }
