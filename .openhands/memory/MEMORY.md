@@ -143,3 +143,7 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   50-avg → 52%; ATR < 0.85 → 48%. Price > 2 ATR from the 20 → 50% (no reversion). Volume > 1.5× → 50%; divergence
   (new high, RSI < 68) → 55% same as RSI alone (no extra). Implemented as `renderState()` → five tiles under the chart,
   always computed on `C['4h']`: gap meter, 5-TF stack, RSI, distance from the 20, ATR vs its 50-bar average.
+
+## btc-signals journal tab
+- Live sheet read needs the sheet shared "anyone with the link" (Google returns 401 otherwise). gviz JSONP: stub `google.visualization.Query.setResponse`, load the URL as a script; `responseHandler` is ignored.
+- Chart stacks: green = shorts wiped, red = longs wiped (match the legend).
