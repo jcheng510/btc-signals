@@ -1,8 +1,8 @@
 {
- "asOf": 1797624824103,
+ "asOf": 1797628298335,
  "window": {
-  "from": 1792440824103,
-  "to": 1797624824103
+  "from": 1792444298335,
+  "to": 1797628298335
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,21 +15,21 @@
  ],
  "study": {
   "bull": {
-   "n": 71,
+   "n": 72,
    "mean": [
-    -0.133,
+    -0.134,
     0.018,
-    -0.569
+    -0.573
    ],
    "median": [
-    -0.087,
+    -0.119,
     0.146,
     0.024
    ],
    "up": [
-    0.46,
+    0.45,
     0.51,
-    0.52
+    0.51
    ]
   },
   "bear": {
@@ -37,7 +37,7 @@
    "mean": [
     0.039,
     -0.105,
-    -0.703
+    -0.702
    ],
    "median": [
     -0.019,
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.036,
-    -0.147,
-    -0.899
+    -0.037,
+    -0.149,
+    -0.9
    ],
    "median": [
-    -0.024,
+    -0.025,
     -0.076,
-    -0.461
+    -0.464
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797627373620,
+   "title": "france adopts 2027 budget stablecoin tax crypto wallet obligations",
+   "url": "https://cointelegraph.com/news/france-adopts-2027-budget-stablecoin-tax-crypto-wallet-obligations",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797626609138,
+   "title": "sec staff grants relief bullish equiniti stock tokenization",
+   "url": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization",
+   "tone": "bull"
+  },
   {
    "t": 1797605036581,
    "title": "what happened in crypto today",
@@ -141,18 +153,6 @@
    "title": "base forms quantum security group with coinbase ledger and uniswap",
    "url": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap",
    "tone": "neutral"
-  },
-  {
-   "t": 1797541283786,
-   "title": "japans megabanks stablecoin trading approval report",
-   "url": "https://cointelegraph.com/news/japans-megabanks-stablecoin-trading-approval-report",
-   "tone": "bull"
-  },
-  {
-   "t": 1797539097673,
-   "title": "sp ranks ethereum lowest risk defi lending solana base",
-   "url": "https://cointelegraph.com/news/sp-ranks-ethereum-lowest-risk-defi-lending-solana-base",
-   "tone": "bear"
   }
  ]
 }
