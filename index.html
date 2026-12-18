@@ -138,6 +138,19 @@ h1{margin:0;font-size:18px;font-weight:700}
 .context .wallrow{padding:5px 7px;gap:0 6px}
 .context .wallrow b{font-size:14.5px}
 .context .wallrow .wlabel{max-width:58px;font-size:10px}
+.context .whead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0 4px}
+.context .whead h2{margin:0}
+.context .whead select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;font:600 10.5px var(--sans);padding:2px 4px}
+.whales{display:flex;flex-direction:column;gap:3px}
+.wrow{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.03);font-size:11.5px}
+.wrow.fresh{animation:wflash 2.6s ease-out}
+@keyframes wflash{0%{background:rgba(245,184,61,.34)}100%{background:rgba(255,255,255,.03)}}
+.wrow b{font:600 10px var(--sans);letter-spacing:.05em;padding:1px 5px;border-radius:4px}
+.wrow.buy b{background:rgba(61,220,151,.16);color:var(--up)}
+.wrow.sell b{background:rgba(255,107,138,.16);color:var(--down)}
+.wrow .usd{margin-left:auto;font-weight:600}
+.wrow.buy .usd{color:var(--up)} .wrow.sell .usd{color:var(--down)}
+.wrow i{font-style:normal;color:var(--muted);font-size:10.5px;min-width:56px;text-align:right}
 #book .leg{font-size:11.5px}
 #book .bwarn{font-size:11px}
 .chartcard{grid-column:1;grid-row:1;min-height:320px}
@@ -474,6 +487,15 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           </section>
 <section class="card context">
           <div id="levels" hidden></div>
+          <div class="whead"><h2>Whales</h2>
+            <select id="whaleMin" aria-label="Smallest print to show">
+              <option value="100000">$100k+</option>
+              <option value="250000">$250k+</option>
+              <option value="1000000">$1M+</option>
+              <option value="5000000">$5M+</option>
+            </select>
+          </div>
+          <div id="whaleBox" class="whales"></div>
           <h2>Headlines</h2>
           <div id="newsBox"></div>
           <div id="newsStudy"></div>
@@ -490,13 +512,14 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
   <div class="modal" id="alertBox" hidden role="dialog" aria-label="Alerts">
     <div class="card">
       <h2>Phone alerts</h2>
-      <p class="note" style="display:block">You get a push when a new call fires, and nothing else. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
+      <p class="note" style="display:block">You get a push when a new call fires or a whale prints, and nothing else. No noise about levels or news. They come through a free app called ntfy. This page sends them, so keep it open on one device, like a laptop.</p>
       <ol class="steps">
         <li>Install <b>ntfy</b> from the App Store or Google Play.</li>
         <li>Tap <b>+</b> and type this topic: <code class="num" id="topicName"></code> <button class="btn sm" id="copyTopic">Copy</button></li>
       </ol>
       <p class="note" style="display:block">Or open <a id="topicLink" target="_blank" rel="noopener"></a> on any device and tap Subscribe.</p>
       <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
+      <label class="check"><input type="checkbox" id="whaleAlerts"> Push when a whale prints</label>
       <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
       <button class="btn" id="closeAlerts">Close</button>
     </div>
@@ -1275,6 +1298,49 @@ function series(kind, key) {
   for (const p of live) { const b = Math.floor(p.t / ms) * ms, o = m.get(b); if (kind === 'cvd') { const q = o || { t: b, buy: 0, sell: 0 }; q.buy += p.buy; q.sell += p.sell; m.set(b, q); } else m.set(b, { t: b, oi: p.oi }); }
   return hist.concat([...m.values()].filter(p => p.t > lastH));
 }
+// Whales: the biggest prints on the OKX perp books, newest first. A print past the
+// bar lands in the panel and, when alerts are on, on your phone. The socket is the
+// one already feeding buy minus sell, so this costs no extra connection.
+const Whales = (() => {
+  const KEY = 'btcsig.whales', MIN = 'btcsig.whaleMin';
+  let list = store.get(KEY, []) || [], lastPush = 0;
+  const min = () => +store.get(MIN, 250000);
+  const usdTxt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : '$' + Math.round(v / 1e3) + 'k');
+  const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  function draw(fresh) {
+    const box = $('whaleBox'); if (!box) return;
+    const rows = list.filter(x => x.usd >= min()).slice(0, 12);
+    box.innerHTML = rows.length ? rows.map(x =>
+      '<div class="wrow ' + (x.buy ? 'buy' : 'sell') + (x.id === fresh ? ' fresh' : '') + '">' +
+      '<b>' + (x.buy ? 'BUY' : 'SELL') + '</b>' +
+      '<span class="sz num">' + x.btc.toFixed(x.btc < 10 ? 2 : 1) + ' BTC</span>' +
+      '<span class="usd num">' + usdTxt(x.usd) + '</span>' +
+      '<i>' + clock(x.t) + '</i></div>').join('')
+      : '<p class="sub">Listening to OKX perps. Prints past ' + usdTxt(min()) + ' land here. If OKX is blocked where you are, this stays quiet.</p>';
+  }
+
+  function add(instId, px, usdv, side, ts, tradeId) {
+    if (!(usdv >= min()) || !(px > 0)) return;
+    const id = instId + ':' + tradeId;
+    if (list.some(x => x.id === id)) return;
+    list.unshift({ id, t: ts, buy: side === 'buy', usd: usdv, btc: usdv / px });
+    list = list.slice(0, 40);
+    store.set(KEY, list);
+    draw(id);
+    const now = Date.now();
+    if (store.get('btcsig.whalePush', true) && now - ts < 60e3 && usdv >= Math.max(min(), 5e5) && now - lastPush > 20e3) {
+      lastPush = now;
+      sendAlert('whale' + id, 'Whale ' + (side === 'buy' ? 'buy' : 'sell') + ' ' + usdTxt(usdv),
+        (usdv / px).toFixed(2) + ' BTC at $' + Math.round(px).toLocaleString() + ' on OKX', 'whale');
+    }
+  }
+
+  const sel = $('whaleMin');
+  if (sel) { sel.value = String(min()); sel.addEventListener('change', () => { store.set(MIN, +sel.value); draw(); }); }
+  draw();
+  return { add };
+})();
 // Live liquidation streams. If an exchange is blocked where you are, it just stays quiet.
 function openStreams() {
   const ws = (name, url, onOpen, onMsg) => {
@@ -1285,7 +1351,7 @@ function openStreams() {
     go();
   };
   ws('OKX', 'wss://ws.okx.com:8443/ws/v5/public', s => { s.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: 'BTC-USDT-SWAP' }, { channel: 'trades', instId: 'BTC-USD-SWAP' }] })); setInterval(() => { try { s.send('ping'); } catch {} }, 25000); },
-    d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy'); } });
+    d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy'); Whales.add(x.instId, +x.px, usdv, x.side, +x.ts, x.tradeId); } });
   ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@forceOrder', null, d => { const o = d.o; if (o) addLiq('Binance', o.S === 'SELL' ? 1 : -1, +o.ap || +o.p, (+o.ap || +o.p) * +o.q, +o.T); });
   ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
     d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
@@ -2283,6 +2349,8 @@ const TOPIC = 'btcsig-jc-20ccea8869';
 $('topicName').textContent = TOPIC; $('topicLink').href = 'https://ntfy.sh/' + TOPIC; $('topicLink').textContent = 'ntfy.sh/' + TOPIC;
 $('alertBtn').addEventListener('click', () => { $('alertBox').hidden = false; $('browserAlerts').checked = store.get('btcsig.balerts', false); $('phoneAlerts').checked = store.get('btcsig.push', true); });
 $('phoneAlerts').addEventListener('change', e => store.set('btcsig.push', e.target.checked));
+$('whaleAlerts').checked = store.get('btcsig.whalePush', true);
+$('whaleAlerts').addEventListener('change', e => store.set('btcsig.whalePush', e.target.checked));
 $('closeAlerts').addEventListener('click', () => { $('alertBox').hidden = true; });
 $('alertBox').addEventListener('click', e => { if (e.target.id === 'alertBox') $('alertBox').hidden = true; });
 $('copyTopic').addEventListener('click', async () => { try { await navigator.clipboard.writeText(TOPIC); $('copyTopic').textContent = 'Copied'; } catch { $('copyTopic').textContent = 'Select and copy'; } });
