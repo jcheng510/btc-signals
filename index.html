@@ -397,10 +397,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
 <div class="rail">
 <section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div>
 <div class="prac" id="practiceCard">
-          <h2>Practice</h2>
-          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
           <div class="ticket">
-            <button class="btn main wide" id="takeCall">Take the call</button>
             <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
             <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
             <label for="pTgt">Take profit<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
@@ -424,7 +421,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
           <p class="out" id="hedge"></p>
           </div>
-<div class="real" id="real" hidden>
+          <div class="real" id="real" hidden>
             <div class="rhead"><b>Real account</b><span class="rtag" id="rTag">off</span></div>
             <div class="rbody" id="rBody">Not connected.</div>
             <div class="rbtns"><button class="btn sm" id="rOpen">Trade for real</button><button class="btn sm" id="rFlat" hidden>Flatten</button><button class="btn sm" id="rOff">Turn off</button></div>
@@ -2063,16 +2060,6 @@ async function syncPush() {
   PS.savedAt = Date.now();
   try { await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) }); } catch {}
 }
-$('pSync').addEventListener('click', () => {
-  const url = prompt('Sync server address, like https://your-sync.onrender.com. Leave it empty to stop syncing.', SYNC ? SYNC.url : '');
-  if (url == null) return;
-  if (!url.trim()) { SYNC = null; store.set('btcsig.sync', null); pMsg('Sync is off. This device keeps its own book.'); return; }
-  const code = prompt('Sync code. Use the same code on your phone and your laptop.', SYNC ? SYNC.code : Math.random().toString(36).slice(2, 12));
-  if (!code || !/^[a-z0-9]{6,40}$/.test(code.trim())) { pMsg('A sync code is 6 or more letters and numbers.'); return; }
-  SYNC = { url: url.trim(), code: code.trim() };
-  store.set('btcsig.sync', SYNC);
-  syncPull(); pMsg('Syncing. Use this code on your other device.');
-});
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
@@ -2169,10 +2156,6 @@ function paper() {
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
   const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
   const st = $('pstats'); if (st) { st.replaceChildren(); st.hidden = true; }
-  const tc = $('takeCall');
-  tc.hidden = !R.plan;
-  tc.disabled = !R.plan || R.plan.open;
-  tc.textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : '';
   book();
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
@@ -2192,12 +2175,6 @@ function paper() {
     r.append(m, el('span', 'p ' + (h.pnl > 0 ? 'w' : 'l'), money(h.pnl, true))); hb.append(r);
   }
 }
-$('takeCall').addEventListener('click', () => {
-  const p = R && R.plan; if (!p) return;
-  const rp = parseFloat($('riskp').value) || 1, eq = PS.bal + PS.pos.reduce((s, x) => s + upnl(x), 0);
-  const tp = planTp(p);
-  openTrade(p.side, eq * rp / 100 / p.risk, p.stop, p.t1, (tp && tp.px) || p.t2, p.trend ? 'trend' : 'call');
-});
 const manual = side => {
   const amt = parseFloat($('pAmt').value), s = parseFloat($('pStop').value), g = parseFloat($('pTgt').value);
   if (!(amt > 0)) return pMsg('Type an amount in dollars.');
@@ -2206,11 +2183,6 @@ const manual = side => {
   openTrade(side, amt / R.price, s || null, g || null, null, 'manual');
 };
 $('pBuy').addEventListener('click', () => manual(1)); $('pSell').addEventListener('click', () => manual(-1));
-let resetArm = 0;
-$('pReset').addEventListener('click', () => {
-  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); $('pReset').textContent = 'Tap again to wipe all practice trades'; return; }
-  PS = P0(); pSave(); $('pReset').textContent = 'Reset practice account'; pMsg('Practice account reset to $10,000.'); paper();
-});
 for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null) $(id).value = v; $(id).addEventListener('input', () => store.set('btcsig.' + id, $(id).value)); }
 
 
@@ -2269,10 +2241,6 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pack(obj) { const s = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64u(await new Response(s).arrayBuffer()); }
 async function unpack(str) { const s = new Blob([unb64u(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(s).text()); }
-$('pExport').addEventListener('click', async () => {
-  try { const link = location.origin + location.pathname + '#trades-' + await pack(PS); await navigator.clipboard.writeText(link); pMsg('Link copied. Open it on your other device to add these trades there.'); }
-  catch { pMsg("Couldn't copy the link here. Try again from Chrome or Safari."); }
-});
 (async () => {
   if (!location.hash.startsWith('#trades-')) return;
   let inc; try { inc = await unpack(location.hash.slice(8)); } catch { return; }
