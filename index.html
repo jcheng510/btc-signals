@@ -130,6 +130,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal .jarow input{flex:1;min-width:0;font:13px var(--mono);padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 #journal .jarow input::placeholder{color:var(--muted)}
 #journal .jadd .out{margin:0}
+#journal .jcopy{display:flex;gap:6px}
+#journal .jnote{margin:0;font-size:11px;color:var(--muted)}
 @media(max-width:899px){#journal .jtop{grid-template-columns:minmax(0,1fr)}}
 #story{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #story[hidden]{display:none}
@@ -604,6 +606,12 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <input id="fPnl" inputmode="decimal" placeholder="P&L $">
           <button class="btn sm main" id="fAdd">Add</button>
         </div>
+        <div class="jcopy">
+          <button class="btn sm" id="jSave">Save a copy</button>
+          <button class="btn sm" id="jLoad">Load</button>
+          <input type="file" id="jFile" accept="application/json,.json" hidden>
+        </div>
+        <p class="jnote">Kept in this browser. Save a copy to move it to another device.</p>
         <p class="out" id="jMsg"></p>
       </aside>
     </div>
@@ -2625,6 +2633,7 @@ positioning(); setInterval(positioning, 3e5);
 openStreams(); tick(); setInterval(tick, 15000);
 </script>
 <script src="trade.js"></script>
+<script src="journal.js"></script>
 <script>
 // Real trading on Hyperliquid. Off by default: the panel only appears when the
 // page is opened with ?trade=1 or a key was connected on this device.
@@ -3111,11 +3120,8 @@ openStreams(); tick(); setInterval(tick, 15000);
     $('jWhen').textContent = trades.length ? trades.length + (trades.length === 1 ? ' trade' : ' trades') + ' · ' + days + (days === 1 ? ' day' : ' days') : 'No trades yet.';
   }
 
-  // People paste "$1,250" or "−$850" as often as they type a number.
-  const pnlNum = v => { const t = String(v == null ? '' : v).replace(/[$,\s]/g, '').replace('\u2212', '-'); return t === '' || !isFinite(+t) ? null : +t; };
-
   function addTrade() {
-    const pnl = pnlNum($('fPnl').value);
+    const pnl = JournalFile.amount($('fPnl').value);
     if (pnl == null) { msg('Type the P&L for this trade.'); return; }
     trades.push({ id: uid(), d: picked, pnl });
     save();
@@ -3234,6 +3240,30 @@ openStreams(); tick(); setInterval(tick, 15000);
   });
   $('fAdd').addEventListener('click', addTrade);
   $('fPnl').addEventListener('keydown', e => { if (e.key === 'Enter') addTrade(); });
+
+  $('jSave').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(JournalFile.pack(trades), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'journal-' + today() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    msg('Saved ' + a.download + ' · ' + trades.length + (trades.length === 1 ? ' trade' : ' trades') + ', ' + Math.round(blob.size / 1024) + ' KB.');
+  });
+  $('jLoad').addEventListener('click', () => $('jFile').click());
+  $('jFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const got = JournalFile.parse(await f.text());
+      const m = JournalFile.merge(trades, got.trades);
+      trades = m.trades; save(); render();
+      msg(m.added ? 'Added ' + m.added + (m.added === 1 ? ' trade' : ' trades') + ' from ' + f.name + '.' : 'Nothing new in ' + f.name + '.');
+    } catch (err) {
+      msg(err && err.message ? err.message : 'That file could not be read.');
+    }
+  });
   const go = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); render(); };
   $('jPrev').addEventListener('click', () => go(-1));
   $('jNext').addEventListener('click', () => go(1));
