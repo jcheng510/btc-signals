@@ -1,8 +1,8 @@
 {
- "asOf": 1797567357577,
+ "asOf": 1797570819735,
  "window": {
-  "from": 1792383357577,
-  "to": 1797567357577
+  "from": 1792386819735,
+  "to": 1797570819735
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.038,
-    -0.15,
-    -0.884
+    -0.037,
+    -0.151,
+    -0.885
    ],
    "median": [
     -0.025,
-    -0.074,
-    -0.4
+    -0.076,
+    -0.402
    ],
    "up": [
     0.47,
@@ -71,6 +71,12 @@
  },
  "now": [
   {
+   "t": 1797570290496,
+   "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
+   "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
+   "tone": "bull"
+  },
+  {
    "t": 1797562217211,
    "title": "coinbase joins okx in offering retail perpetual futures in australia",
    "url": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia",
@@ -80,12 +86,6 @@
    "t": 1797553677657,
    "title": "block agrees to 964m penalty over cash app anti money laundering failures",
    "url": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797544761165,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
   },
   {
