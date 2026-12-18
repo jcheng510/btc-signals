@@ -1,8 +1,8 @@
 {
- "asOf": 1797628298335,
+ "asOf": 1797635519380,
  "window": {
-  "from": 1792444298335,
-  "to": 1797628298335
+  "from": 1792451519380,
+  "to": 1797635519380
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,19 +17,19 @@
   "bull": {
    "n": 72,
    "mean": [
-    -0.134,
+    -0.122,
     0.018,
-    -0.573
+    -0.56
    ],
    "median": [
-    -0.119,
+    -0.087,
     0.146,
-    0.024
+    0.07
    ],
    "up": [
-    0.45,
+    0.47,
     0.51,
-    0.51
+    0.53
    ]
   },
   "bear": {
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.037,
-    -0.149,
-    -0.9
+    -0.038,
+    -0.151,
+    -0.901
    ],
    "median": [
     -0.025,
-    -0.076,
+    -0.077,
     -0.464
    ],
    "up": [
@@ -71,6 +71,30 @@
  },
  "now": [
   {
+   "t": 1797631901311,
+   "title": "binance restricts kucoin transactions following eu sanctions",
+   "url": "https://cointelegraph.com/news/binance-restricts-kucoin-transactions-following-eu-sanctions",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797631136540,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797629644163,
+   "title": "bittensor upgrades to quantum resistant signatures with emergency kill switch",
+   "url": "https://cointelegraph.com/news/bittensor-upgrades-to-quantum-resistant-signatures-with-emergency-kill-switch",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797628527352,
+   "title": "texas adopts new power grid fees bitcoin miners ai data centers",
+   "url": "https://cointelegraph.com/news/texas-adopts-new-power-grid-fees-bitcoin-miners-ai-data-centers",
+   "tone": "neutral"
+  },
+  {
    "t": 1797627373620,
    "title": "france adopts 2027 budget stablecoin tax crypto wallet obligations",
    "url": "https://cointelegraph.com/news/france-adopts-2027-budget-stablecoin-tax-crypto-wallet-obligations",
@@ -81,12 +105,6 @@
    "title": "sec staff grants relief bullish equiniti stock tokenization",
    "url": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization",
    "tone": "bull"
-  },
-  {
-   "t": 1797605036581,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1797604654359,
@@ -134,24 +152,6 @@
    "t": 1797573988783,
    "title": "solana founder q1 2027 quantum resistant consensus finality",
    "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797562217211,
-   "title": "coinbase joins okx in offering retail perpetual futures in australia",
-   "url": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797553677657,
-   "title": "block agrees to 964m penalty over cash app anti money laundering failures",
-   "url": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797544515213,
-   "title": "base forms quantum security group with coinbase ledger and uniswap",
-   "url": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap",
    "tone": "neutral"
   }
  ]
