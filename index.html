@@ -85,7 +85,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 .tabs button{background:none;border:0;color:var(--muted);font:600 11.5px var(--sans);padding:4px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected="true"]{color:#0b0818;background:linear-gradient(90deg,var(--violet),var(--pink))}
-.body[hidden],section.top[hidden]{display:none}
+.body[hidden],section.top[hidden],.cols[hidden],.colmain[hidden]{display:none}
 #journal{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #journal[hidden]{display:none}
 #journal .jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -138,6 +138,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal .up{color:var(--up)} #journal .down{color:var(--down)}
 @media (max-width:560px){#journal .jday{min-height:46px;padding:3px 4px} #journal .jday .dc{display:none} #journal .jday .dp{font-size:11px} #journal .jnav b{min-width:0;font-size:12px}}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.cols{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.colmain{display:flex;flex-direction:column;gap:8px;min-height:0}
 .context{font-size:12px;overflow-x:hidden}
 .context h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 0 4px}
 .context h2:first-child{margin-top:0}
@@ -323,13 +325,16 @@ a{color:var(--accent)}
 .fine{color:var(--muted);font-size:11px;margin-top:auto;padding-top:8px}
 .gap{height:10px;flex:none}
 /* Wide screens: chart and context side by side */
-@media(min-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
-.rail{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#4a3f86 transparent}
+@media(min-width:900px){.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:stretch}
+.colmain{min-height:0}
+.workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
+.rail{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#4a3f86 transparent}
 /* Cards keep their height, so the rail scrolls instead of squeezing the last card. */
 .rail>*{flex:0 0 auto}
 .rail::-webkit-scrollbar{width:8px}
 .rail::-webkit-scrollbar-thumb{background:#4a3f86;border-radius:4px}
 .rail::-webkit-scrollbar-track{background:transparent}}
+.cols[hidden]{display:none}
 @media(min-width:900px){.context,.btcard{min-height:0;overflow:hidden}}
 .prac{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
 .real{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
@@ -393,6 +398,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
     </div>
   </header>
 
+  <div class="cols"><div class="colmain">
   <section class="card top" aria-live="polite">
     <div class="toprow">
     <div class="call">
@@ -462,7 +468,10 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             </div>
         </section>
 
-<div class="rail">
+</div>
+</div>
+</div>
+    <div class="rail">
 <section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div>
 <div class="prac" id="practiceCard">
           <div class="ticket">
@@ -515,7 +524,6 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <div id="posBox" class="sub">No flow read yet.</div>
         </section>
 
-        </div>
     </div>
   </div>
 
@@ -3254,8 +3262,7 @@ openStreams(); tick(); setInterval(tick, 15000);
     const tab = v === 'journal' || v === 'story' ? v : 'signals';
     $('journal').hidden = tab !== 'journal';
     $('story').hidden = tab !== 'story';
-    document.querySelector('section.top').hidden = tab !== 'signals';
-    document.querySelector('.body').hidden = tab !== 'signals';
+    document.querySelector('.cols').hidden = tab !== 'signals';
     $('vSignals').setAttribute('aria-selected', String(tab === 'signals'));
     $('vJournal').setAttribute('aria-selected', String(tab === 'journal'));
     $('vStory').setAttribute('aria-selected', String(tab === 'story'));
