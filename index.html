@@ -127,6 +127,14 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal .jform input[type=date]{width:136px}
 #journal .jform input.note{width:170px}
 #journal .jform input::placeholder{color:var(--muted)}
+#story{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#story[hidden]{display:none}
+#story .jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#story .jhead h2{margin:0}
+#story .jnav{margin-left:auto;display:flex;align-items:center;gap:4px}
+#story .swrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0 2px}
+#story canvas{position:static;width:auto;height:calc(100dvh - 170px);max-width:100%;border-radius:12px;border:1px solid var(--line);background:#0b0818}
+@media (max-width:899px){#story canvas{height:auto;width:100%;max-width:420px}}
 #journal .up{color:var(--up)} #journal .down{color:var(--down)}
 @media (max-width:560px){#journal .jday{min-height:46px;padding:3px 4px} #journal .jday .dc{display:none} #journal .jday .dp{font-size:11px} #journal .jnav b{min-width:0;font-size:12px}}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
@@ -376,6 +384,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
     <nav class="tabs" role="tablist" aria-label="View">
       <button role="tab" id="vSignals" aria-selected="true">Signals</button>
       <button role="tab" id="vJournal" aria-selected="false">Journal</button>
+      <button role="tab" id="vStory" aria-selected="false">Story</button>
     </nav>
     <div class="headline" id="verdict" hidden></div>
     <div style="margin-left:auto">
@@ -580,6 +589,14 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
     <div class="jcal" id="jCal"></div>
     <div id="jDay"></div>
     <p class="out" id="jMsg"></p>
+  </section>
+  <section class="card" id="story" hidden>
+    <div class="jhead">
+      <h2>Story</h2>
+      <span class="sub">A 1080 × 1920 image of every month you traded. Save it and post it.</span>
+      <div class="jnav"><button class="btn sm main" id="stSave">Save image</button></div>
+    </div>
+    <div class="swrap"><canvas id="stCv" width="1080" height="1920" aria-label="Trading journal summary"></canvas></div>
   </section>
 </main>
 
@@ -2928,6 +2945,91 @@ openStreams(); tick(); setInterval(tick, 15000);
     ].join('');
   }
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // One entry per month traded, with each day's net, oldest first.
+  function byMonth() {
+    const m = new Map();
+    for (const t of trades) {
+      const d = String(t.d || ''), k = d.slice(0, 7);
+      if (k.length !== 7) continue;
+      const o = m.get(k) || { k, y: +k.slice(0, 4), mo: +k.slice(5, 7) - 1, net: 0, n: 0, days: new Map() };
+      const p = +t.pnl || 0;
+      o.net += p; o.n++;
+      o.days.set(+d.slice(8, 10), (o.days.get(+d.slice(8, 10)) || 0) + p);
+      m.set(k, o);
+    }
+    return [...m.values()].sort((a, b) => (a.k < b.k ? -1 : 1));
+  }
+  // The share image: every month, its traded days as boxes, sized for a phone story.
+  function story() {
+    const cv = $('stCv'); if (!cv) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, M = 72;
+    const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const up = '#2fd08a', dn = '#ff5d6c', ink = '#e9eefb', dim = '#8b93b5', accent = '#9aa8ff';
+    const bg = g.createLinearGradient(0, 0, W * 0.5, H);
+    bg.addColorStop(0, '#0b0818'); bg.addColorStop(0.5, '#181033'); bg.addColorStop(1, '#0b0818');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(M + 220, 300, 10, M + 220, 300, 560);
+    glow.addColorStop(0, 'rgba(154,168,255,.15)'); glow.addColorStop(1, 'rgba(154,168,255,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+
+    const st = stats(trades), ms = byMonth(), days = byDay();
+    const first = ms[0], lastM = ms[ms.length - 1];
+    const range = first ? MONTHS[first.mo] + ' ' + first.y + ' – ' + MONTHS[lastM.mo] + ' ' + lastM.y : 'no trades yet';
+    g.fillStyle = ink; g.font = '700 58px ' + SANS; g.fillText('BTC Signals', M, 150);
+    g.fillStyle = accent; g.font = '500 29px ' + SANS; g.fillText('Trading journal · ' + range, M, 200);
+
+    g.fillStyle = dim; g.font = '600 23px ' + SANS; g.fillText('NET', M, 288);
+    g.fillStyle = st.net >= 0 ? up : dn; g.font = '700 112px ' + MONO;
+    g.fillText(st.n ? money(st.net) : '—', M, 392);
+
+    let fx = M;
+    for (const [k, v] of [['win rate', st.wr == null ? '—' : Math.round(st.wr * 100) + '%'], ['trades', String(st.n)], ['days', String(days.size)], ['profit factor', st.pf == null ? '—' : st.pf.toFixed(2)]]) {
+      g.fillStyle = ink; g.font = '700 38px ' + MONO; g.fillText(v, fx, 474);
+      const vw = g.measureText(v).width;
+      g.fillStyle = dim; g.font = '600 20px ' + SANS; g.fillText(k, fx, 506);
+      fx += Math.max(vw, g.measureText(k).width) + 50;
+    }
+
+    const cols = ms.length <= 6 ? 2 : ms.length <= 12 ? 3 : 4, gap = 26;
+    const bw = (W - M * 2 - gap * (cols - 1)) / cols, top = 570, bandEnd = 1700;
+    const rows = Math.max(1, Math.ceil(ms.length / cols));
+    const rowH = (bandEnd - top - gap * (rows - 1)) / rows;
+    const cell = Math.max(16, Math.min(64, (bw - 10) / 7, (rowH - 84) / 6));
+    const blockH = 84 + cell * 6;
+    const offset = Math.max(0, (bandEnd - top - (rows * blockH + gap * (rows - 1))) / 2);
+    ms.forEach((m, i) => {
+      const cx = M + (i % cols) * (bw + gap), cy = top + offset + Math.floor(i / cols) * (blockH + gap);
+      g.fillStyle = ink; g.font = '700 28px ' + SANS; g.fillText(MONTHS[m.mo] + ' ' + m.y, cx, cy + 26);
+      const nw = g.measureText(MONTHS[m.mo] + ' ' + m.y).width;
+      g.fillStyle = m.net >= 0 ? up : dn; g.font = '700 26px ' + MONO;
+      g.fillText(short(m.net), cx + nw + 10, cy + 26);
+      g.fillStyle = 'rgba(139,147,181,.65)'; g.font = '600 14px ' + SANS;
+      for (let d = 0; d < 7; d++) { g.textAlign = 'center'; g.fillText('MTWTFSS'[d], cx + d * cell + cell / 2, cy + 56); }
+      g.textAlign = 'left';
+      const lead = (new Date(m.y, m.mo, 1).getDay() + 6) % 7, lastDay = new Date(m.y, m.mo + 1, 0).getDate();
+      const maxAbs = Math.max(1, ...[...m.days.values()].map(Math.abs));
+      for (let d = 1; d <= lastDay; d++) {
+        const v = m.days.get(d); if (v == null) continue;
+        const slot = lead + d - 1, r = Math.floor(slot / 7), c = slot % 7;
+        const x0 = cx + c * cell, y0 = cy + 68 + r * cell, f = Math.min(1, Math.abs(v) / maxAbs);
+        g.fillStyle = v >= 0 ? 'rgba(47,208,138,' + (0.28 + 0.72 * f) + ')' : 'rgba(255,93,108,' + (0.28 + 0.72 * f) + ')';
+        g.beginPath(); g.roundRect(x0 + 1.5, y0 + 1.5, cell - 3, cell - 3, 6); g.fill();
+        if (cell >= 22) {
+          g.fillStyle = 'rgba(11,8,24,.85)'; g.font = '700 ' + Math.round(cell * 0.42) + 'px ' + SANS; g.textAlign = 'center';
+          g.fillText(String(d), x0 + cell / 2, y0 + cell / 2 + cell * 0.15); g.textAlign = 'left';
+        }
+      }
+    });
+
+    if (!ms.length) { g.fillStyle = dim; g.font = '600 34px ' + SANS; g.fillText('Log a trade and the months show up here.', M, top + 40); }
+    g.fillStyle = dim; g.font = '600 22px ' + SANS; g.fillText('Every box is a day traded · green up, red down', M, H - 150);
+    g.fillStyle = accent; g.font = '700 28px ' + SANS; g.fillText('jcheng510.github.io/btc-signals', M, H - 96);
+    const R = e => JSON.stringify(e.getBoundingClientRect());
+
+  }
   function calendar() {
     const y = month.getFullYear(), m = month.getMonth();
     const lead = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -3134,22 +3236,36 @@ openStreams(); tick(); setInterval(tick, 15000);
   $('jAdd').addEventListener('click', () => { const f = $('fEntry'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } });
 
   const setView = v => {
-    const journal = v === 'journal';
-    $('journal').hidden = !journal;
-    document.querySelector('section.top').hidden = journal;
-    document.querySelector('.body').hidden = journal;
-    $('vSignals').setAttribute('aria-selected', String(!journal));
-    $('vJournal').setAttribute('aria-selected', String(journal));
-    store.set('btcsig.view', v);
-    if (journal) render();
-    if (!journal) requestAnimationFrame(() => { try { draw(); } catch {} });
+    const tab = v === 'journal' || v === 'story' ? v : 'signals';
+    $('journal').hidden = tab !== 'journal';
+    $('story').hidden = tab !== 'story';
+    document.querySelector('section.top').hidden = tab !== 'signals';
+    document.querySelector('.body').hidden = tab !== 'signals';
+    $('vSignals').setAttribute('aria-selected', String(tab === 'signals'));
+    $('vJournal').setAttribute('aria-selected', String(tab === 'journal'));
+    $('vStory').setAttribute('aria-selected', String(tab === 'story'));
+    store.set('btcsig.view', tab);
+    if (tab === 'journal') render();
+    if (tab === 'story') story();
+    if (tab === 'signals') requestAnimationFrame(() => { try { draw(); } catch {} });
   };
   $('vSignals').addEventListener('click', () => setView('signals'));
   $('vJournal').addEventListener('click', () => setView('journal'));
+  $('vStory').addEventListener('click', () => setView('story'));
+  $('stSave').addEventListener('click', () => {
+    $('stCv').toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'btc-signals-journal.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  });
 
   render();
   if (seeding) seed();
-  if (store.get('btcsig.view', 'signals') === 'journal') setView('journal');
+  const seen = store.get('btcsig.view', 'signals');
+  if (seen === 'journal' || seen === 'story') setView(seen);
 })();
 </script>
 </body>
