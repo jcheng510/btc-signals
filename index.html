@@ -1908,21 +1908,26 @@ function draw() {
     x.font = '600 11.5px ' + css('--mono');
     x.fillText(num, plotW + 3, ty + 4);
     if (tail) { x.font = '600 9.5px ' + css('--mono'); x.fillText(tail, plotW + 3 + nw, ty + 4); } };
-  // Live order-book walls: a band of resting size, not a dashed trade line. The band says
-  // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
+  // A wall or a magnet is a level, not a fence. It shows as a bar in the right rail, so
+  // the liquidation heatmap underneath keeps its full width.
+  const rail = Math.min(54, plotW * 0.12);
+  const railBar = (px, col, share) => {
+    const yy = y(px);
+    if (!isFinite(yy)) return;
+    const len = Math.max(12, rail * Math.max(0.22, Math.min(1, share)));
+    x.fillStyle = rgba(col, 0.9);
+    x.beginPath(); x.roundRect(plotW - len, yy - 2.5, len, 5, 2.5); x.fill();
+  };
+  // Live order-book walls: how much is resting there, on the rail and in the axis tag.
   if (R.walls) {
-    const band = (w, col) => {
+    const wmax = Math.max((R.walls.bid && R.walls.bid.usd) || 0, (R.walls.ask && R.walls.ask.usd) || 0);
+    const wtag = (w, col, name) => {
       if (!w || !isFinite(w.px) || w.px < lo || w.px > hi) return;
-      const yy = y(w.px), hh = 10;
-      const g = x.createLinearGradient(0, yy - hh, 0, yy + hh);
-      g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.5, rgba(col, 0.24)); g.addColorStop(1, rgba(col, 0));
-      x.fillStyle = g; x.fillRect(0, yy - hh, plotW, hh * 2);
-      x.strokeStyle = rgba(col, 0.95); x.lineWidth = 1;
-      x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(plotW, yy + 0.5); x.stroke();
-      tag(w.px, '', col, 0, [], false, false, (col === '#f472b6' ? 'Sell ' : 'Buy ') + usd(w.usd));
+      railBar(w.px, col, w.usd / (wmax || w.usd));
+      tag(w.px, '', col, 0, [], false, false, name + ' ' + usd(w.usd));
     };
-    if (R.walls.bid) band(R.walls.bid, '#3ddc97');
-    if (R.walls.ask) band(R.walls.ask, '#f472b6');
+    wtag(R.walls.bid, '#3ddc97', 'Buy');
+    wtag(R.walls.ask, '#f472b6', 'Sell');
   }
   // Magnet chips claim their spot first, so no label lands under one.
   const magnetRects = magnets.map(m => {
@@ -1960,12 +1965,12 @@ function draw() {
     x.font = '700 10px ' + css('--sans'); x.textAlign = 'right'; x.fillStyle = css('--text');
     x.fillText('Last', lblX(y(R.price)) - 2, y(R.price) - 5);
   }
-  // The magnets are the loudest thing on the chart: a glowing line and a solid chip.
+  // Liquidation magnets: a chip and a bar on the rail, sized against the biggest one on
+  // that side. No line across the chart, so the heatmap stays visible.
+  const peak = {};
+  for (const m of magnets) peak[m.name] = Math.max(peak[m.name] || 0, m.usd);
   for (const m of (typeof magnetRects === 'undefined' ? [] : magnetRects)) {
-    const yy = y(m.px) + 0.5;
-    x.save(); x.shadowColor = rgba(m.col, 0.6); x.shadowBlur = 9;
-    x.strokeStyle = rgba(m.col, 0.9); x.lineWidth = 1.5;
-    x.beginPath(); x.moveTo(0, yy); x.lineTo(plotW, yy); x.stroke(); x.restore();
+    railBar(m.px, m.col, m.usd / (peak[m.name] || m.usd));
     x.fillStyle = m.col; x.beginPath(); x.roundRect(4, m.cy - 9, m.w, 18, 5); x.fill();
     x.fillStyle = '#0b0818'; x.font = '700 11px ' + css('--sans'); x.textAlign = 'left'; x.textBaseline = 'middle';
     x.fillText(m.text, 12, m.cy + 0.5);
