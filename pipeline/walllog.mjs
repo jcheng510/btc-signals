@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // One snapshot of the top of the book every five minutes, so a wall that is
-// pulled and put back can be counted later. Writes data/walls.json.
+// pulled and put back can be counted later. Keeps the three biggest orders a
+// side, not just the nearest, so a wall that stays put is not mistaken for a
+// pull. Writes data/walls.json.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +16,7 @@ const KEEP = 7 * 24 * 12; // five-minute rows for a week
 export async function snapshot(fetchImpl = fetch) {
   const [inst, book] = await Promise.all([okx.instrument('BTC-USDT-SWAP', fetchImpl), okx.book('BTC-USDT-SWAP', 400, fetchImpl)]);
   const w = topWalls(book, { ctVal: inst.ctVal });
-  return { t: Math.floor(Date.now() / 3e5) * 3e5, px: w.mid, bid: w.bid, ask: w.ask };
+  return { t: Math.floor(Date.now() / 3e5) * 3e5, px: w.mid, bid: w.bid, ask: w.ask, bids: w.bids, asks: w.asks };
 }
 
 async function main() {

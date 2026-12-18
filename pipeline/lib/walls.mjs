@@ -6,22 +6,33 @@ export function midPx(bids = [], asks = []) {
   return b && a ? (b + a) / 2 : b || a || 0;
 }
 
-// Biggest order within `within` of the mid, each side, in dollars.
-export function topWalls({ bids = [], asks = [] }, { ctVal = 1, within = 0.01 } = {}) {
+// Biggest orders within `within` of the mid, each side, in dollars. The nearest
+// wall alone is not enough: a wall that stays put stops being the nearest one as
+// soon as price moves, which reads as a pull. Keeping the top few shows whether
+// the order was really taken out.
+export function topWalls({ bids = [], asks = [] }, { ctVal = 1, within = 0.01, keep = 3 } = {}) {
   const mid = midPx(bids, asks);
-  if (!mid) return { mid: 0, bid: null, ask: null };
-  // A wall is the biggest order on the side, and only counts if it stands out
-  // from the rest of the book. OKX levels are mostly ~0.2 contracts.
+  if (!mid) return { mid: 0, bid: null, ask: null, bids: [], asks: [] };
+  // A wall is a big order on the side, and only counts if it stands out from the
+  // rest of the book. OKX levels are mostly ~0.2 contracts.
   const pick = list => {
     const near = list.filter(x => x.px > 0 && Math.abs(x.px - mid) / mid <= within);
-    if (!near.length) return null;
+    if (!near.length) return [];
     const sizes = near.map(x => x.sz).sort((a, b) => a - b);
     const med = sizes[sizes.length >> 1] || 0;
-    const best = near.reduce((a, b) => (b.sz > a.sz ? b : a));
-    if (med > 0 && best.sz < med * 20) return null;
-    return { px: best.px, usd: best.px * best.sz * ctVal };
+    return near
+      .filter(x => !(med > 0) || x.sz >= med * 20)
+      .sort((a, b) => b.sz - a.sz)
+      .slice(0, keep)
+      .map(x => ({ px: x.px, usd: x.px * x.sz * ctVal }));
   };
-  return { mid, bid: pick(bids), ask: pick(asks) };
+  const b = pick(bids), a = pick(asks);
+  return { mid, bid: b[0] || null, ask: a[0] || null, bids: b, asks: a };
+}
+
+// Every wall a row carries, old rows (one per side) included.
+export function rowWalls(r = {}) {
+  return [...(r.bids || []), ...(r.asks || []), r.bid, r.ask].filter(w => w && w.px);
 }
 
 export const level = px => Math.round(px / 10) * 10;
@@ -32,7 +43,7 @@ export function flicker(rows = []) {
   const seen = new Map();
   let prev = new Set();
   for (const r of rows) {
-    const now = new Set([r.bid, r.ask].filter(w => w && w.px).map(w => level(w.px)));
+    const now = new Set(rowWalls(r).map(w => level(w.px)));
     for (const px of now) {
       const f = seen.get(px) || { n: 0, on: false, last: 0 };
       if (!f.on) f.n++;
@@ -61,7 +72,7 @@ export function study(rows = [], candles = [], { horizons = [1, 4, 24] } = {}) {
   const state = new Map();
   let prev = new Set();
   for (const r of rows) {
-    const now = new Set([r.bid, r.ask].filter(w => w && w.px).map(w => level(w.px)));
+    const now = new Set(rowWalls(r).map(w => level(w.px)));
     for (const px of now) {
       const f = state.get(px) || { n: 0, on: false };
       if (!f.on) f.n++;

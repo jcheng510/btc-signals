@@ -4,7 +4,7 @@ import { bandOf, createCvd, createCluster } from './lib/tiers.mjs';
 import { classify } from './lib/regime.mjs';
 import { parse as parseCftc, summarise as summariseCftc } from './feeds/cftc.mjs';
 import { parseLeaderboard, btcPosition } from './feeds/hyperliquid.mjs';
-import { topWalls, flicker, study } from './lib/walls.mjs';
+import { topWalls, rowWalls, flicker, study } from './lib/walls.mjs';
 
 test('bands split at 10k and 100k in USD', () => {
   assert.equal(bandOf(9_999), 'retail');
@@ -175,4 +175,22 @@ test('summarise counts up moves and keeps n to full rows', async () => {
   const s = summarise([{ 1: 1, 4: 2, 24: 3 }, { 1: -1, 4: -2, 24: -3 }, { 1: 0.5, 4: 0.5, 24: null }]);
   assert.equal(s.n, 2);
   assert.deepEqual(s.up, [0.67, 0.67, 0.5]);
+});
+
+test('topWalls keeps three orders a side, biggest first', () => {
+  const bids = [], asks = [];
+  for (let i = 0; i < 10; i++) { bids.push({ px: 99.9 - i * 0.1, sz: 0.2 }); asks.push({ px: 100.1 + i * 0.1, sz: 0.2 }); }
+  bids[1].sz = 50; bids[4].sz = 40; bids[8].sz = 30; bids[9].sz = 25;
+  const w = topWalls({ bids, asks });
+  assert.equal(Math.round(w.bid.px * 10), 998);
+  assert.deepEqual(w.bids.map(x => Math.round(x.px * 10)), [998, 995, 991]);
+  assert.equal(w.asks.length, 0);
+  assert.equal(w.bid.usd, w.bids[0].usd);
+});
+
+test('rowWalls reads the new rows and the old single wall rows', () => {
+  const both = rowWalls({ bids: [{ px: 1, usd: 9 }], asks: [{ px: 2, usd: 9 }], bid: { px: 1, usd: 9 }, ask: { px: 2, usd: 9 } });
+  assert.deepEqual(both.map(w => w.px), [1, 2, 1, 2]);
+  const old = rowWalls({ bid: { px: 3, usd: 9 }, ask: null });
+  assert.deepEqual(old.map(w => w.px), [3]);
 });
