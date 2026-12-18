@@ -143,3 +143,13 @@ A real 5m variant would need its own threshold/stop measured on 5m.
   50-avg → 52%; ATR < 0.85 → 48%. Price > 2 ATR from the 20 → 50% (no reversion). Volume > 1.5× → 50%; divergence
   (new high, RSI < 68) → 55% same as RSI alone (no extra). Implemented as `renderState()` → five tiles under the chart,
   always computed on `C['4h']`: gap meter, 5-TF stack, RSI, distance from the 20, ATR vs its 50-bar average.
+
+## btc-signals: whales / journal / day rule (2026-12-18)
+- Whales card reads the OKX trades socket the page already opens (no new connection); `Whales.add()` sits
+  beside `liveCvdTrade` in `openStreams()`. Bar `btcsig.whaleMin` (default $250k), pushes only >= $500k via
+  `sendAlert`, one per 20s, switch `btcsig.whalePush`. Stored list is re-filtered at render.
+- Journal: sheet columns are sessions; blank future date columns are skipped; month headings; raw grid kept
+  under "The sheet itself".
+- Day style no longer applies the daily-trend filter (`st === 'day' ? 0 : dayDir()`); 523 calls vs 274 over
+  5y, last 2y PF 1.16 vs 1.00. Lower score bars lose money; the bar stays 90.
+- PRs #61-#63 merged and verified on https://jcheng510.github.io/btc-signals/.
