@@ -206,3 +206,13 @@ A real 5m variant would need its own threshold/stop measured on 5m.
 - 5y 4h 20/50 cross: guard off +68.0% / 187 trades / PF 1.43 / +0.34R; on +62.3% / 155 / PF 1.48 / +0.38R.
 - `mkPlan` now runs `stopBeyond` and puts t1/t2 0.15 ATR inside the level; `planTp` uses the same offset.
 - `sweep.test.js` extracts the function text out of index.html and evals it, so the test runs shipped code.
+
+## btc-signals page gotchas
+- `index.html` has several script blocks; `fmt()` is **Engine-only**. At page scope use `f0()`/`usd()` (defined ~line 1318). A page-scope `fmt()` throws, `tick()` catches it and the header reads "Reconnecting…" with a red dot.
+- `trackWalls()` marks every visible wall as newly placed on each load, so a throw in that branch kills the first `render()` — the practice card then shows its static empty text (this is what made the order history look deleted; the data was in `btcsig.paper`).
+- `#levels` was shipped `hidden`; `levels.hidden = !levels.childElementCount` shows it. Practice sync (`btcsig.sync` = {url,code} → `/book/<code>`, `sync/server.js` keeps one book per code) now reports in `#psync` and lets the book with more trades win. Journal sync is separate (`btcsig.journal.sync`, Apps Script).
+- `fapi.binance.com` is 451 from US hosts; use `data-api.binance.vision` (spot, CORS `*`). Perp prints: `fstream.binance.com/ws/btcusdt@aggTrade`, `m === false` = buy.
+- Wall study: no edge at 1h/2h. At 5–15 min, a wall **eaten at the touch** is followed by continuation 65–69% (base 47%); pulled from ≥0.2% away → nothing. Magnitude 0.05–0.09% ≈ one taker round trip.
+- Wall pushes are gone: `wallEvent` appends to `WEV` (floor `WALL_MIN = 1e6`) and `wallSummary`/`wallRead` render one line in `#levels`; `seedWallEvents` rebuilds the hour from `data/walls.json`. Tests in `walls.test.js` grab the functions from `index.html`.
+- `#info` (the level box) closes on a click outside the canvas and on Escape. Practice sync is configured in the card (`#pSyncUrl`/`#pSyncCode`/Save) or by `?book=<url>|<code>`.
+- Test-harness gotcha: a `grab()` that starts at the first `{` truncates any function with a default arg like `s = {}`; start at `') {'`.

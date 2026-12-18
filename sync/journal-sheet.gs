@@ -17,6 +17,10 @@
 const SHEET_ID = '1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI';
 const TAB = 'App entries';
 const HEAD = ['Date', 'P&L', 'Id', 'Added'];
+// The practice book rides the same link: one row, overwritten on each save, so
+// the laptop and the phone can reach it without running a server.
+const BOOK_TAB = 'Book';
+const BOOK_HEAD = ['Book', 'Updated'];
 
 function tab() {
   const ss = SpreadsheetApp.openById(SHEET_ID);
@@ -30,6 +34,29 @@ function tab() {
   return sh;
 }
 
+function bookTab() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sh = ss.getSheetByName(BOOK_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(BOOK_TAB);
+    sh.appendRow(BOOK_HEAD);
+    sh.getRange(1, 1, 1, BOOK_HEAD.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readBook() {
+  try {
+    const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(BOOK_TAB);
+    if (!sh || sh.getLastRow() < 2) return { book: null, updatedAt: 0 };
+    const r = sh.getRange(2, 1, 1, 2).getValues()[0];
+    return { book: JSON.parse(String(r[0] || 'null')), updatedAt: new Date(r[1]).getTime() || 0 };
+  } catch (err) {
+    return { book: null, updatedAt: 0 };
+  }
+}
+
 function reply(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -40,6 +67,15 @@ function doPost(e) {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
   } catch (err) {
     return reply({ ok: false, error: 'bad body' });
+  }
+
+  if (body.op === 'book') {
+    if (!body.book || typeof body.book !== 'object') return reply({ ok: false, error: 'bad book' });
+    const bsh = bookTab();
+    const row = [JSON.stringify(body.book), new Date()];
+    if (bsh.getLastRow() > 1) bsh.getRange(2, 1, 1, 2).setValues([row]);
+    else bsh.appendRow(row);
+    return reply({ ok: true, at: row[1].getTime() });
   }
 
   const sh = tab();
@@ -71,6 +107,15 @@ function doPost(e) {
   return reply({ ok: false, error: 'unknown op' });
 }
 
-function doGet() {
-  return reply({ ok: true, tab: TAB });
+// The page asks with a callback name and a script tag, because Google answers
+// this URL on a redirect that fetch cannot follow across origins.
+function doGet(e) {
+  const out = readBook();
+  out.ok = true;
+  const cb = e && e.parameter && e.parameter.callback;
+  if (cb && /^[A-Za-z_$][\w$]*$/.test(cb)) {
+    return ContentService.createTextOutput(cb + '(' + JSON.stringify(out) + ')')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return reply(out);
 }
