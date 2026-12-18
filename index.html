@@ -1662,9 +1662,12 @@ function draw() {
     for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) { st ? x.lineTo(X(i), y(arr[i])) : x.moveTo(X(i), y(arr[i])); st = true; } x.stroke(); };
   avg(e50, '#c8cfe8'); avg(e20, '#ffd166');
   const li = Math.min(k.length - 1, Math.ceil(start + V.n));
-  lbl('50', plotW - 4, y(e50[li]) - 3, '#c8cfe8', 'right');
-  lbl('20', plotW - 4, y(e20[li]) + 10, '#ffd166', 'right');
-  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#9aa8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', plotW - 4, y(R.ind.vw) - 12, '#9aa8ff', 'right'); }
+  // A wall tag is wide and reaches left into the plot; move a name out of its way.
+  const wallNear = yp => !!(R.walls && [R.walls.bid, R.walls.ask].some(w2 => w2 && isFinite(w2.px) && Math.abs(y(w2.px) - yp) < 24));
+  const lblX = yp => wallNear(yp) ? plotW - 82 : plotW - 4;
+  lbl('50', lblX(y(e50[li])), y(e50[li]) - 3, '#c8cfe8', 'right');
+  lbl('20', lblX(y(e20[li])), y(e20[li]) + 10, '#ffd166', 'right');
+  if (TF[V.tf] <= 36e5) { x.strokeStyle = '#9aa8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', lblX(y(R.ind.vw)), y(R.ind.vw) - 12, '#9aa8ff', 'right'); }
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
@@ -1682,7 +1685,7 @@ function draw() {
   x.restore();
   // plan lines + price tag: the trade levels are the loudest lines on the chart
   const tagYs = [];
-  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true, noTag = false) => { if (!isFinite(v) || v < lo || v > hi) return;
+  const tag = (v, label, col, w = 1, dash = [2, 3], drawLine = true, noTag = false, suffix = '') => { if (!isFinite(v) || v < lo || v > hi) return;
     if (drawLine) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke(); x.setLineDash([]); }
     if (noTag) return;
     // Price tags stack instead of overlapping, with a short lead back to the line.
@@ -1692,10 +1695,17 @@ function draw() {
     if (Math.abs(ty - y(v)) > 42) return;
     tagYs.push(ty);
     if (Math.abs(ty - y(v)) > 1) { x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(plotW, y(v)); x.lineTo(plotW + 4, ty); x.stroke(); }
-    x.fillStyle = col; x.fillRect(plotW, ty - 9, ax, 18); x.fillStyle = css('--bg'); x.font = '600 11.5px ' + css('--mono'); x.textAlign = 'left';
     // On a phone the axis is too narrow for "TP 44,207"; the number alone still fits.
-    const txt = label + f0(v);
-    x.fillText(x.measureText(txt).width > ax - 6 ? f0(v) : txt, plotW + 3, ty + 4); };
+    const num = label + f0(v), txt = num + (suffix ? ' ' + suffix : '');
+    x.font = '600 11.5px ' + css('--mono');
+    // On a phone half the plot is too much to give a label; the number alone stays.
+    const cap = Math.max(ax, Math.min(ax + 90, plotW * 0.45));
+    const tw = x.measureText(txt).width, bw = Math.max(ax, Math.min(cap, tw + 7)), bx = plotW + ax - bw;
+    // A suffix (the wall size) grows the tag left over the candles, so the label sits
+    // to the right of the price instead of floating in its own box.
+    x.fillStyle = col; x.fillRect(bx, ty - 9, bw, 18);
+    x.fillStyle = css('--bg'); x.textAlign = 'left';
+    x.fillText(tw + 7 > ax && tw + 7 <= cap ? txt : num, bx + 3, ty + 4); };
   // Live order-book walls: a band of resting size, not a dashed trade line. The band says
   // "liquidity sits here"; dashes are kept for the plan levels, so the two never look alike.
   if (R.walls) {
@@ -1707,15 +1717,7 @@ function draw() {
       x.fillStyle = g; x.fillRect(0, yy - hh, plotW, hh * 2);
       x.strokeStyle = rgba(col, 0.95); x.lineWidth = 1;
       x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(plotW, yy + 0.5); x.stroke();
-      tag(w.px, '', col, 0, [], false);
-      // Narrow charts get the short name so the chip does not cover the candles.
-      const short = plotW < 420;
-      const wtxt = (short ? (col === '#f472b6' ? 'Sell ' : 'Buy ') : (col === '#f472b6' ? 'Sell wall ' : 'Buy wall ')) + usd(w.usd);
-      x.font = '700 11px ' + css('--sans'); x.textAlign = 'left';
-      const wtw = x.measureText(wtxt).width + 8;
-      const wtx = plotW - wtw - 6;
-      x.fillStyle = 'rgba(11,16,32,.92)'; x.fillRect(wtx, yy - 18, wtw, 14);
-      x.fillStyle = col; x.fillText(wtxt, wtx + 4, yy - 7);
+      tag(w.px, '', col, 0, [], false, false, (col === '#f472b6' ? 'Sell ' : 'Buy ') + usd(w.usd));
     };
     if (R.walls.bid) band(R.walls.bid, '#3ddc97');
     if (R.walls.ask) band(R.walls.ask, '#f472b6');
@@ -1754,7 +1756,7 @@ function draw() {
   tag(R.price, '', css('--text'));
   if (R.price > lo && R.price < hi) {
     x.font = '700 10px ' + css('--sans'); x.textAlign = 'right'; x.fillStyle = css('--text');
-    x.fillText('Last', plotW - 6, y(R.price) - 5);
+    x.fillText('Last', lblX(y(R.price)) - 2, y(R.price) - 5);
   }
   // The magnets are the loudest thing on the chart: a glowing line and a solid chip.
   for (const m of (typeof magnetRects === 'undefined' ? [] : magnetRects)) {
