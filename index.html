@@ -444,6 +444,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
             <span><i style="background:transparent;border:1px solid #2fd08a;border-radius:50%"></i>Shorts liquidated</span>
             <span><i style="background:linear-gradient(90deg,#1b1240,#4c2a8f,#8a4fd0,#d46bd8)"></i>Heatmap</span>
+            <span class="num" id="under"></span>
             <span class="num" id="range" style="margin-left:auto"></span>
           </div>
         </section>
@@ -625,7 +626,7 @@ const Engine = (() => {
         const dist = (1 / lev) * 0.9;
         for (const side of [1, -1]) {
           const px = side > 0 ? p * (1 - dist) : p * (1 + dist);
-          items.push({ px, w: v * share / 2, t0: k[i].t, t1: clearAt(i, px, side), lev, side });
+          items.push({ px, w: v * share / 2, t0: k[i].t, t1: clearAt(i, px, side), lev, side, entry: p });
         }
       }
     }
@@ -641,10 +642,16 @@ const Engine = (() => {
     for (const it of items) {
       it.usd = it.w * scale;
       if (it.t1 != null && (now == null || it.t1 <= now)) continue;
-      const m = it.side > 0 ? longs : shorts, b = Math.round(it.px / bin) * bin; m.set(b, (m.get(b) || 0) + it.usd);
+        const m = it.side > 0 ? longs : shorts, b = Math.round(it.px / bin) * bin;
+      const o = m.get(b) || { usd: 0, under: 0 };
+      // A long is losing when price is under its entry; a short when price is over it.
+      const losing = it.side > 0 ? price < it.entry : price > it.entry;
+      o.usd += it.usd; if (losing) o.under += it.usd; m.set(b, o);
     }
-    const toArr = m => [...m].map(([px, usd]) => ({ px, usd })).sort((a, b) => a.px - b.px);
-    return { bin, longs: toArr(longs), shorts: toArr(shorts), items };
+    const toArr = m => [...m].map(([px, o]) => ({ px, usd: o.usd, under: o.under })).sort((a, b) => a.px - b.px);
+    const side = arr => { let all = 0, under = 0; for (const b of arr) { all += b.usd; under += b.under; } return { usd: all, under, pct: all ? under / all : 0 }; };
+    const l = toArr(longs), sh = toArr(shorts);
+    return { bin, longs: l, shorts: sh, items, under: { long: side(l), short: side(sh) } };
   }
   // Group neighbouring bins into zones, keep the biggest within range of price.
   function zones(levels, price, side, atrV, rangePct = 0.05) {
@@ -1839,7 +1846,7 @@ function draw() {
   const magnets = [];
   for (const [arr, name, col] of [[R.map && R.map.longs, 'Longs', '#ff6b8a'], [R.map && R.map.shorts, 'Shorts', '#3ddc97']]) {
     if (!arr) continue;
-    for (const b of arr.filter(b => b.px > lo && b.px < hi).sort((a, b) => b.usd - a.usd).slice(0, 2)) magnets.push({ px: b.px, usd: b.usd, name, col });
+    for (const b of arr.filter(b => b.px > lo && b.px < hi).sort((a, b) => b.usd - a.usd).slice(0, 2)) magnets.push({ px: b.px, usd: b.usd, name, col, under: b.usd ? b.under / b.usd : 0 });
   }
   magnets.sort((a, b) => b.usd - a.usd);
   // 50 and 20 averages, then VWAP, each labelled so colour is not the only cue
@@ -1939,7 +1946,8 @@ function draw() {
   // Magnet chips claim their spot first, so no label lands under one.
   const magnetRects = magnets.map(m => {
     x.font = '700 11px ' + css('--sans');
-    const text = m.name + ' ' + usd(m.usd), w = x.measureText(text).width + 16;
+    // "84% under" says the crowd behind that level is already losing, not just where it sits.
+    const text = m.name + ' ' + usd(m.usd) + (m.under >= 0.1 ? ' · ' + Math.round(m.under * 100) + '% under' : ''), w = x.measureText(text).width + 16;
     let cy = Math.max(top + 10, Math.min(bot - 10, y(m.px)));
     for (let n = 0; n < 8 && chipYs.some(u => Math.abs(u - cy) < 20); n++) cy = Math.min(bot - 10, cy + 20);
     chipYs.push(cy);
@@ -2013,6 +2021,14 @@ function draw() {
   const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
   for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
+  const uw = R.map && R.map.under;
+  if ($('under') && uw) {
+    const pc = v => Math.round(v * 100) + '%';
+    $('under').innerHTML = uw.long.usd || uw.short.usd
+      ? '<span style="color:#ff6b8a">Longs under ' + usd(uw.long.under) + ' ' + pc(uw.long.pct) + '</span>' +
+        ' · <span style="color:#3ddc97">Shorts under ' + usd(uw.short.under) + ' ' + pc(uw.short.pct) + '</span>'
+      : '';
+  }
   renderState();
 }
 
