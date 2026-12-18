@@ -1,0 +1,158 @@
+{
+ "asOf": 1797552997577,
+ "window": {
+  "from": 1792368997577,
+  "to": 1797552997577
+ },
+ "sources": {
+  "headlines": "https://cointelegraph.com/sitemap.xml",
+  "prices": "https://www.okx.com/api/v5/market/history-candles"
+ },
+ "horizons": [
+  1,
+  4,
+  24
+ ],
+ "study": {
+  "bull": {
+   "n": 71,
+   "mean": [
+    -0.15,
+    -0.023,
+    -0.417
+   ],
+   "median": [
+    -0.067,
+    0.047,
+    0.154
+   ],
+   "up": [
+    0.45,
+    0.52,
+    0.56
+   ]
+  },
+  "bear": {
+   "n": 125,
+   "mean": [
+    0.042,
+    -0.102,
+    -0.682
+   ],
+   "median": [
+    -0.016,
+    -0.071,
+    -0.123
+   ],
+   "up": [
+    0.48,
+    0.44,
+    0.48
+   ]
+  },
+  "base": {
+   "n": 1475,
+   "mean": [
+    -0.039,
+    -0.153,
+    -0.886
+   ],
+   "median": [
+    -0.025,
+    -0.077,
+    -0.4
+   ],
+   "up": [
+    0.47,
+    0.45,
+    0.41
+   ]
+  }
+ },
+ "now": [
+  {
+   "t": 1797544761165,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797544515213,
+   "title": "base forms quantum security group with coinbase ledger and uniswap",
+   "url": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797541283786,
+   "title": "japans megabanks stablecoin trading approval report",
+   "url": "https://cointelegraph.com/news/japans-megabanks-stablecoin-trading-approval-report",
+   "tone": "bull"
+  },
+  {
+   "t": 1797539097673,
+   "title": "sp ranks ethereum lowest risk defi lending solana base",
+   "url": "https://cointelegraph.com/news/sp-ranks-ethereum-lowest-risk-defi-lending-solana-base",
+   "tone": "bear"
+  },
+  {
+   "t": 1797534168448,
+   "title": "russia brazil move close gaps crypto regulation",
+   "url": "https://cointelegraph.com/news/russia-brazil-move-close-gaps-crypto-regulation",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797530303206,
+   "title": "bitcoin reclaims 45k tech stocks rally ecb raises rates",
+   "url": "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates",
+   "tone": "bull"
+  },
+  {
+   "t": 1797528868101,
+   "title": "crypto advocacy groups seek to depoliticize industry after us midterms",
+   "url": "https://cointelegraph.com/news/crypto-advocacy-groups-seek-to-depoliticize-industry-after-us-midterms",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797516208281,
+   "title": "crypto theft hits record 10b 2026 ai security threats chainalysis",
+   "url": "https://cointelegraph.com/news/crypto-theft-hits-record-10b-2026-ai-security-threats-chainalysis",
+   "tone": "bull"
+  },
+  {
+   "t": 1797515773228,
+   "title": "crypto etfs recovery uncertain 2027",
+   "url": "https://cointelegraph.com/news/crypto-etfs-recovery-uncertain-2027",
+   "tone": "bull"
+  },
+  {
+   "t": 1797515773228,
+   "title": "tokenized stocks find unlikely growth engine memecoins",
+   "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797511616758,
+   "title": "fireblocks api system prevented 500m crypto theft",
+   "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797510536048,
+   "title": "eu 22 russia sanctions package crypto firms",
+   "url": "https://cointelegraph.com/news/eu-22-russia-sanctions-package-crypto-firms",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797507671491,
+   "title": "solana founder q1 2027 quantum resistant consensus finality",
+   "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797501978379,
+   "title": "zcash introduces quantum resistant payments nu8 mainnet upgrade",
+   "url": "https://cointelegraph.com/news/zcash-introduces-quantum-resistant-payments-nu8-mainnet-upgrade",
+   "tone": "bull"
+  }
+ ]
+}

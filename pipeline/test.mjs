@@ -145,3 +145,34 @@ test('study splits the move after a pull by how often the level came back', () =
   assert.equal(s[1]['1'].up, 1);
   assert.ok(s[1]['1'].sum > 0);
 });
+
+test('headline words name a side, a tie is neutral', async () => {
+  const { classify } = await import('./news.mjs');
+  assert.equal(classify('bitcoin rallies to a record high as etf inflows surge'), 'bull');
+  assert.equal(classify('exchange hacked, users told to move funds'), 'bear');
+  assert.equal(classify('bitcoin trades sideways ahead of the fed'), 'neutral');
+  assert.equal(classify('sec sues exchange over unregistered securities'), 'bear');
+});
+
+test('the url is the headline', async () => {
+  const { slugWords } = await import('./news.mjs');
+  assert.equal(slugWords('https://cointelegraph.com/news/bitcoin-drops-below-45k'), 'bitcoin drops below 45k');
+  assert.equal(slugWords('https://cointelegraph.com/markets/not-a-story'), '');
+});
+
+test('reaction reads the first close after the story, not before', async () => {
+  const { reaction } = await import('./news.mjs');
+  const h = 36e5;
+  const c = [{ t: 0, c: 100 }, { t: h, c: 101 }, { t: 2 * h, c: 104 }, { t: 3 * h, c: 102 }];
+  assert.equal(reaction(c, 10, 1), 1);
+  assert.equal(reaction(c, 10, 2), 4);
+  assert.equal(reaction(c, 2.5 * h, 1), (102 - 104) / 104 * 100);
+  assert.equal(reaction(c, 10, 9), null);
+});
+
+test('summarise counts up moves and keeps n to full rows', async () => {
+  const { summarise } = await import('./news.mjs');
+  const s = summarise([{ 1: 1, 4: 2, 24: 3 }, { 1: -1, 4: -2, 24: -3 }, { 1: 0.5, 4: 0.5, 24: null }]);
+  assert.equal(s.n, 2);
+  assert.deepEqual(s.up, [0.67, 0.67, 0.5]);
+});
