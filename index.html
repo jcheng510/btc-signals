@@ -422,7 +422,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
 <section class="card chartcard">
           <div class="tools">
             <div class="seg" role="group" aria-label="Timeframe">
-              <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
+              <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button><button data-tf="1mo">1M</button>
             </div>
             <div class="seg" role="group" aria-label="Zoom and move">
               <button data-act="in" title="Zoom in" aria-label="Zoom in">+</button><button data-act="out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -1253,9 +1253,11 @@ const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', h
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
 let R = null, D = null, lastSide = null, whyOpen = false, watchOpen = false;
 
-const TF = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
+const TF = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5, '1mo': 2592e6 };
+// The venue names the month bar "1M" and the minute bar "1m", so a month gets its own key.
+const IV = tf => tf === '1mo' ? '1M' : tf;
 const C = {};
-const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: tf, startTime: now - n * TF[tf], endTime: now } }).then(K); };
+const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: IV(tf), startTime: now - n * TF[tf], endTime: now } }).then(K); };
 
 // Other exchanges: open interest, plus real liquidations as they happen
 const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null } };
@@ -1825,7 +1827,7 @@ function draw() {
   const step = nice(hi - lo);
   for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
     x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, y(v)); x.lineTo(plotW, y(v)); x.stroke();
-    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v), axisX + 6, y(v));
+    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.fillText(f0(v || 0), axisX + 6, y(v));
   }
   // heatmap: each estimated level glows from when it was opened until price wiped it
   const cols = i1 - i0;
@@ -2022,7 +2024,7 @@ function draw() {
   // time axis
   x.fillStyle = css('--muted'); x.textAlign = 'center';
   const long = TF[V.tf] >= 144e5 || V.n * TF[V.tf] > 864e5;
-  const fmtT = t => long ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + (TF[V.tf] < 864e5 && V.n * TF[V.tf] < 864e5 * 4 ? ' ' + new Date(t).toLocaleTimeString([], { hour: 'numeric' }) : '') : new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const fmtT = t => TF[V.tf] >= 2592e6 ? new Date(t).toLocaleDateString([], { month: 'short' }) + " '" + String(new Date(t).getFullYear()).slice(2) : long ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + (TF[V.tf] < 864e5 && V.n * TF[V.tf] < 864e5 * 4 ? ' ' + new Date(t).toLocaleTimeString([], { hour: 'numeric' }) : '') : new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
   for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
