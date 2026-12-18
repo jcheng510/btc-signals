@@ -2517,7 +2517,14 @@ function sheetPull() {
     let done = false;
     const finish = fn => { if (done) return; done = true; clearTimeout(to); delete window[name]; s.remove(); fn(); };
     const to = setTimeout(() => { pSync('The sheet did not answer in time. Check the link is the /exec one, deployed for anyone.'); finish(() => ok(false)); }, 15000);
-    window[name] = j => { finish(() => { applyRemote(j, 'the journal sheet').then(() => ok(true)); }); };
+    window[name] = j => {
+      finish(() => {
+        // The old script answers with its tab name and no book at all, so a
+        // write would be refused and the page would say it saved. Say so instead.
+        if (!j || !('book' in j)) { pSync('That link still has the old script. Paste sync/journal-sheet.gs into Apps Script, deploy again, then Save.'); return ok(false); }
+        applyRemote(j, 'the journal sheet').then(() => ok(true));
+      });
+    };
     s.onerror = () => { pSync('Could not reach the sheet link. Check it is the /exec link, deployed for anyone.'); finish(() => ok(false)); };
     s.src = SYNC.url + (SYNC.url.includes('?') ? '&' : '?') + 'callback=' + name + '&t=' + Date.now();
     document.head.appendChild(s);
