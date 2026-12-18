@@ -122,11 +122,15 @@ h1{margin:0;font-size:18px;font-weight:700}
 #journal .jrow .p.up{color:var(--up)} #journal .jrow .p.down{color:var(--down)}
 #journal .jrow .x{border:0;background:none;color:var(--muted);font:600 15px var(--sans);cursor:pointer;padding:0 2px;line-height:1}
 #journal .jrow .x:hover{color:var(--down)}
-#journal .jform{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:4px}
-#journal .jform input{font:12px var(--mono);padding:5px 7px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:86px}
-#journal .jform input[type=date]{width:136px}
-#journal .jform input.note{width:170px}
-#journal .jform input::placeholder{color:var(--muted)}
+#journal .jtop{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:8px;align-items:start;flex:none}
+#journal .jadd{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:6px}
+#journal .jah{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#journal .jah b{font:600 13px var(--sans)}
+#journal .jarow{display:flex;gap:6px}
+#journal .jarow input{flex:1;min-width:0;font:13px var(--mono);padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#journal .jarow input::placeholder{color:var(--muted)}
+#journal .jadd .out{margin:0}
+@media(max-width:899px){#journal .jtop{grid-template-columns:minmax(0,1fr)}}
 #story{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #story[hidden]{display:none}
 #story .jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -590,13 +594,21 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
         <b id="jMonth"></b>
         <button class="btn sm" id="jNext" title="Later month" aria-label="Later month">›</button>
         <button class="btn sm" id="jToday">Today</button>
-        <button class="btn sm main" id="jAdd">Add trade</button>
       </div>
     </div>
-    <div class="jhero" id="jHero"></div>
+    <div class="jtop">
+      <div class="jhero" id="jHero"></div>
+      <aside class="jadd">
+        <div class="jah"><b>Add trade</b><span class="sub" id="jAddDate"></span></div>
+        <div class="jarow">
+          <input id="fPnl" inputmode="decimal" placeholder="P&L $">
+          <button class="btn sm main" id="fAdd">Add</button>
+        </div>
+        <p class="out" id="jMsg"></p>
+      </aside>
+    </div>
     <div class="jcal" id="jCal"></div>
     <div id="jDay"></div>
-    <p class="out" id="jMsg"></p>
   </section>
   <section class="card" id="story" hidden>
     <div class="jhead">
@@ -3085,23 +3097,7 @@ openStreams(); tick(); setInterval(tick, 15000);
       '<b class="p ' + (+t.pnl >= 0 ? 'up' : 'down') + '">' + money(+t.pnl) + '</b>' +
       '<button class="x" data-x="' + t.id + '" title="Remove this trade">×</button>' +
       '</div>').join('') : '<p class="out">No trades on this day.</p>';
-    return '<div class="jdh"><b>' + head + '</b><span>' + (list.length ? money(st.net) + ' · ' + list.length + (list.length === 1 ? ' trade' : ' trades') : '') + '</span></div>' +
-      rows + form();
-  }
-
-  function form() {
-    const on = s => side === s ? ' main' : '';
-    return '<div class="jform">' +
-      '<input type="date" id="fDate" value="' + picked + '">' +
-      '<button class="btn sm' + on('long') + '" data-side="long">Long</button>' +
-      '<button class="btn sm' + on('short') + '" data-side="short">Short</button>' +
-      '<input id="fEntry" inputmode="decimal" placeholder="entry">' +
-      '<input id="fExit" inputmode="decimal" placeholder="exit">' +
-      '<input id="fSize" inputmode="decimal" placeholder="size BTC">' +
-      '<input id="fPnl" inputmode="decimal" placeholder="P&L $">' +
-      '<input id="fNote" class="note" placeholder="note">' +
-      '<button class="btn sm main" id="fAdd">Add trade</button>' +
-      '</div>';
+    return '<div class="jdh"><b>' + head + '</b><span>' + (list.length ? money(st.net) + ' · ' + list.length + (list.length === 1 ? ' trade' : ' trades') : '') + '</span></div>' + rows;
   }
 
   function render() {
@@ -3110,29 +3106,23 @@ openStreams(); tick(); setInterval(tick, 15000);
     $('jMonth').textContent = month.toLocaleString(undefined, { month: 'long', year: 'numeric' }) + (sum ? ' · ' + money(sum) : '');
     $('jCal').innerHTML = calendar();
     $('jDay').innerHTML = dayPanel();
+    $('jAddDate').textContent = dateOf(picked).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     const days = byDay().size;
     $('jWhen').textContent = trades.length ? trades.length + (trades.length === 1 ? ' trade' : ' trades') + ' · ' + days + (days === 1 ? ' day' : ' days') : 'No trades yet.';
   }
 
-  function autoPnl() {
-    const e = num($('fEntry').value), x = num($('fExit').value), s = num($('fSize').value);
-    if (e == null || x == null || !s) return;
-    const v = (x - e) * s * (side === 'long' ? 1 : -1);
-    $('fPnl').value = Math.round(v * 100) / 100;
-  }
+  // People paste "$1,250" or "−$850" as often as they type a number.
+  const pnlNum = v => { const t = String(v == null ? '' : v).replace(/[$,\s]/g, '').replace('\u2212', '-'); return t === '' || !isFinite(+t) ? null : +t; };
 
   function addTrade() {
-    const pnl = num($('fPnl').value);
-    if (pnl == null) { msg('Type the P&L, or the entry, exit and size.'); return; }
-    const d = $('fDate').value || picked;
-    trades.push({ id: uid(), d, side, entry: num($('fEntry').value), exit: num($('fExit').value), size: num($('fSize').value), pnl, note: $('fNote').value.trim() });
+    const pnl = pnlNum($('fPnl').value);
+    if (pnl == null) { msg('Type the P&L for this trade.'); return; }
+    trades.push({ id: uid(), d: picked, pnl });
     save();
-    picked = d;
-    const p = dateOf(d);
-    month = new Date(p.getFullYear(), p.getMonth(), 1);
     msg('');
     render();
-    const f = $('fEntry'); if (f) f.focus();
+    $('fPnl').value = '';
+    $('fPnl').focus();
   }
 
   function fromSheet(sessions) {
@@ -3240,23 +3230,14 @@ openStreams(); tick(); setInterval(tick, 15000);
   });
   $('jDay').addEventListener('click', e => {
     const x = e.target.closest('[data-x]');
-    if (x) { trades = trades.filter(t => t.id !== x.dataset.x); save(); render(); return; }
-    const s = e.target.closest('[data-side]');
-    if (s) {
-      side = s.dataset.side;
-      for (const b of $('jDay').querySelectorAll('[data-side]')) b.classList.toggle('main', b.dataset.side === side);
-      autoPnl();
-      return;
-    }
-    if (e.target.closest('#fAdd')) addTrade();
+    if (x) { trades = trades.filter(t => t.id !== x.dataset.x); save(); render(); }
   });
-  $('jDay').addEventListener('input', e => { if (e.target.id === 'fEntry' || e.target.id === 'fExit' || e.target.id === 'fSize') autoPnl(); });
-  $('jDay').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') addTrade(); });
+  $('fAdd').addEventListener('click', addTrade);
+  $('fPnl').addEventListener('keydown', e => { if (e.key === 'Enter') addTrade(); });
   const go = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); render(); };
   $('jPrev').addEventListener('click', () => go(-1));
   $('jNext').addEventListener('click', () => go(1));
   $('jToday').addEventListener('click', () => { month = new Date(); month = new Date(month.getFullYear(), month.getMonth(), 1); picked = today(); render(); });
-  $('jAdd').addEventListener('click', () => { const f = $('fEntry'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } });
 
   const setView = v => {
     const tab = v === 'journal' || v === 'story' ? v : 'signals';
