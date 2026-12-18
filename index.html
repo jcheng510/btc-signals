@@ -500,6 +500,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <button class="btn sell" id="pSell">Sell</button>
           </div>
           <p class="out" id="pmsg"></p>
+          <p class="out" id="psync"></p>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
@@ -2423,23 +2424,48 @@ const pSave = () => {
 let SYNC = store.get('btcsig.sync', null);
 const syncOn = () => !!(SYNC && SYNC.url && SYNC.code);
 const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
+// Sync says what it did, in the card, every time. A silent failure here is what
+// leaves one device showing an old book and nobody knowing why.
+const pSync = s => { const el = $('psync'); if (el) el.textContent = s; };
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const nTrades = b => ((b && b.hist) || []).length;
 async function syncPull(quiet) {
   if (!syncOn()) return;
+  if (location.protocol === 'https:' && /^http:\/\//i.test(SYNC.url)) {
+    pSync('Blocked: this page is https and the sync address is http. Use an https address, or the browser will not send it.');
+    return;
+  }
   try {
     const r = await fetch(syncUrl(''));
-    if (!r.ok) return;
+    if (r.status === 404) { pSync('Nothing on the server yet. Sending this device\'s book up.'); await syncPush(); return; }
+    if (!r.ok) { pSync('The sync server answered ' + r.status + ' for ' + SYNC.url + '.'); return; }
     const j = await r.json();
-    if (!j || !j.book || !(j.updatedAt > (PS.savedAt || 0))) return;
-    PS = j.book; PS.savedAt = j.updatedAt;
-    store.set('btcsig.paper', PS);
-    if (R) paper();
-    pMsg('Took the newer book from your other device.');
-  } catch { if (!quiet) pMsg("Couldn't reach the sync server. This device keeps its own book."); }
+    if (!j || !j.book) { pSync('The sync server sent no book back.'); return; }
+    // The book with more trades wins. A device that loaded while the page was
+    // broken, or one that never got a first paint, cannot erase the other one.
+    const newer = (j.updatedAt || 0) > (PS.savedAt || 0);
+    if (nTrades(j.book) > nTrades(PS) || (newer && nTrades(j.book) >= nTrades(PS))) {
+      PS = j.book; PS.savedAt = j.updatedAt;
+      store.set('btcsig.paper', PS);
+      if (R) paper();
+      pSync('Took the book from your other device · ' + nTrades(PS) + ' trades · ' + clock());
+    } else if (nTrades(PS) > nTrades(j.book)) {
+      await syncPush();
+    } else {
+      pSync('In step · ' + nTrades(PS) + ' trades · ' + clock());
+    }
+  } catch {
+    pSync('Could not reach ' + SYNC.url + '. The phone and the laptop must both be able to open that address.');
+  }
 }
 async function syncPush() {
   if (!syncOn()) return;
   PS.savedAt = Date.now();
-  try { await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) }); } catch {}
+  try {
+    const r = await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) });
+    pSync(r.ok ? 'Saved to your other device · ' + nTrades(PS) + ' trades · ' + clock()
+      : 'The sync server answered ' + r.status + ' when saving. This device keeps its own book.');
+  } catch { pSync('Could not reach ' + SYNC.url + ' when saving. This device keeps its own book.'); }
 }
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
@@ -2554,6 +2580,8 @@ function paper() {
   }
   const hb = $('phist'); if (hb) { hb.replaceChildren(); if (!PS.hist.length) hb.textContent = 'Closed trades show up here.'; }
   for (const h of PS.hist.slice(-12).reverse()) {
+    // A row from an older page, or one half written, must not stop the card.
+    if (!h || !isFinite(h.exit) || !isFinite(h.pnl)) continue;
     const r = el('div', 'tr'), m = el('div', 'm');
     m.append(sideWord(h.side), el('b', '', ' ' + f0(h.entry) + ' → ' + f0(h.exit)), document.createTextNode(' · ' + h.reason + ' · ' + new Date(h.tClose).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     r.append(m, el('span', 'p ' + (h.pnl > 0 ? 'w' : 'l'), money(h.pnl, true))); hb.append(r);
