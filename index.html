@@ -1911,8 +1911,6 @@ function draw() {
   x.save(); x.beginPath(); x.rect(0, 0, plotW, h); x.clip();
   const chipYs = [];
   // A wall tag is wide and reaches left into the plot; move a name out of its way.
-  const wallNear = yp => !!(R.walls && [R.walls.bid, R.walls.ask].some(w2 => w2 && isFinite(w2.px) && Math.abs(y(w2.px) - yp) < 24));
-  const lblX = yp => wallNear(yp) ? plotW - 82 : plotW - 4;
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
     const c = k[i], col = c.c >= c.o ? css('--up') : css('--down'), cx = X(i); x.strokeStyle = x.fillStyle = col; x.lineWidth = 1;
@@ -2016,10 +2014,6 @@ function draw() {
     x.font = '600 11.5px ' + css('--mono');
     x.fillText(num, axisX + 3, ty + 4);
     if (tail) { x.font = '600 9.5px ' + css('--mono'); x.fillText(tail, axisX + 3 + nw, ty + 4); }
-  }
-  if (R.price > lo && R.price < hi) {
-    x.font = '700 10px ' + css('--sans'); x.textAlign = 'right'; x.fillStyle = css('--text');
-    x.fillText('Last', lblX(y(R.price)) - 2, y(R.price) - 5);
   }
   // Liquidation magnets: a chip and a bar on the rail, sized against the biggest one on
   // that side. No line across the chart, so the heatmap stays visible.
