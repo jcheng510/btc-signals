@@ -1,8 +1,8 @@
 {
- "asOf": 1797574901192,
+ "asOf": 1797578159405,
  "window": {
-  "from": 1792390901192,
-  "to": 1797574901192
+  "from": 1792394159405,
+  "to": 1797578159405
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 71,
    "mean": [
-    -0.142,
+    -0.148,
     -0.044,
     -0.417
    ],
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.038,
-    -0.152,
-    -0.885
+    -0.151,
+    -0.886
    ],
    "median": [
     -0.025,
     -0.077,
-    -0.412
+    -0.421
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797576635664,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797573988783,
+   "title": "solana founder q1 2027 quantum resistant consensus finality",
+   "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
+   "tone": "neutral"
+  },
   {
    "t": 1797570290496,
    "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
@@ -140,18 +152,6 @@
    "t": 1797515773228,
    "title": "tokenized stocks find unlikely growth engine memecoins",
    "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797511616758,
-   "title": "fireblocks api system prevented 500m crypto theft",
-   "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797510536048,
-   "title": "eu 22 russia sanctions package crypto firms",
-   "url": "https://cointelegraph.com/news/eu-22-russia-sanctions-package-crypto-firms",
    "tone": "neutral"
   }
  ]
