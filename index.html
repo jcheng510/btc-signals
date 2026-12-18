@@ -217,9 +217,9 @@ input:hover{border-color:var(--line2)}
 .tr .m{flex:1;min-width:0;color:var(--muted)}
 .tr .m b{color:var(--text);font-weight:600}
 .tr .p{font-family:var(--mono);font-weight:600;text-align:right}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow-y:auto}
 .modal[hidden]{display:none}
-.modal .card{max-width:440px;width:100%;display:flex;flex-direction:column;gap:8px}
+.modal .card{max-width:440px;width:100%;display:flex;flex-direction:column;gap:8px;margin:auto}
 .steps{margin:0;padding-left:20px;font-size:13px;display:flex;flex-direction:column;gap:6px}
 code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12px}
 a{color:var(--accent)}
@@ -376,8 +376,8 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <span class="lgroup">Market</span>
             <span><i style="background:#fff"></i>Price</span>
             <span><i style="background:#9aa8ff"></i>VWAP</span>
-            <span><i style="background:#ffd166"></i>20</span>
-            <span><i style="background:#c8cfe8"></i>50</span>
+            <span><i style="background:#ffd166"></i>20 avg</span>
+            <span><i style="background:#c8cfe8"></i>50 avg</span>
             <span><i style="background:#3ddc97"></i>Buy wall</span>
             <span><i style="background:#f472b6"></i>Sell wall</span>
             <span><i style="background:transparent;border:1px solid #ff5d6c;border-radius:50%"></i>Longs liquidated</span>
@@ -461,6 +461,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <h2>Trade for real</h2>
       <div id="tr1">
         <p class="warn">Hyperliquid places the order from this page. You connect an <b>agent wallet</b>: a key your main wallet approves that can trade but cannot withdraw. Keep it on this device only, and never use your main wallet's key here.</p>
+        <p class="warn">Approve one at <a href="https://app.hyperliquid.xyz/API" target="_blank" rel="noopener">app.hyperliquid.xyz/API</a> and paste the key it shows you.</p>
         <p class="warn">Hyperliquid does not take US customers. Only connect if you are allowed to trade there from where you are.</p>
         <label for="trKey">Agent wallet key<input id="trKey" type="password" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
         <label for="trAcct">Account address, if you know it<input id="trAcct" autocomplete="off" spellcheck="false" placeholder="0x… (optional)"></label>
@@ -1729,8 +1730,8 @@ function draw() {
   // A wall tag is wide and reaches left into the plot; move a name out of its way.
   const wallNear = yp => !!(R.walls && [R.walls.bid, R.walls.ask].some(w2 => w2 && isFinite(w2.px) && Math.abs(y(w2.px) - yp) < 24));
   const lblX = yp => wallNear(yp) ? plotW - 82 : plotW - 4;
-  lbl('50', lblX(y(e50[li])), y(e50[li]) - 3, '#c8cfe8', 'right');
-  lbl('20', lblX(y(e20[li])), y(e20[li]) + 10, '#ffd166', 'right');
+  lbl('50 avg', lblX(y(e50[li])), y(e50[li]) - 3, '#c8cfe8', 'right');
+  lbl('20 avg', lblX(y(e20[li])), y(e20[li]) + 10, '#ffd166', 'right');
   if (TF[V.tf] <= 36e5) { x.strokeStyle = '#9aa8ff'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y(R.ind.vw)); x.lineTo(plotW, y(R.ind.vw)); x.stroke(); x.setLineDash([]); lbl('VWAP', lblX(y(R.ind.vw)), y(R.ind.vw) - 12, '#9aa8ff', 'right'); }
   // candles
   for (let i = Math.max(0, Math.floor(start)); i < Math.min(k.length, start + V.n + 1); i++) {
@@ -1837,18 +1838,6 @@ function draw() {
     x.fillStyle = '#0b0818'; x.font = '700 11px ' + css('--sans'); x.textAlign = 'left'; x.textBaseline = 'middle';
     x.fillText(m.text, 12, m.cy + 0.5);
     x.textBaseline = 'alphabetic';
-  }
-  // cumulative lines: how much gets wiped as price travels from here to each level
-  {
-    const ry = [...rows.keys()].sort((a, b) => a - b), pr = Math.floor(y(R.price) / rowPx);
-    let cs = 0, cl = 0; const up = [], dn = [];
-    for (const r of [...ry].reverse()) if (r <= pr) { cs += rows.get(r).s; up.push([r, cs]); }
-    for (const r of ry) if (r >= pr) { cl += rows.get(r).l; dn.push([r, cl]); }
-    const cmax = Math.max(cs, cl, 1);
-    for (const [arr, col] of [[up, '#ffe066'], [dn, '#9aa6ff']]) {
-      if (!arr.length) continue; x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.moveTo(plotW, y(R.price));
-      for (const [r, v] of arr) x.lineTo(plotW - v / cmax * mapW, r * rowPx + rowPx / 2); x.stroke();
-    }
   }
   // selected or hovered level
   const S = V.hover ?? V.sel;
