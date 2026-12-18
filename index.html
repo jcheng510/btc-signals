@@ -1691,8 +1691,12 @@ function draw() {
   const add = (arr, key) => { for (const b of arr) if (b.px > lo && b.px < hi) { const r = Math.floor(y(b.px) / rowPx); const o = rows.get(r) || { s: 0, l: 0 }; o[key] += b.usd; rows.set(r, o); } };
   add(R.map.shorts, 's'); add(R.map.longs, 'l');
   let mx = 1; for (const o of rows.values()) mx = Math.max(mx, o.s, o.l);
-  for (const [r, o] of rows) for (const [val, col] of [[o.s, '#8a4fd0'], [o.l, '#d46bd8']]) {
-    if (!val) continue; const len = val / mx * mapW; x.globalAlpha = 0.3 + 0.7 * val / mx; x.fillStyle = col;
+  // Stacks wear the legend's own colours, green for shorts wiped and red for longs,
+  // so a row's side reads before its length does. Size is squared off a little, so
+  // the biggest stack stands out from the crowd around it.
+  for (const [r, o] of rows) for (const [val, col] of [[o.s, '#3ddc97'], [o.l, '#ff6b8a']]) {
+    if (!val) continue; const f = Math.pow(val / mx, 1.15), len = Math.max(3, f * mapW);
+    x.globalAlpha = 0.45 + 0.55 * f; x.fillStyle = col;
     x.fillRect(plotW - len, r * rowPx, len, rowPx - 1);
   }
   x.globalAlpha = 1;
