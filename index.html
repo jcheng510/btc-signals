@@ -1733,7 +1733,12 @@ function hedging() {
 function track() {
   // New key: older builds stored calls with no take profit and could not grade
   // them, so their rows sat there with old dates and never moved.
-  const all = store.get('btcsig.calls2', []), others = all.filter(c => c.style !== STYLE); let calls = all.filter(c => c.style === STYLE);
+  const all = store.get('btcsig.calls2', []), others = all.filter(c => c.style !== STYLE);
+  // A call belongs to a position, not to a refresh: same style, side, entry and
+  // open time is the same trade, so it is written once and graded in place.
+  const keyOf = c => c.style + '|' + c.side + '|' + c.entry + '|' + (c.since || 0);
+  const seen = new Set();
+  let calls = all.filter(c => c.style === STYLE).filter(c => { const k = keyOf(c); if (seen.has(k)) return false; seen.add(k); return true; });
   const lastT = D.k5[D.k5.length - 2].t, firstT = D.k5[0].t, p = R.plan, tp = p ? planTp(p) : null;
   for (const c of calls) if (c.res === 'open') {
     if (c.t < firstT) { c.res = 'expired'; continue; }
@@ -1745,7 +1750,8 @@ function track() {
   // take profit follows the cluster, so the row is never a stale level.
   const open = calls.filter(c => c.res === 'open' && p && c.side === p.side).pop();
   if (open && tp) open.t1 = tp.px;
-  if (p && tp && !open) calls.push({ t: lastT, since: p.open ? p.since : null, side: p.side, entry: p.entry, stop: p.stop, t1: tp.px, res: 'open', style: STYLE });
+  const next = p && tp ? { t: lastT, since: p.open ? p.since : null, side: p.side, entry: p.entry, stop: p.stop, t1: tp.px, res: 'open', style: STYLE } : null;
+  if (next && !open && !calls.some(c => keyOf(c) === keyOf(next))) calls.push(next);
   calls = calls.slice(-200); store.set('btcsig.calls2', others.concat(calls));
   const n = r => calls.filter(c => c.res === r).length;
   $('wins').textContent = n('win'); $('losses').textContent = n('loss'); $('open').textContent = n('open');
@@ -3015,9 +3021,10 @@ openStreams(); tick(); setInterval(tick, 15000);
         const bx = M + (j % perRow) * (boxW + gapX), by = y + 40 + Math.floor(j / perRow) * (boxH + boxGapY), f = Math.min(1, Math.abs(v) / maxAbs);
         g.fillStyle = v >= 0 ? 'rgba(47,208,138,' + (0.45 + 0.55 * f) + ')' : 'rgba(255,93,108,' + (0.45 + 0.55 * f) + ')';
         g.beginPath(); g.roundRect(bx, by, boxW, boxH, 8); g.fill();
+        g.textAlign = 'left';
+        g.fillStyle = 'rgba(11,8,24,.78)'; g.font = '700 ' + Math.round(Math.max(14, Math.min(28, boxH * 0.30))) + 'px ' + SANS;
+        g.fillText(String(d), bx + 11, by + Math.min(28, boxH * 0.32));
         g.textAlign = 'center';
-        g.fillStyle = 'rgba(11,8,24,.7)'; g.font = '600 ' + Math.round(Math.min(16, boxH * 0.24)) + 'px ' + SANS;
-        g.fillText(String(d), bx + boxW / 2, by + Math.min(18, boxH * 0.28));
         const txt = money(v);
         let fs = Math.round(Math.max(12, Math.min(30, boxH * 0.36)));
         g.font = '700 ' + fs + 'px ' + MONO;
