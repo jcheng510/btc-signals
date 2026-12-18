@@ -2993,36 +2993,41 @@ openStreams(); tick(); setInterval(tick, 15000);
       fx += Math.max(vw, g.measureText(k).width) + 50;
     }
 
-    const cols = ms.length <= 6 ? 2 : ms.length <= 12 ? 3 : 4, gap = 26;
-    const bw = (W - M * 2 - gap * (cols - 1)) / cols, top = 570, bandEnd = 1700;
-    const rows = Math.max(1, Math.ceil(ms.length / cols));
-    const rowH = (bandEnd - top - gap * (rows - 1)) / rows;
-    const cell = Math.max(16, Math.min(64, (bw - 10) / 7, (rowH - 84) / 6));
-    const blockH = 84 + cell * 6;
-    const offset = Math.max(0, (bandEnd - top - (rows * blockH + gap * (rows - 1))) / 2);
-    ms.forEach((m, i) => {
-      const cx = M + (i % cols) * (bw + gap), cy = top + offset + Math.floor(i / cols) * (blockH + gap);
-      g.fillStyle = ink; g.font = '700 28px ' + SANS; g.fillText(MONTHS[m.mo] + ' ' + m.y, cx, cy + 26);
+    // Newest month first, and one line of boxes per month, each box carrying that
+    // day's money. Nothing is left empty, so every box is a day you actually traded.
+    ms.reverse();
+    const gapX = 8, top = 560, bandH = 1140;
+    const maxN = Math.max(1, ...ms.map(m => m.days.size));
+    const boxW = Math.max(46, Math.min(96, (W - M * 2 - gapX * (maxN - 1)) / maxN));
+    const rows = Math.max(1, ms.length);
+    const boxH = Math.max(40, Math.min(92, (bandH - (rows - 1) * 44) / rows - 40));
+    const gapY2 = rows > 1 ? Math.min(44, Math.max(6, (bandH - rows * (40 + boxH)) / (rows - 1))) : 0;
+    let y = top;
+    const amt = v => { const a = Math.abs(v); const t = a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(Math.round(a)); return (v < 0 ? '\u2212' : '+') + t; };
+    for (const m of ms) {
+      g.fillStyle = ink; g.font = '700 28px ' + SANS; g.fillText(MONTHS[m.mo] + ' ' + m.y, M, y + 26);
       const nw = g.measureText(MONTHS[m.mo] + ' ' + m.y).width;
       g.fillStyle = m.net >= 0 ? up : dn; g.font = '700 26px ' + MONO;
-      g.fillText(short(m.net), cx + nw + 10, cy + 26);
-      g.fillStyle = 'rgba(139,147,181,.65)'; g.font = '600 14px ' + SANS;
-      for (let d = 0; d < 7; d++) { g.textAlign = 'center'; g.fillText('MTWTFSS'[d], cx + d * cell + cell / 2, cy + 56); }
-      g.textAlign = 'left';
-      const lead = (new Date(m.y, m.mo, 1).getDay() + 6) % 7, lastDay = new Date(m.y, m.mo + 1, 0).getDate();
+      g.fillText(short(m.net), M + nw + 10, y + 26);
       const maxAbs = Math.max(1, ...[...m.days.values()].map(Math.abs));
-      for (let d = 1; d <= lastDay; d++) {
-        const v = m.days.get(d); if (v == null) continue;
-        const slot = lead + d - 1, r = Math.floor(slot / 7), c = slot % 7;
-        const x0 = cx + c * cell, y0 = cy + 68 + r * cell, f = Math.min(1, Math.abs(v) / maxAbs);
-        g.fillStyle = v >= 0 ? 'rgba(47,208,138,' + (0.28 + 0.72 * f) + ')' : 'rgba(255,93,108,' + (0.28 + 0.72 * f) + ')';
-        g.beginPath(); g.roundRect(x0 + 1.5, y0 + 1.5, cell - 3, cell - 3, 6); g.fill();
-        if (cell >= 22) {
-          g.fillStyle = 'rgba(11,8,24,.85)'; g.font = '700 ' + Math.round(cell * 0.42) + 'px ' + SANS; g.textAlign = 'center';
-          g.fillText(String(d), x0 + cell / 2, y0 + cell / 2 + cell * 0.15); g.textAlign = 'left';
-        }
-      }
-    });
+      [...m.days.entries()].sort((a, b) => a[0] - b[0]).forEach(([d, v], j) => {
+        const bx = M + j * (boxW + gapX), by = y + 40, f = Math.min(1, Math.abs(v) / maxAbs);
+        g.fillStyle = v >= 0 ? 'rgba(47,208,138,' + (0.45 + 0.55 * f) + ')' : 'rgba(255,93,108,' + (0.45 + 0.55 * f) + ')';
+        g.beginPath(); g.roundRect(bx, by, boxW, boxH, 8); g.fill();
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(11,8,24,.7)'; g.font = '600 ' + Math.round(Math.min(16, boxH * 0.24)) + 'px ' + SANS;
+        g.fillText(String(d), bx + boxW / 2, by + Math.min(18, boxH * 0.28));
+        const txt = amt(v);
+        let fs = Math.round(Math.max(12, Math.min(30, boxH * 0.36)));
+        g.font = '700 ' + fs + 'px ' + MONO;
+        const tw = g.measureText(txt).width;
+        if (tw > boxW - 6) { fs = Math.max(10, Math.floor(fs * (boxW - 6) / tw)); g.font = '700 ' + fs + 'px ' + MONO; }
+        g.fillStyle = '#0b0818';
+        g.fillText(txt, bx + boxW / 2, by + boxH - Math.max(6, boxH * 0.16));
+        g.textAlign = 'left';
+      });
+      y += 40 + boxH + gapY2;
+    }
 
     if (!ms.length) { g.fillStyle = dim; g.font = '600 34px ' + SANS; g.fillText('Log a trade and the months show up here.', M, top + 40); }
     g.fillStyle = dim; g.font = '600 22px ' + SANS; g.fillText('Every box is a day traded · green up, red down', M, H - 150);
