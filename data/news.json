@@ -1,8 +1,8 @@
 {
- "asOf": 1797560266807,
+ "asOf": 1797563753521,
  "window": {
-  "from": 1792376266807,
-  "to": 1797560266807
+  "from": 1792379753521,
+  "to": 1797563753521
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.038,
     -0.15,
-    -0.883
+    -0.884
    ],
    "median": [
     -0.025,
     -0.074,
-    -0.39
+    -0.393
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797560387715,
+   "title": "coinbase joins okx in offering retail perpetual futures in australia",
+   "url": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia",
+   "tone": "neutral"
+  },
   {
    "t": 1797553677657,
    "title": "block agrees to 964m penalty over cash app anti money laundering failures",
@@ -146,12 +152,6 @@
    "t": 1797510536048,
    "title": "eu 22 russia sanctions package crypto firms",
    "url": "https://cointelegraph.com/news/eu-22-russia-sanctions-package-crypto-firms",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797507671491,
-   "title": "solana founder q1 2027 quantum resistant consensus finality",
-   "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
    "tone": "neutral"
   }
  ]
