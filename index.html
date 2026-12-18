@@ -237,6 +237,16 @@ a{color:var(--accent)}
 .rulebar .seg button{font-family:var(--sans);font-size:11px;padding:3px 6px}
 .rulebar .sub{font-size:11px}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px 38px 34px 56px;gap:6px;align-items:start}
+#newsStudy{margin-top:8px}
+#newsStudy .nh,#newsStudy .nr{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px 34px;gap:4px;align-items:baseline}
+#newsStudy .nh{font-size:9.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#newsStudy .nh span:not(:first-child){text-align:right}
+#newsStudy .nr{font-size:12.5px;padding:1px 0}
+#newsStudy .nr b{font-weight:500;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#newsStudy .nr span{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+#newsStudy .nr.bull b{color:var(--up)} #newsStudy .nr.bear b{color:var(--down)}
+#newsNow .z a{color:var(--text);text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#newsNow .z a:hover{color:var(--accent)}
 .cmp>span{text-align:right;font-size:12px}.cmp>span:first-child{text-align:left;font-size:12.5px;font-weight:600}
 .cmp small{display:none;font-weight:400;margin-top:2px}.cmp:hover small,.cmp.open small{display:block}
 .cmp.ours>span:first-child{color:var(--accent)}
@@ -366,7 +376,10 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
 <section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div></section>
 <section class="card context">
           <div id="levels" hidden></div>
+          <h2>Headlines</h2>
           <div id="newsBox"></div>
+          <div id="newsStudy"></div>
+          <div id="newsNow"></div>
           <h2>Why</h2>
           <div id="why"></div>
           <div id="posBox" class="sub">No flow read yet.</div>
@@ -1161,7 +1174,8 @@ function openStreams() {
   ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
     d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
 }
-let k4hAt = 0, DJ = null, DJat = 0;
+let k4hAt = 0, DJ = null, DJat = 0, NEWS = null, NEWSat = 0;
+async function loadNews() { if (NEWS && Date.now() - NEWSat < 5 * 6e4) return; try { NEWS = await J('data/news.json?' + Date.now()); NEWSat = Date.now(); } catch {} }
 async function loadDJ() { if (DJ && Date.now() - DJat < 60e3) return; try { DJ = await J('data.json?' + Date.now()); DJat = Date.now(); } catch {} }
 if (store.get('btcsig.rules', 0) < 5) { for (const s of ['day', 'swing', 'long', 'trend']) { try { localStorage.removeItem('btcsig.bt.' + s); localStorage.removeItem('btcsig.cmp.' + s); } catch {} } try { localStorage.removeItem('btcsig.cal'); } catch {} store.set('btcsig.rules', 5); }
 const ACCT = 10000;
@@ -1210,6 +1224,7 @@ async function load() {
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   await loadDJ();
+  await loadNews();
   if (!HC.fprev || Date.now() - HC.fprev.at > 10 * 60e3) { try { const fh = await HL({ type: 'fundingHistory', coin: 'BTC', startTime: Date.now() - 2 * 864e5 }); HC.fprev = { at: Date.now(), rate: fh.length ? +fh[0].fundingRate : null }; } catch {} }
   // run every style: the one you trade now each time, the others every few minutes
   for (const st of Object.keys(Engine.STYLES)) {
@@ -1396,10 +1411,31 @@ function render() {
   if (R.walls && R.price) { const b = Math.floor(Date.now() / 3e5) * 3e5; LIVE.walls[b] = { t: b, px: R.price, bp: R.walls.bid ? R.walls.bid.px : null, bu: R.walls.bid ? R.walls.bid.usd : 0, ap: R.walls.ask ? R.walls.ask.px : null, au: R.walls.ask ? R.walls.ask.usd : 0 }; }
   const nb = $('newsBox'); nb.replaceChildren();
   const upc = (DJ && DJ.news || []).filter(e => e.t > Date.now() - 15 * 6e4).slice(0, 4);
-  if (upc.length) { nb.append(el('h3', '', 'Big US news coming up'));
+  if (upc.length) { nb.append(el('h3', '', 'Coming up'));
     for (const e of upc) { const d = el('div', 'newsrow'); const mins = Math.round((e.t - Date.now()) / 6e4);
       d.append(el('span', mins < 60 ? 'warn' : '', e.title), el('span', 'sub num', mins < 0 ? 'just out' : mins < 60 ? 'in ' + mins + ' min' : new Date(e.t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))); nb.append(d); }
     nb.append(el('div', 'gap')); }
+  // What the last two months of headlines did to the chart, then the latest ones.
+  const ns = $('newsStudy'); ns.replaceChildren();
+  if (NEWS && NEWS.study && NEWS.study.base && NEWS.study.base.n > 30) {
+    const head = el('div', 'nh'); head.append(el('b', '', ''), el('span', '', '1h'), el('span', '', '4h'), el('span', '', '24h')); ns.append(head);
+    const line = (lab, st, cls) => {
+      const r = el('div', 'nr' + (cls ? ' ' + cls : '')); r.append(el('b', '', lab));
+      (st.up || []).forEach((v, i) => r.append(el('span', '', v == null ? '—' : Math.round(v * 100) + '%')));
+      ns.append(r);
+    };
+    line('Bull news', NEWS.study.bull, 'bull');
+    line('Bear news', NEWS.study.bear, 'bear');
+    line('Any hour', NEWS.study.base, '');
+    ns.append(el('p', 'note', 'Share of the time price was higher after a story. ' + (NEWS.study.bull.n + NEWS.study.bear.n) + ' stories over ' + Math.round((NEWS.window.to - NEWS.window.from) / 864e5) + ' days. Cointelegraph headlines, OKX prices.'));
+    const now = $('newsNow'); now.replaceChildren();
+    for (const h of (NEWS.now || []).slice(0, 4)) {
+      const r = el('div', 'z'); const a = el('a', '', h.title); a.href = h.url; a.target = '_blank'; a.rel = 'noopener';
+      // The time carries the tone: green for good news, red for bad.
+      r.append(a, el('span', 'num ' + (h.tone === 'bull' ? 'w' : h.tone === 'bear' ? 'l' : 'sub'), new Date(h.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
+      now.append(r);
+    }
+  }
   const soon = upc.find(e => Math.abs(e.t - Date.now()) < 60 * 6e4);
   if (soon) { const w = el('div', 'newsrow', soon.title + (soon.t > Date.now() ? ' in ' + Math.round((soon.t - Date.now()) / 6e4) + ' min' : ' just out') + '. Expect big swings.'); w.className = 'warn'; $('newsBox').append(w); }
   const levels = $('levels'); levels.replaceChildren();
