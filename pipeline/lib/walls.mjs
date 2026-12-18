@@ -37,6 +37,51 @@ export function rowWalls(r = {}) {
 
 export const level = px => Math.round(px / 10) * 10;
 
+// A wall that also sits on the other exchange's book is a level two venues agree
+// on; one that only shows here is this venue's business. null means the row was
+// recorded before the second book was, so it must not count as "only here".
+export function onBothBooks(row = {}, w, within = 0.001) {
+  if (!row.bn || !w || !w.px) return null;
+  const list = (row.px && w.px <= row.px ? row.bn.bids : row.bn.asks) || [];
+  return list.some(o => o && o.px > 0 && Math.abs(o.px - w.px) / w.px <= within);
+}
+
+// Lifetime and "price went through it" split by whether the wall stood on one
+// book or two. candles need t and, for the through test, h and l.
+export function crossStudy(rows = [], candles = [], { within = 0.001, hours = 1 } = {}) {
+  const out = { both: { n: 0, life: 0, seen: 0, through: 0 }, one: { n: 0, life: 0, seen: 0, through: 0 }, unknown: { n: 0, life: 0, seen: 0, through: 0 } };
+  const open = new Map();
+  for (const r of rows) {
+    const now = new Set();
+    for (const w of rowWalls(r)) {
+      const px = level(w.px);
+      now.add(px);
+      const o = open.get(px);
+      if (o) o.last = r.t;
+      else open.set(px, { px: w.px, first: r.t, last: r.t, both: onBothBooks(r, w, within), side: (r.px && w.px <= r.px) ? 'bid' : 'ask' });
+    }
+    for (const [px, o] of [...open]) {
+      if (now.has(px)) continue;
+      open.delete(px);
+      const c = out[o.both === null ? 'unknown' : o.both ? 'both' : 'one'];
+      c.n++;
+      c.life += (o.last - o.first) / 6e4;
+      const win = candles.filter(x => x.t >= o.last && x.t <= o.last + hours * 36e5);
+      if (!win.length) continue;
+      c.seen++;
+      const through = o.side === 'bid'
+        ? Math.min(...win.map(x => x.l ?? x.c)) <= o.px
+        : Math.max(...win.map(x => x.h ?? x.c)) >= o.px;
+      if (through) c.through++;
+    }
+  }
+  for (const k of Object.keys(out)) {
+    const c = out[k];
+    out[k] = { n: c.n, minutes: c.n ? +(c.life / c.n).toFixed(1) : 0, seen: c.seen, through: c.seen ? Math.round((c.through / c.seen) * 100) : null };
+  }
+  return out;
+}
+
 // rows: [{ t, px, bid: {px, usd}, ask: {px, usd} }] in time order.
 // Returns Map(level -> { n: appearances, on: present now, last }).
 export function flicker(rows = []) {

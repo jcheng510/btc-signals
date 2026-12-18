@@ -28,6 +28,22 @@ address it is served from. Use the same code on every device.
 `{ book, updatedAt }` per code. The code is the only secret: anyone with it
 can read and write that book. There are no accounts and no email.
 
+## The same sheet, no server (use this for a phone)
+
+The book can live in the journal's Google Sheet instead, so nothing has to stay
+running and the phone can reach it from anywhere:
+
+1. Deploy `sync/journal-sheet.gs` as a Web app (the steps are at the top of that
+   file), or paste the new version over the old one and deploy again so the
+   `book` op and the read-back exist.
+2. In the Practice card, paste that same `/exec` link into **Sync address** and
+   press **Save**. No code is needed: the link is the secret.
+
+The link is filled in for you when the Journal already uses it. The book is one
+row in a tab called **Book**, overwritten on each save; the page reads it back
+through the link, which is why a phone and a laptop see the same book without a
+server of their own.
+
 ## Journal on the sheet
 
 The journal in the page writes to a tab called **App entries** in the journal

@@ -4,7 +4,8 @@ import { bandOf, createCvd, createCluster } from './lib/tiers.mjs';
 import { classify } from './lib/regime.mjs';
 import { parse as parseCftc, summarise as summariseCftc } from './feeds/cftc.mjs';
 import { parseLeaderboard, btcPosition } from './feeds/hyperliquid.mjs';
-import { topWalls, rowWalls, flicker, study } from './lib/walls.mjs';
+import { topWalls, rowWalls, flicker, study, onBothBooks, crossStudy } from './lib/walls.mjs';
+import { depth as binanceDepth } from './feeds/binance.mjs';
 
 test('bands split at 10k and 100k in USD', () => {
   assert.equal(bandOf(9_999), 'retail');
@@ -193,4 +194,45 @@ test('rowWalls reads the new rows and the old single wall rows', () => {
   assert.deepEqual(both.map(w => w.px), [1, 2, 1, 2]);
   const old = rowWalls({ bid: { px: 3, usd: 9 }, ask: null });
   assert.deepEqual(old.map(w => w.px), [3]);
+});
+
+test('a wall counts as shared only when the other book has it within 0.1%', () => {
+  const row = { px: 100, bn: { bids: [{ px: 99.5 }], asks: [{ px: 100.5 }] } };
+  assert.equal(onBothBooks(row, { px: 99.55 }), true);
+  assert.equal(onBothBooks(row, { px: 99.2 }), false);
+  assert.equal(onBothBooks(row, { px: 100.48 }), true);
+  assert.equal(onBothBooks({ px: 100 }, { px: 99.5 }), null, 'no second book recorded yet');
+});
+
+test('binance depth falls back to the public spot mirror when futures answers 451', async () => {
+  const calls = [];
+  const fake = async url => {
+    calls.push(url);
+    if (url.includes('fapi')) return { ok: false, status: 451 };
+    return { ok: true, json: async () => ({ bids: [['100.5', '2']], asks: [['100.7', '3']] }) };
+  };
+  const d = await binanceDepth('BTCUSDT', 5, fake);
+  assert.equal(d.src, 'spot');
+  assert.deepEqual(d.bids, [{ px: 100.5, sz: 2 }]);
+  assert.deepEqual(d.asks, [{ px: 100.7, sz: 3 }]);
+  assert.equal(calls.length, 2);
+});
+
+test('cross study splits walls by how many books carried them', () => {
+  const t0 = Date.parse('2026-12-18T10:00:00Z'), m = 3e5;
+  const rows = [
+    { t: t0, px: 100, bid: { px: 90, usd: 1e6 }, ask: { px: 110, usd: 1e6 }, bn: { bids: [{ px: 90 }], asks: [] } },
+    { t: t0 + m, px: 100, bid: { px: 90, usd: 1e6 }, ask: { px: 110, usd: 1e6 }, bn: { bids: [{ px: 90 }], asks: [] } },
+    { t: t0 + 2 * m, px: 99.5, bn: { bids: [], asks: [] } }
+  ];
+  const candles = [
+    { t: t0, h: 100.2, l: 99.8, c: 100 },
+    { t: t0 + 36e5, h: 111, l: 89.5, c: 100.4 }
+  ];
+  const r = crossStudy(rows, candles);
+  assert.equal(r.both.n, 1, 'the bid wall sat on both books');
+  assert.equal(r.both.minutes, 5);
+  assert.equal(r.both.through, 100, 'price traded under 90 after it went');
+  assert.equal(r.one.n, 1, 'the ask wall was only on OKX');
+  assert.equal(r.one.minutes, 5);
 });

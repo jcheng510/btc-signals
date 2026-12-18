@@ -2474,22 +2474,58 @@ const pSave = () => {
 };
 // Sync: one code and one server hold the same book on every device.
 let SYNC = store.get('btcsig.sync', null);
+// Two ways to reach the same book from a phone: a sync server of your own, or
+// the Google Sheet link the journal already uses. A static page cannot write to
+// a sheet by itself, so the sheet route goes through the Apps Script web app.
+const isSheet = u => /^https:\/\/script\.google\.com\//i.test(String(u || '')) || /\/exec$/i.test(String(u || '').trim());
 // ?book=<address>|<code> sets a new device up in one tap, the same way the
 // journal takes ?sync=.
 { const q = new URLSearchParams(location.search).get('book');
   if (q) {
     const [url, code] = q.split('|').map(x => (x || '').trim());
-    if (url && code) { SYNC = { url: url.replace(/\/$/, ''), code }; store.set('btcsig.sync', SYNC); }
+    if (url && (code || isSheet(url))) { SYNC = { url: url.replace(/\/$/, ''), code: code || '' }; store.set('btcsig.sync', SYNC); }
   } }
-const syncOn = () => !!(SYNC && SYNC.url && SYNC.code);
+const syncOn = () => !!(SYNC && SYNC.url && (SYNC.code || isSheet(SYNC.url)));
 const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
 // Sync says what it did, in the card, every time. A silent failure here is what
 // leaves one device showing an old book and nobody knowing why.
 const pSync = s => { const el = $('psync'); if (el) el.textContent = s; };
 const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const nTrades = b => ((b && b.hist) || []).length;
+// The book with more trades wins. A device that loaded while the page was
+// broken, or one that never got a first paint, cannot erase the other one.
+async function applyRemote(j, where) {
+  if (!j || !j.book) { pSync('Nothing in ' + where + ' yet. Sending this device\'s book up.'); await syncPush(); return; }
+  const newer = (j.updatedAt || 0) > (PS.savedAt || 0);
+  if (nTrades(j.book) > nTrades(PS) || (newer && nTrades(j.book) >= nTrades(PS))) {
+    PS = j.book; PS.savedAt = j.updatedAt || Date.now();
+    store.set('btcsig.paper', PS);
+    if (R) paper();
+    pSync('From ' + where + ' · ' + nTrades(PS) + ' trades · ' + clock());
+  } else if (nTrades(PS) > nTrades(j.book)) {
+    await syncPush();
+  } else {
+    pSync('In step · ' + nTrades(PS) + ' trades · ' + clock());
+  }
+}
+// A script tag, not fetch: Google answers the sheet link on a redirect that
+// script tags follow and fetch does not.
+function sheetPull() {
+  return new Promise(ok => {
+    const name = 'bookcb' + Math.floor(Math.random() * 1e9);
+    const s = document.createElement('script');
+    let done = false;
+    const finish = fn => { if (done) return; done = true; clearTimeout(to); delete window[name]; s.remove(); fn(); };
+    const to = setTimeout(() => { pSync('The sheet did not answer in time. Check the link is the /exec one, deployed for anyone.'); finish(() => ok(false)); }, 15000);
+    window[name] = j => { finish(() => { applyRemote(j, 'the journal sheet').then(() => ok(true)); }); };
+    s.onerror = () => { pSync('Could not reach the sheet link. Check it is the /exec link, deployed for anyone.'); finish(() => ok(false)); };
+    s.src = SYNC.url + (SYNC.url.includes('?') ? '&' : '?') + 'callback=' + name + '&t=' + Date.now();
+    document.head.appendChild(s);
+  });
+}
 async function syncPull(quiet) {
   if (!syncOn()) return;
+  if (isSheet(SYNC.url)) return sheetPull();
   if (location.protocol === 'https:' && /^http:\/\//i.test(SYNC.url)) {
     pSync('Blocked: this page is https and the sync address is http. Use an https address, or the browser will not send it.');
     return;
@@ -2498,21 +2534,7 @@ async function syncPull(quiet) {
     const r = await fetch(syncUrl(''));
     if (r.status === 404) { pSync('Nothing on the server yet. Sending this device\'s book up.'); await syncPush(); return; }
     if (!r.ok) { pSync('The sync server answered ' + r.status + ' for ' + SYNC.url + '.'); return; }
-    const j = await r.json();
-    if (!j || !j.book) { pSync('The sync server sent no book back.'); return; }
-    // The book with more trades wins. A device that loaded while the page was
-    // broken, or one that never got a first paint, cannot erase the other one.
-    const newer = (j.updatedAt || 0) > (PS.savedAt || 0);
-    if (nTrades(j.book) > nTrades(PS) || (newer && nTrades(j.book) >= nTrades(PS))) {
-      PS = j.book; PS.savedAt = j.updatedAt;
-      store.set('btcsig.paper', PS);
-      if (R) paper();
-      pSync('Took the book from your other device · ' + nTrades(PS) + ' trades · ' + clock());
-    } else if (nTrades(PS) > nTrades(j.book)) {
-      await syncPush();
-    } else {
-      pSync('In step · ' + nTrades(PS) + ' trades · ' + clock());
-    }
+    await applyRemote(await r.json(), 'your other device');
   } catch {
     pSync('Could not reach ' + SYNC.url + '. The phone and the laptop must both be able to open that address.');
   }
@@ -2520,9 +2542,17 @@ async function syncPull(quiet) {
 async function syncPush() {
   if (!syncOn()) return;
   PS.savedAt = Date.now();
+  if (isSheet(SYNC.url)) {
+    // text/plain keeps it a simple request, so Google needs no CORS preflight.
+    try {
+      await fetch(SYNC.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ op: 'book', book: PS }) });
+      pSync('To the sheet · ' + nTrades(PS) + ' trades · ' + clock());
+    } catch { pSync('Could not reach the sheet link when saving. This device keeps its own book.'); }
+    return;
+  }
   try {
     const r = await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) });
-    pSync(r.ok ? 'Saved to your other device · ' + nTrades(PS) + ' trades · ' + clock()
+    pSync(r.ok ? 'To your other device · ' + nTrades(PS) + ' trades · ' + clock()
       : 'The sync server answered ' + r.status + ' when saving. This device keeps its own book.');
   } catch { pSync('Could not reach ' + SYNC.url + ' when saving. This device keeps its own book.'); }
 }
@@ -2532,14 +2562,20 @@ function paintSync() {
   const el = $('pSyncUrl'), co = $('pSyncCode');
   if (el) el.value = (SYNC && SYNC.url) || '';
   if (co) co.value = (SYNC && SYNC.code) || '';
-  if (!syncOn()) pSync('Not connected. Put your sync address and the same code on both devices.');
+  // The journal's sheet link already works on both devices, so it is the one
+  // to try first. Saving it here points the book at the same sheet.
+  const j = store.get('btcsig.journal.sync', '');
+  if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
+  if (!syncOn()) pSync('Not connected. Paste the Journal\'s sheet link (it is filled in below if you use one), or your own sync address, then Save.');
 }
 function saveSync() {
   const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
   if (!url && !code) { SYNC = null; store.set('btcsig.sync', null); pSync('Sync off. This device keeps its own book.'); return; }
   if (!/^https?:\/\//i.test(url)) return pSync('The address starts with https://, like https://my-book.onrender.com');
-  if (!/^[a-z0-9]{6,40}$/.test(code)) return pSync('The code is 6 to 40 letters or numbers, the same on both devices.');
-  SYNC = { url, code }; store.set('btcsig.sync', SYNC);
+  // The sheet link needs no code: the link is the secret, and it is the same
+  // one the journal already uses on both devices.
+  if (!isSheet(url) && !/^[a-z0-9]{6,40}$/.test(code)) return pSync('The code is 6 to 40 letters or numbers, the same on both devices.');
+  SYNC = { url, code: isSheet(url) ? '' : code }; store.set('btcsig.sync', SYNC);
   pSync('Connected. Reading the book…');
   syncPull();
 }
