@@ -267,6 +267,21 @@ a{color:var(--accent)}
 .rail::-webkit-scrollbar-track{background:transparent}}
 @media(min-width:900px){.context,.btcard{min-height:0;overflow:hidden}}
 .prac{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+.real{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.rhead b{font-size:11px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
+.rtag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--muted)}
+.rtag.on{color:var(--up);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.1)}
+.rtag.test{color:#ffc861;border-color:rgba(255,200,97,.4);background:rgba(255,200,97,.1)}
+.rbody{font-size:12px;line-height:1.45}
+.rbtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.rbtns .btn{flex:1 1 auto}
+#tradeBox .card{max-width:520px}
+#tradeBox .trside{display:flex;gap:6px}
+#tradeBox .trside .btn{flex:1}
+#tradeBox .trside .btn[aria-pressed="true"]{background:rgba(255,255,255,.07);font-weight:700}
+#tradeBox .sum{font:12.5px/1.65 var(--mono);white-space:pre-wrap;color:var(--text)}
+#tradeBox .warn{font-size:11.5px;line-height:1.5;color:var(--muted)}
 @media(max-width:899px){html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}.body{flex:none;min-height:0}.topbody{grid-template-columns:1fr}.btcard,.chartcard,.context{grid-column:1;grid-row:auto}.btcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace{grid-template-columns:minmax(0,1fr);flex:none}.btOverlay{width:auto}.chartcard .chartbox{height:clamp(260px,42vh,420px);flex:none}.toprow{flex-direction:column;align-items:stretch}.toprow .call,.toprow .stylebar,.toprow .plan,.toprow .sizebar{width:100%}}
 @media(max-width:560px){.plan{grid-template-columns:1fr 1fr}}
 /* Phones: nothing may be wider than the screen. Every strip wraps or clips its own text. */
@@ -382,10 +397,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
 <div class="rail">
 <section class="card bookcard" id="book"><div id="bookrows"></div><div class="stats" id="pstats"></div>
 <div class="prac" id="practiceCard">
-          <h2>Practice</h2>
-          <div class="fields"><button class="btn sm" id="pReset">Reset</button><button class="btn sm" id="pExport">Copy link</button><button class="btn sm" id="pSync">Sync</button></div>
           <div class="ticket">
-            <button class="btn main wide" id="takeCall">Take the call</button>
             <label for="pAmt">Amount ($)<input id="pAmt" inputmode="decimal" value="1000"></label>
             <label for="pStop">Stop<input id="pStop" inputmode="decimal" placeholder="optional"></label>
             <label for="pTgt">Take profit<input id="pTgt" inputmode="decimal" placeholder="optional"></label>
@@ -408,7 +420,13 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <h3>Hedge</h3>
           <div class="fields"><label for="held">BTC you hold<input id="held" inputmode="decimal" value="1"></label></div>
           <p class="out" id="hedge"></p>
-          </div></section>
+          </div>
+          <div class="real" id="real" hidden>
+            <div class="rhead"><b>Real account</b><span class="rtag" id="rTag">off</span></div>
+            <div class="rbody" id="rBody">Not connected.</div>
+            <div class="rbtns"><button class="btn sm" id="rOpen">Trade for real</button><button class="btn sm" id="rFlat" hidden>Flatten</button><button class="btn sm" id="rOff">Turn off</button></div>
+          </div>
+          </section>
 <section class="card context">
           <div id="levels" hidden></div>
           <h2>Headlines</h2>
@@ -436,6 +454,37 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <label class="check"><input type="checkbox" id="phoneAlerts"> Send phone alerts from this device</label>
       <label class="check"><input type="checkbox" id="browserAlerts"> Also pop up alerts in this browser</label>
       <button class="btn" id="closeAlerts">Close</button>
+    </div>
+  </div>
+  <div class="modal" id="tradeBox" hidden role="dialog" aria-label="Trade for real">
+    <div class="card">
+      <h2>Trade for real</h2>
+      <div id="tr1">
+        <p class="warn">Hyperliquid places the order from this page. You connect an <b>agent wallet</b>: a key your main wallet approves that can trade but cannot withdraw. Keep it on this device only, and never use your main wallet's key here.</p>
+        <p class="warn">Hyperliquid does not take US customers. Only connect if you are allowed to trade there from where you are.</p>
+        <label for="trKey">Agent wallet key<input id="trKey" type="password" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+        <label for="trAcct">Account address, if you know it<input id="trAcct" autocomplete="off" spellcheck="false" placeholder="0x… (optional)"></label>
+        <label class="check"><input type="checkbox" id="trTest"> Use testnet (fake money, same orders)</label>
+        <div class="fields"><label for="trCap1">Most per order ($)<input id="trCap1" inputmode="decimal"></label><label for="trCap2">Most per day ($)<input id="trCap2" inputmode="decimal"></label></div>
+        <div class="fields"><button class="btn main" id="trConnect">Connect</button><button class="btn" id="trClose1">Close</button></div>
+        <p class="out" id="trMsg1"></p>
+      </div>
+      <div id="tr2" hidden>
+        <p class="out" id="trAcctLine"></p>
+        <div class="trside"><button class="btn buy" id="trLong">Long</button><button class="btn sell" id="trShort">Short</button></div>
+        <div class="fields">
+          <label for="trRisk">Risk (%)<input id="trRisk" inputmode="decimal" value="1"></label>
+          <label for="trStop">Stop<input id="trStop" inputmode="decimal" placeholder="required"></label>
+          <label for="trTgt">Target<input id="trTgt" inputmode="decimal" placeholder="optional"></label>
+        </div>
+        <p class="out" id="trCalc"></p>
+        <div class="fields"><button class="btn main" id="trReview">Review order</button><button class="btn" id="trClose2">Close</button></div>
+      </div>
+      <div id="tr3" hidden>
+        <div class="sum" id="trSum"></div>
+        <div class="fields"><button class="btn main" id="trSend">Send to Hyperliquid</button><button class="btn" id="trBack">Back</button></div>
+        <p class="out" id="trMsg3"></p>
+      </div>
     </div>
   </div>
   <div class="modal" id="importBox" hidden role="dialog" aria-label="Add practice trades">
@@ -2011,16 +2060,6 @@ async function syncPush() {
   PS.savedAt = Date.now();
   try { await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) }); } catch {}
 }
-$('pSync').addEventListener('click', () => {
-  const url = prompt('Sync server address, like https://your-sync.onrender.com. Leave it empty to stop syncing.', SYNC ? SYNC.url : '');
-  if (url == null) return;
-  if (!url.trim()) { SYNC = null; store.set('btcsig.sync', null); pMsg('Sync is off. This device keeps its own book.'); return; }
-  const code = prompt('Sync code. Use the same code on your phone and your laptop.', SYNC ? SYNC.code : Math.random().toString(36).slice(2, 12));
-  if (!code || !/^[a-z0-9]{6,40}$/.test(code.trim())) { pMsg('A sync code is 6 or more letters and numbers.'); return; }
-  SYNC = { url: url.trim(), code: code.trim() };
-  store.set('btcsig.sync', SYNC);
-  syncPull(); pMsg('Syncing. Use this code on your other device.');
-});
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
@@ -2117,10 +2156,6 @@ function paper() {
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
   const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
   const st = $('pstats'); if (st) { st.replaceChildren(); st.hidden = true; }
-  const tc = $('takeCall');
-  tc.hidden = !R.plan;
-  tc.disabled = !R.plan || R.plan.open;
-  tc.textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : '';
   book();
   const ob = $('popen'); ob.replaceChildren(); if (!PS.pos.length) ob.textContent = 'No open trades.';
   for (const p of PS.pos) {
@@ -2140,12 +2175,6 @@ function paper() {
     r.append(m, el('span', 'p ' + (h.pnl > 0 ? 'w' : 'l'), money(h.pnl, true))); hb.append(r);
   }
 }
-$('takeCall').addEventListener('click', () => {
-  const p = R && R.plan; if (!p) return;
-  const rp = parseFloat($('riskp').value) || 1, eq = PS.bal + PS.pos.reduce((s, x) => s + upnl(x), 0);
-  const tp = planTp(p);
-  openTrade(p.side, eq * rp / 100 / p.risk, p.stop, p.t1, (tp && tp.px) || p.t2, p.trend ? 'trend' : 'call');
-});
 const manual = side => {
   const amt = parseFloat($('pAmt').value), s = parseFloat($('pStop').value), g = parseFloat($('pTgt').value);
   if (!(amt > 0)) return pMsg('Type an amount in dollars.');
@@ -2154,11 +2183,6 @@ const manual = side => {
   openTrade(side, amt / R.price, s || null, g || null, null, 'manual');
 };
 $('pBuy').addEventListener('click', () => manual(1)); $('pSell').addEventListener('click', () => manual(-1));
-let resetArm = 0;
-$('pReset').addEventListener('click', () => {
-  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); $('pReset').textContent = 'Tap again to wipe all practice trades'; return; }
-  PS = P0(); pSave(); $('pReset').textContent = 'Reset practice account'; pMsg('Practice account reset to $10,000.'); paper();
-});
 for (const id of ['pAmt']) { const v = store.get('btcsig.' + id); if (v != null) $(id).value = v; $(id).addEventListener('input', () => store.set('btcsig.' + id, $(id).value)); }
 
 
@@ -2217,10 +2241,6 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pack(obj) { const s = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64u(await new Response(s).arrayBuffer()); }
 async function unpack(str) { const s = new Blob([unb64u(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(s).text()); }
-$('pExport').addEventListener('click', async () => {
-  try { const link = location.origin + location.pathname + '#trades-' + await pack(PS); await navigator.clipboard.writeText(link); pMsg('Link copied. Open it on your other device to add these trades there.'); }
-  catch { pMsg("Couldn't copy the link here. Try again from Chrome or Safari."); }
-});
 (async () => {
   if (!location.hash.startsWith('#trades-')) return;
   let inc; try { inc = await unpack(location.hash.slice(8)); } catch { return; }
@@ -2425,6 +2445,285 @@ async function positioning() {
 }
 positioning(); setInterval(positioning, 3e5);
 openStreams(); tick(); setInterval(tick, 15000);
+</script>
+<script src="trade.js"></script>
+<script>
+// Real trading on Hyperliquid. Off by default: the panel only appears when the
+// page is opened with ?trade=1 or a key was connected on this device.
+(() => {
+  const box = $('real');
+  const on = /[?&]trade=1\b/.test(location.search) || store.get('btcsig.trade', 0) === 1;
+  if (!box || !on || typeof HLTrade === 'undefined') return;
+  box.hidden = false;
+
+  const RT = {
+    key: store.get('btcsig.hlkey', '') || '',
+    acct: store.get('btcsig.hlacct', '') || '',
+    test: store.get('btcsig.hltest', 0) === 1,
+    capOrder: +store.get('btcsig.hlcap1', 500) || 500,
+    capDay: +store.get('btcsig.hlcap2', 1500) || 1500,
+    meta: null, state: null, side: 0, pending: null, lastNonce: 0,
+  };
+  const base = () => (RT.test ? HLTrade.API.test : HLTrade.API.main);
+  const say = (id, t) => { const e = $(id); if (e) e.textContent = t || ''; };
+  const step = n => { $('tr1').hidden = n !== 1; $('tr2').hidden = n !== 2; $('tr3').hidden = n !== 3; };
+  const short = a => (a ? a.slice(0, 6) + '…' + a.slice(-4) : '');
+  const dayKey = () => new Date().toISOString().slice(0, 10);
+  const spentToday = () => { const s = store.get('btcsig.hlspend', null); return s && s.day === dayKey() ? +s.usd || 0 : 0; };
+  const addSpend = usd => store.set('btcsig.hlspend', { day: dayKey(), usd: spentToday() + usd });
+
+  // ethers is 500 KB of signing code, so it only loads when a key is used.
+  let lib = null;
+  function ethersLib() {
+    if (window.ethers) return Promise.resolve(window.ethers);
+    if (lib) return lib;
+    lib = new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'vendor/ethers.umd.min.js';
+      s.onload = () => (window.ethers ? ok(window.ethers) : no(new Error('The signing library loaded but is not there.')));
+      s.onerror = () => no(new Error('Could not load the signing library. Check the connection and try again.'));
+      document.head.append(s);
+    });
+    return lib;
+  }
+  async function walletOf(key) {
+    const e = await ethersLib();
+    try { return new e.Wallet(key.trim()); } catch { throw new Error('That is not a valid wallet key.'); }
+  }
+  const nonce = () => (RT.lastNonce = Math.max(Date.now(), RT.lastNonce + 1));
+
+  async function signAndSend(action) {
+    const w = await walletOf(RT.key);
+    const payload = await HLTrade.signAction((d, t, v) => w.signTypedData(d, t, v), action, nonce(), RT.test);
+    return HLTrade.send(base(), payload);
+  }
+
+  async function meta() {
+    if (RT.meta) return RT.meta;
+    const m = await HLTrade.info(base(), { type: 'meta' });
+    const i = (m.universe || []).findIndex(u => u.name === 'BTC');
+    if (i < 0) throw new Error('BTC perp is not listed on this venue.');
+    RT.meta = { a: i, szDecimals: m.universe[i].szDecimals || 0 };
+    return RT.meta;
+  }
+
+  async function refresh() {
+    if (!RT.key || !RT.acct) return;
+    try {
+      const st = await HLTrade.info(base(), { type: 'clearinghouseState', user: RT.acct });
+      RT.state = HLTrade.btcPosition(st);
+      paint();
+    } catch {
+      say('rBody', 'Could not reach Hyperliquid. The page keeps its own book either way.');
+    }
+  }
+
+  function paint() {
+    const s = RT.state, tag = $('rTag');
+    tag.textContent = RT.test ? 'testnet' : RT.key ? 'live' : 'off';
+    tag.className = 'rtag' + (RT.test ? ' test' : RT.key ? ' on' : '');
+    const bits = [];
+    bits.push(RT.key ? 'Agent ' + short(RT.acct) : 'Not connected');
+    if (s) {
+      bits.push('$' + f0(s.accountValue) + ' equity');
+      bits.push(s.szi
+        ? (s.szi > 0 ? 'Long ' : 'Short ') + Math.abs(s.szi).toFixed(4) + ' BTC at ' + f0(s.entryPx) + ' · ' + money(s.upnl, true)
+        : 'No BTC position');
+    }
+    $('rBody').textContent = bits.join(' · ');
+    $('rFlat').hidden = !(s && s.szi);
+    $('rOpen').textContent = RT.key ? 'Trade for real' : 'Connect';
+  }
+
+  function openBox() {
+    $('tradeBox').hidden = false;
+    if (RT.key && RT.acct) {
+      step(2);
+      $('trAcctLine').textContent = (RT.test ? 'Testnet' : 'Mainnet') + ' · agent ' + short(RT.acct) + ' · $' + f0((RT.state && RT.state.accountValue) || 0) + ' equity';
+      prefill();
+    } else {
+      step(1);
+      $('trKey').value = '';
+      $('trCap1').value = RT.capOrder;
+      $('trCap2').value = RT.capDay;
+      $('trTest').checked = RT.test;
+      say('trMsg1', '');
+      refresh();
+    }
+  }
+  const closeBox = () => { $('tradeBox').hidden = true; };
+
+  // The current call fills the form, so the order matches what the page says.
+  function prefill() {
+    const plan = R && R.plan;
+    RT.side = plan && plan.side ? plan.side : (R && R.side) || 1;
+    $('trRisk').value = ($('riskp') && $('riskp').value) || '1';
+    $('trStop').value = plan && plan.stop ? f0(plan.stop) : '';
+    $('trTgt').value = plan && (plan.t1 || plan.t2) ? f0(plan.t1 || plan.t2) : '';
+    paintSide();
+    calc();
+  }
+  function paintSide() {
+    $('trLong').setAttribute('aria-pressed', String(RT.side > 0));
+    $('trShort').setAttribute('aria-pressed', String(RT.side < 0));
+    $('trLong').className = 'btn ' + (RT.side > 0 ? 'buy' : '');
+    $('trShort').className = 'btn ' + (RT.side < 0 ? 'sell' : '');
+  }
+
+  function calc() {
+    const px = R && R.price;
+    const stop = parseFloat($('trStop').value);
+    const risk = parseFloat($('trRisk').value);
+    const eq = RT.state ? RT.state.accountValue : 0;
+    const bad = t => { say('trCalc', t); RT.pending = null; return null; };
+    if (!(px > 0)) return bad('Waiting for the live price.');
+    if (!RT.side) return bad('Pick long or short.');
+    if (!(eq > 0)) return bad('The account reads $0. Fund it, or check the key belongs to this account.');
+    if (!(risk > 0)) return bad('Type a risk percent.');
+    if (!(stop > 0)) return bad('A stop is required. Without one the order does not go.');
+    if (RT.side > 0 ? stop >= px : stop <= px) return bad('The stop has to be ' + (RT.side > 0 ? 'below' : 'above') + ' the price ($' + f0(px) + ').');
+    let s;
+    try { s = HLTrade.sizeFor({ equity: eq, riskPct: risk, entry: px, stop }); } catch (e) { return bad(e.message); }
+    const cap = HLTrade.capCheck({ notional: s.notional, spentToday: spentToday(), maxOrder: RT.capOrder, maxDay: RT.capDay });
+    if (!cap.ok) return bad(cap.why + ' Change the limits in the connect box to go bigger.');
+    say('trCalc', (RT.side > 0 ? 'Long ' : 'Short ') + s.qty.toFixed(4) + ' BTC · $' + f0(s.notional) + ' notional · $' + f0(s.riskUsd) + ' at risk');
+    RT.pending = { side: RT.side, qty: s.qty, notional: s.notional, riskUsd: s.riskUsd, stop, px };
+    return RT.pending;
+  }
+
+  function review() {
+    const o = calc();
+    if (!o) return;
+    const tgt = parseFloat($('trTgt').value);
+    if (tgt && (RT.side > 0 ? tgt <= o.px : tgt >= o.px)) { say('trCalc', 'The target has to be ' + (RT.side > 0 ? 'above' : 'below') + ' the price.'); return; }
+    o.tgt = tgt > 0 ? tgt : null;
+    const fee = o.notional * 0.00045;
+    $('trSum').textContent = [
+      (o.side > 0 ? 'Long ' : 'Short ') + o.qty.toFixed(4) + ' BTC at about $' + f0(o.px),
+      'Notional $' + f0(o.notional) + ' · at risk $' + f0(o.riskUsd),
+      'Stop $' + f0(o.stop) + (o.tgt ? ' · target $' + f0(o.tgt) : ''),
+      'Fee about $' + fee.toFixed(2) + ' each way',
+      'Today ' + '$' + f0(spentToday()) + ' of $' + f0(RT.capDay),
+      '',
+      'The stop and target are placed with the entry, in one request.',
+    ].join('\n');
+    say('trMsg3', '');
+    step(3);
+  }
+
+  async function sendOrder() {
+    const o = RT.pending;
+    if (!o) { say('trMsg3', 'Nothing to send.'); return; }
+    $('trSend').disabled = true;
+    say('trMsg3', 'Sending…');
+    try {
+      const m = await meta();
+      const slip = 0.003;
+      const entryPx = HLTrade.fmtPx(o.px * (o.side > 0 ? 1 + slip : 1 - slip), m.szDecimals);
+      const sz = HLTrade.fmtSz(o.qty, m.szDecimals);
+      const orders = [HLTrade.limitOrder({ a: m.a, buy: o.side > 0, px: entryPx, sz })];
+      if (o.stop) orders.push(HLTrade.triggerOrder({ a: m.a, buy: o.side < 0, triggerPx: HLTrade.fmtPx(o.stop, m.szDecimals), sz, tpsl: 'sl' }));
+      if (o.tgt) orders.push(HLTrade.triggerOrder({ a: m.a, buy: o.side < 0, triggerPx: HLTrade.fmtPx(o.tgt, m.szDecimals), sz, tpsl: 'tp' }));
+      const j = await signAndSend(HLTrade.orderAction(orders, orders.length > 1 ? 'normalTpsl' : 'na'));
+      const st = (j && j.response && j.response.data && j.response.data.statuses) || [];
+      const line = st.map(s => s.error ? 'Refused: ' + s.error
+        : s.filled ? 'Filled ' + s.filled.totalSz + ' at $' + f0(+s.filled.avgPx)
+        : s.resting ? 'Working, order ' + s.resting.oid : 'Sent').join(' · ');
+      addSpend(o.notional);
+      say('trMsg3', line || 'Sent.');
+      await refresh();
+    } catch (e) {
+      say('trMsg3', e.message || 'The order did not go through.');
+    }
+    $('trSend').disabled = false;
+  }
+
+  async function flatten() {
+    if (!RT.key || !RT.acct) return openBox();
+    $('rFlat').disabled = true;
+    try {
+      const m = await meta();
+      const st = await HLTrade.info(base(), { type: 'clearinghouseState', user: RT.acct });
+      const p = HLTrade.btcPosition(st);
+      if (!p.szi) { say('rBody', 'No BTC position to close.'); $('rFlat').disabled = false; return; }
+      const open = await HLTrade.info(base(), { type: 'openOrders', user: RT.acct });
+      const oids = (open || []).filter(o => o.coin === 'BTC').map(o => ({ a: m.a, o: o.oid }));
+      if (oids.length) await signAndSend(HLTrade.cancelAction(oids));
+      const mids = await HLTrade.info(base(), { type: 'allMids' });
+      const mid = +mids.BTC;
+      const buy = p.szi < 0;
+      await signAndSend(HLTrade.orderAction([HLTrade.limitOrder({
+        a: m.a, buy, sz: HLTrade.fmtSz(Math.abs(p.szi), m.szDecimals),
+        px: HLTrade.fmtPx(mid * (buy ? 1.005 : 0.995), m.szDecimals), reduce: true,
+      })]));
+      say('rBody', 'Flatten sent.');
+      await refresh();
+    } catch (e) {
+      say('rBody', e.message || 'Could not flatten.');
+    }
+    $('rFlat').disabled = false;
+  }
+
+  async function connect() {
+    const key = $('trKey').value.trim();
+    if (!key) { say('trMsg1', 'Paste the agent wallet key first.'); return; }
+    $('trConnect').disabled = true;
+    say('trMsg1', 'Checking the key…');
+    try {
+      const w = await walletOf(key);
+      RT.key = w.privateKey;
+      RT.test = $('trTest').checked;
+      RT.capOrder = Math.max(1, parseFloat($('trCap1').value) || 500);
+      RT.capDay = Math.max(RT.capOrder, parseFloat($('trCap2').value) || 1500);
+      RT.acct = $('trAcct').value.trim() || (await HLTrade.accountOf(base(), w.address));
+      if (!RT.acct) throw new Error('This key is not an approved agent wallet on this venue. Approve it on Hyperliquid first, or paste the account address.');
+      store.set('btcsig.hlkey', RT.key);
+      store.set('btcsig.hlacct', RT.acct);
+      store.set('btcsig.hltest', RT.test ? 1 : 0);
+      store.set('btcsig.hlcap1', RT.capOrder);
+      store.set('btcsig.hlcap2', RT.capDay);
+      store.set('btcsig.trade', 1);
+      await meta();
+      await refresh();
+      say('trMsg1', '');
+      openBox();
+    } catch (e) {
+      say('trMsg1', e.message || 'Could not connect.');
+    }
+    $('trConnect').disabled = false;
+  }
+
+  function turnOff() {
+    store.set('btcsig.hlkey', '');
+    store.set('btcsig.hlacct', '');
+    store.set('btcsig.trade', 0);
+    RT.key = ''; RT.acct = ''; RT.state = null;
+    $('rOff').textContent = 'Turn off';
+    box.hidden = true;
+    closeBox();
+  }
+  // Two clicks, no browser dialog: the first asks, the second forgets.
+  let offArmed = 0;
+
+  $('rOpen').addEventListener('click', openBox);
+  $('rFlat').addEventListener('click', flatten);
+  $('rOff').addEventListener('click', () => {
+    if (Date.now() - offArmed > 4000) { offArmed = Date.now(); $('rOff').textContent = 'Click again to forget'; return; }
+    turnOff();
+  });
+  $('trConnect').addEventListener('click', connect);
+  $('trClose1').addEventListener('click', closeBox);
+  $('trClose2').addEventListener('click', closeBox);
+  $('trLong').addEventListener('click', () => { RT.side = 1; paintSide(); calc(); });
+  $('trShort').addEventListener('click', () => { RT.side = -1; paintSide(); calc(); });
+  for (const id of ['trStop', 'trTgt', 'trRisk']) $(id).addEventListener('input', calc);
+  $('trReview').addEventListener('click', review);
+  $('trBack').addEventListener('click', () => step(2));
+  $('trSend').addEventListener('click', sendOrder);
+
+  paint();
+  if (RT.key && RT.acct) { meta().catch(() => {}); refresh(); setInterval(refresh, 30000); }
+})();
 </script>
 </body>
 </html>
