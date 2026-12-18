@@ -1,8 +1,8 @@
 {
- "asOf": 1797552997577,
+ "asOf": 1797556519414,
  "window": {
-  "from": 1792368997577,
-  "to": 1797552997577
+  "from": 1792372519414,
+  "to": 1797556519414
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 71,
    "mean": [
     -0.15,
-    -0.023,
+    -0.044,
     -0.417
    ],
    "median": [
@@ -28,7 +28,7 @@
    ],
    "up": [
     0.45,
-    0.52,
+    0.51,
     0.56
    ]
   },
@@ -36,7 +36,7 @@
    "n": 125,
    "mean": [
     0.042,
-    -0.102,
+    -0.105,
     -0.682
    ],
    "median": [
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
-    -0.153,
-    -0.886
+    -0.038,
+    -0.151,
+    -0.884
    ],
    "median": [
     -0.025,
-    -0.077,
-    -0.4
+    -0.076,
+    -0.393
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797553677657,
+   "title": "block agrees to 964m penalty over cash app anti money laundering failures",
+   "url": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures",
+   "tone": "neutral"
+  },
   {
    "t": 1797544761165,
    "title": "what happened in crypto today",
@@ -147,12 +153,6 @@
    "title": "solana founder q1 2027 quantum resistant consensus finality",
    "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
    "tone": "neutral"
-  },
-  {
-   "t": 1797501978379,
-   "title": "zcash introduces quantum resistant payments nu8 mainnet upgrade",
-   "url": "https://cointelegraph.com/news/zcash-introduces-quantum-resistant-payments-nu8-mainnet-upgrade",
-   "tone": "bull"
   }
  ]
 }
