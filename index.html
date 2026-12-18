@@ -39,6 +39,11 @@ h1{margin:0;font-size:18px;font-weight:700}
 .toprow .sizebar{flex:none;margin-left:auto}
 .call{display:flex;align-items:center;gap:10px}
 .badge{font-size:22px;font-weight:700;padding:5px 16px;border-radius:8px;letter-spacing:.05em;border:2px solid var(--muted);color:var(--muted)}
+.headline{flex:1;min-width:0;text-align:center;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headline b{color:var(--text);letter-spacing:.06em;margin-right:6px;font-size:11.5px}
+/* With nothing to do the verdict sits in the header, so the page starts in two rows. */
+@media(min-width:900px){.topbody.empty{display:none}.topbody.empty.hasWatch{display:grid}.topbody.empty .plan{display:none}}
+@media(max-width:899px){.headline{display:none}}
 .topbody{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:6px;align-items:center}
 .topbody.empty .watchbig{background:none;border:0;border-left:2px solid var(--accent);border-radius:0;padding:0 0 0 8px}
 .watchbig{margin:0;padding:6px 9px;border-radius:8px;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.4);border-left:3px solid var(--accent)}
@@ -295,6 +300,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <div class="sub"><span class="live" id="dot"></span><span id="status">Getting live prices…</span></div>
     </div>
     <button class="btn sm" id="alertBtn" aria-haspopup="dialog">Alerts</button>
+    <div class="headline" id="verdict" hidden></div>
     <div style="margin-left:auto">
       <div class="price num" id="price">—</div>
       <div class="sub num" id="spot" style="text-align:right"></div>
@@ -1318,6 +1324,7 @@ function render() {
   $('score').textContent = (STYLE === 'trend' ? 'Trend ' : 'Score ') + (score > 0 ? '+' : '') + score;
 
   const P = $('plan'); P.replaceChildren();
+  const VD = $('verdict'); if (VD) { VD.hidden = true; VD.replaceChildren(); }
   const cell = (cls, label, val, small) => { const d = el('div', cls); d.append(el('b', '', label), el('span', 'num', val), el('small', 'num', small)); P.append(d); };
   if (plan && plan.trend) {
     const pct = x => ((x - plan.entry) / plan.entry * 100).toFixed(2) + '%';
@@ -1367,6 +1374,8 @@ function render() {
     const d = el('div', 'wait');
     d.append(el('b', '', 'No trade'), el('span', '', (R.hold || 'The signals disagree') + '.'), el('small', '', 'A call shows up here the moment they line up.'));
     P.append(d);
+    // The same words go in the header, where there is room beside the price.
+    if (VD) { VD.hidden = false; VD.append(el('b', '', 'No trade'), el('span', '', (R.hold || 'The signals disagree') + '.')); }
   }
   sizing();
 
@@ -1405,6 +1414,8 @@ function render() {
       wb.append(b);
     }
   } else { wb.hidden = true; wb.replaceChildren(); }
+  // Only drop the second row when it holds nothing at all.
+  body.classList.toggle('hasWatch', !wb.hidden);
   LASTW = R.walls;
   // Keep every five minutes of the book, so whether a wall held or got pulled
   // can be checked against what price did next.
