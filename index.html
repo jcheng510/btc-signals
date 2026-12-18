@@ -85,6 +85,21 @@ h1{margin:0;font-size:18px;font-weight:700}
 .tabs button{background:none;border:0;color:var(--muted);font:600 11.5px var(--sans);padding:4px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected="true"]{color:#0b0818;background:linear-gradient(90deg,var(--violet),var(--pink))}
+#journal{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#journal[hidden]{display:none}
+.body[hidden],section.top[hidden]{display:none}
+#journal .jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#journal .jhead h2{margin:0}
+#journal .jwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#journal table{border-collapse:collapse;width:100%;font:12px var(--mono)}
+#journal th,#journal td{padding:5px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+#journal th{position:sticky;top:0;background:var(--bg);font:600 11px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;z-index:1}
+#journal td.n{text-align:right}
+#journal tr:hover td{background:rgba(255,255,255,.03)}
+#journal .jstats{display:flex;gap:8px;flex-wrap:wrap;flex:none}
+#journal .jstat{border:1px solid var(--line);border-radius:9px;padding:5px 10px;font:600 13px var(--mono)}
+#journal .jstat span{display:block;font:500 10.5px var(--sans);color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+#journal .up{color:var(--up)} #journal .down{color:var(--down)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .context{font-size:12px;overflow-x:hidden}
 .context h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 0 4px}
@@ -316,6 +331,10 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <div class="sub"><span class="live" id="dot"></span><span id="status">Getting live prices…</span></div>
     </div>
     <button class="btn sm" id="alertBtn" aria-haspopup="dialog">Alerts</button>
+    <nav class="tabs" role="tablist" aria-label="View">
+      <button role="tab" id="vSignals" aria-selected="true">Signals</button>
+      <button role="tab" id="vJournal" aria-selected="false">Journal</button>
+    </nav>
     <div class="headline" id="verdict" hidden></div>
     <div style="margin-left:auto">
       <div class="price num" id="price">—</div>
@@ -495,6 +514,17 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
       <div class="fields"><button class="btn main" id="importYes">Add them</button><button class="btn" id="importNo">No thanks</button></div>
     </div>
   </div>
+  <section class="card" id="journal" hidden>
+    <div class="jhead">
+      <h2>Journal</h2>
+      <span class="sub" id="jWhen">Not read yet.</span>
+      <button class="btn sm" id="jReload">Reload</button>
+      <a class="btn sm" href="https://docs.google.com/spreadsheets/d/1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI/edit" target="_blank" rel="noopener">Open the sheet</a>
+    </div>
+    <div class="jstats" id="jStats"></div>
+    <div class="jwrap"><table id="jTable"></table></div>
+    <p class="out" id="jMsg"></p>
+  </section>
 </main>
 
 <script>
@@ -2716,6 +2746,134 @@ openStreams(); tick(); setInterval(tick, 15000);
 
   paint();
   if (RT.key && RT.acct) { meta().catch(() => {}); refresh(); setInterval(refresh, 30000); }
+})();
+// The journal is read straight from the sheet on every visit, so it cannot go stale.
+// Google's gviz endpoint answers as a script that calls one global, which is the only
+// way to read a sheet from a page without a server.
+(() => {
+  const q = new URLSearchParams(location.search);
+  const SHEET = q.get('sheet') || '1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI';
+  const GID = q.get('gid') || '0';
+  const cacheKey = 'btcsig.journal.' + SHEET + '.' + GID;
+  const msg = t => { const e = $('jMsg'); if (e) e.textContent = t || ''; };
+
+  function readSheet() {
+    return new Promise((ok, no) => {
+      const g = (window.google = window.google || {});
+      g.visualization = g.visualization || {};
+      g.visualization.Query = g.visualization.Query || {};
+      const prev = g.visualization.Query.setResponse;
+      let done = false;
+      const finish = (fn, v) => { if (done) return; done = true; clearTimeout(to); s.remove(); if (prev) g.visualization.Query.setResponse = prev; fn(v); };
+      g.visualization.Query.setResponse = d => finish(ok, d);
+      const s = document.createElement('script');
+      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/gviz/tq?tqx=out:json&gid=' + GID + '&_=' + Date.now();
+      const to = setTimeout(() => finish(no, new Error('The sheet did not answer in time.')), 15000);
+      s.onerror = () => finish(no, new Error('Could not reach Google.'));
+      document.head.append(s);
+    });
+  }
+
+  const num = v => {
+    if (typeof v === 'number') return v;
+    if (v == null || v === '') return null;
+    let t = String(v).replace(/[$,£€\s]/g, '');
+    const paren = /^\((.*)\)$/.exec(t);
+    if (paren) t = '-' + paren[1];
+    if (t.endsWith('%')) t = t.slice(0, -1);
+    return /^-?\d*\.?\d+$/.test(t) ? +t : null;
+  };
+  const money = v => (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+  function grid(d) {
+    const t = d && d.table;
+    if (!t) throw new Error('The sheet sent nothing this page can read.');
+    let cols = (t.cols || []).map(c => (c && c.label) || '');
+    let rows = (t.rows || []).map(r => (r.c || []).map(c => (c ? (c.f != null ? c.f : c.v) : null)));
+    // gviz leaves the labels empty unless the sheet marks a header row, so take the
+    // first row as the header when it is words and the rows under it are not.
+    if (cols.every(c => !c) && rows.length > 1) {
+      const first = rows[0];
+      if (first.some(c => c != null && String(c).trim()) && first.every(c => c == null || num(c) == null || /[a-z]/i.test(String(c)))) {
+        cols = first.map(c => (c == null ? '' : String(c)));
+        rows = rows.slice(1);
+      }
+    }
+    rows = rows.filter(r => r.some(c => c != null && String(c).trim() !== ''));
+    // A sheet keeps formatting far to the right, so gviz hands back empty columns
+    // past the last one with anything in it. Drop them.
+    let last = -1;
+    cols.forEach((c, i) => { if (c || rows.some(r => r[i] != null && String(r[i]).trim() !== '')) last = i; });
+    cols = cols.slice(0, last + 1);
+    rows = rows.map(r => r.slice(0, last + 1));
+    return { cols, rows };
+  }
+
+  function render(g, at) {
+    const { cols, rows } = g;
+    const numeric = cols.map((c, i) => rows.filter(r => num(r[i]) != null).length > cols.length * 0 && rows.filter(r => num(r[i]) != null).length >= Math.max(2, rows.length * 0.6));
+    const th = cols.map(c => '<th>' + (c || '') + '</th>').join('');
+    const body = rows.map(r => '<tr>' + r.map((c, i) => '<td' + (numeric[i] ? ' class="n"' : '') + '>' + (c == null ? '' : String(c).replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))) + '</td>').join('') + '</tr>').join('');
+    $('jTable').innerHTML = '<thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody>';
+
+    const pnlAt = cols.findIndex(c => /p&?l|pnl|profit|net|result|gain/i.test(c) && numeric[cols.indexOf(c)]);
+    const rAt = cols.findIndex(c => /^(r|r multiple|risk multiple)$/i.test(String(c).trim()));
+    const stats = [];
+    if (pnlAt >= 0) {
+      const vals = rows.map(r => num(r[pnlAt])).filter(v => v != null);
+      const wins = vals.filter(v => v > 0).length, losses = vals.filter(v => v < 0).length;
+      const total = vals.reduce((a, b) => a + b, 0);
+      stats.push(['Net', money(total), total >= 0 ? 'up' : 'down']);
+      stats.push(['Trades', String(vals.length), '']);
+      stats.push(['Win rate', vals.length ? Math.round(wins / vals.length * 100) + '%' : '—', '']);
+      if (vals.length) {
+        stats.push(['Best', money(Math.max(...vals)), 'up']);
+        stats.push(['Worst', money(Math.min(...vals)), 'down']);
+      }
+    }
+    if (rAt >= 0) {
+      const vals = rows.map(r => num(r[rAt])).filter(v => v != null);
+      if (vals.length) stats.push(['Average R', (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2), '']);
+    }
+    $('jStats').innerHTML = stats.map(([k, v, cls]) => '<div class="jstat ' + cls + '">' + v + '<span>' + k + '</span></div>').join('');
+    $('jWhen').textContent = rows.length + ' rows · read ' + new Date(at).toLocaleString();
+    $('jTable').closest('.jwrap').hidden = !rows.length;
+    msg('');
+  }
+
+  async function load() {
+    msg('Reading the sheet…');
+    try {
+      const g = grid(await readSheet());
+      const at = Date.now();
+      store.set(cacheKey, { at, cols: g.cols, rows: g.rows });
+      render(g, at);
+    } catch (e) {
+      const c = store.get(cacheKey, null);
+      if (c && c.rows) { render(c, c.at); msg('Showing the last read. ' + (e.message || '')); }
+      else {
+        msg('Google will not hand the sheet to this page. In the sheet: Share → Anyone with the link → Viewer, then press Reload.');
+        $('jWhen').textContent = '';
+        $('jTable').closest('.jwrap').hidden = true;
+      }
+    }
+  }
+
+  const setView = v => {
+    const journal = v === 'journal';
+    $('journal').hidden = !journal;
+    document.querySelector('section.top').hidden = journal;
+    document.querySelector('.body').hidden = journal;
+    $('vSignals').setAttribute('aria-selected', String(!journal));
+    $('vJournal').setAttribute('aria-selected', String(journal));
+    store.set('btcsig.view', v);
+    if (journal && !$('jTable').innerHTML) load();
+    if (!journal) requestAnimationFrame(() => { try { draw(); } catch {} });
+  };
+  $('vSignals').addEventListener('click', () => setView('signals'));
+  $('vJournal').addEventListener('click', () => setView('journal'));
+  $('jReload').addEventListener('click', load);
+  if (store.get('btcsig.view', 'signals') === 'journal') setView('journal');
 })();
 </script>
 </body>
