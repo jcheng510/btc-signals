@@ -85,47 +85,50 @@ h1{margin:0;font-size:18px;font-weight:700}
 .tabs button{background:none;border:0;color:var(--muted);font:600 11.5px var(--sans);padding:4px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected="true"]{color:#0b0818;background:linear-gradient(90deg,var(--violet),var(--pink))}
-#journal{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-#journal[hidden]{display:none}
 .body[hidden],section.top[hidden]{display:none}
+#journal{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#journal[hidden]{display:none}
 #journal .jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #journal .jhead h2{margin:0}
-#journal .jwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:10px}
-#journal table{border-collapse:collapse;width:100%;font:12px var(--mono)}
-#journal th,#journal td{padding:5px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-#journal th{position:sticky;top:0;background:var(--bg);font:600 11px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;z-index:1}
-#journal td.n{text-align:right}
-#journal tr:hover td{background:rgba(255,255,255,.03)}
+#journal .jnav{margin-left:auto;display:flex;align-items:center;gap:4px}
+#journal .jnav b{font:600 13px var(--sans);min-width:168px;text-align:center;font-variant-numeric:tabular-nums}
 #journal .jhero{display:flex;gap:6px;flex-wrap:wrap;flex:none}
 #journal .jtile{border:1px solid var(--line);border-radius:10px;padding:5px 11px;background:rgba(255,255,255,.02)}
 #journal .jtile b{display:block;font:600 16px var(--mono);font-variant-numeric:tabular-nums;line-height:1.15}
 #journal .jtile span{display:block;font:500 10.5px var(--sans);color:var(--muted);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 #journal .jtile.net b{font-size:24px}
 #journal .jtile.net.up b{color:var(--up)} #journal .jtile.net.down b{color:var(--down)}
-#journal .jcurve{flex:none;border:1px solid var(--line);border-radius:10px;padding:5px 8px 2px;background:rgba(255,255,255,.02)}
-#journal .jcurve[hidden]{display:none}
-#journal .jchead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--muted)}
-#journal .jchead b{font:600 13px var(--mono)}
-#journal .jcurve svg{display:block;width:100%;height:96px;margin-top:2px}
-#journal .jlist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px}
-#journal .jsess{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02)}
-#journal .jsess[open]{border-color:var(--line2);background:rgba(255,255,255,.035)}
-#journal .jsess>summary{display:flex;align-items:center;gap:9px;padding:6px 10px;cursor:pointer;list-style:none}
-#journal .jsess>summary::-webkit-details-marker{display:none}
-#journal .jsess .d{font:600 12px var(--mono);color:var(--muted);min-width:42px}
-#journal .jsess .p{font:600 14px var(--mono);min-width:88px;text-align:right;font-variant-numeric:tabular-nums}
-#journal .jsess .m{flex:1;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#journal .jsess .bar{flex:none;width:76px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
-#journal .jmonth{font:600 10.5px var(--sans);color:var(--muted);letter-spacing:.09em;text-transform:uppercase;padding:5px 2px 0}
-#journal .jsess .bar i{display:block;height:100%;border-radius:3px;background:currentColor}
-#journal .jsess .bar i.up{color:var(--up)} #journal .jsess .bar i.down{color:var(--down)}
-#journal .jtrades{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px 61px}
-#journal .jtrades span{font:600 11.5px var(--mono);border-radius:6px;padding:2px 7px;background:rgba(255,255,255,.05)}
-#journal .jsheet{flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-#journal .jsheet>summary{padding:5px 10px;font:500 11.5px var(--sans);color:var(--muted);cursor:pointer}
-#journal .jsheet .jwrap{max-height:42vh;border:0;border-top:1px solid var(--line);border-radius:0}
-@media (max-width:520px){#journal .jsess .bar{display:none} #journal .jtrades{padding-left:10px} #journal .jsess .p{min-width:74px}}
+#journal .jcal{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#journal .jwd{font:600 10px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center;padding:2px 0}
+#journal .jday{border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);padding:4px 6px;min-height:58px;display:flex;flex-direction:column;gap:1px;cursor:pointer;color:var(--text);font:inherit;text-align:left;align-items:flex-start}
+#journal .jday.blank{border-color:transparent;background:none;cursor:default}
+#journal .jday:hover:not(.blank){border-color:var(--line2)}
+#journal .jday.sel{border-color:var(--accent)}
+#journal .jday.today .dn{color:var(--accent)}
+#journal .jday .dn{font:600 11.5px var(--mono);color:var(--muted)}
+#journal .jday .dp{font:600 12.5px var(--mono);font-variant-numeric:tabular-nums}
+#journal .jday .dc{font:500 10px var(--sans);color:var(--muted);white-space:nowrap}
+#journal .jday.up .dp{color:var(--up)} #journal .jday.down .dp{color:var(--down)}
+#journal #jDay{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:5px;flex:none}
+#journal .jdh{display:flex;align-items:baseline;gap:8px}
+#journal .jdh b{font:600 13px var(--sans)}
+#journal .jdh span{font:600 12px var(--mono);color:var(--muted)}
+#journal .jrow{display:flex;align-items:center;gap:8px;font:12px var(--mono);padding:3px 0;border-bottom:1px solid var(--line)}
+#journal .jrow .s{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);min-width:40px}
+#journal .jrow .s.up{color:var(--up)} #journal .jrow .s.down{color:var(--down)}
+#journal .jrow .e,#journal .jrow .z{color:var(--muted);white-space:nowrap}
+#journal .jrow .nt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#journal .jrow .p{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+#journal .jrow .p.up{color:var(--up)} #journal .jrow .p.down{color:var(--down)}
+#journal .jrow .x{border:0;background:none;color:var(--muted);font:600 15px var(--sans);cursor:pointer;padding:0 2px;line-height:1}
+#journal .jrow .x:hover{color:var(--down)}
+#journal .jform{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:4px}
+#journal .jform input{font:12px var(--mono);padding:5px 7px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:86px}
+#journal .jform input[type=date]{width:136px}
+#journal .jform input.note{width:170px}
+#journal .jform input::placeholder{color:var(--muted)}
 #journal .up{color:var(--up)} #journal .down{color:var(--down)}
+@media (max-width:560px){#journal .jday{min-height:46px;padding:3px 4px} #journal .jday .dc{display:none} #journal .jday .dp{font-size:11px} #journal .jnav b{min-width:0;font-size:12px}}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .context{font-size:12px;overflow-x:hidden}
 .context h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 0 4px}
@@ -566,14 +569,18 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
   <section class="card" id="journal" hidden>
     <div class="jhead">
       <h2>Journal</h2>
-      <span class="sub" id="jWhen">Not read yet.</span>
-      <button class="btn sm" id="jReload">Reload</button>
-      <a class="btn sm" href="https://docs.google.com/spreadsheets/d/1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI/edit" target="_blank" rel="noopener">Open the sheet</a>
+      <span class="sub" id="jWhen">No trades yet.</span>
+      <div class="jnav">
+        <button class="btn sm" id="jPrev" title="Earlier month" aria-label="Earlier month">‹</button>
+        <b id="jMonth"></b>
+        <button class="btn sm" id="jNext" title="Later month" aria-label="Later month">›</button>
+        <button class="btn sm" id="jToday">Today</button>
+        <button class="btn sm main" id="jAdd">Add trade</button>
+      </div>
     </div>
     <div class="jhero" id="jHero"></div>
-    <div class="jcurve" id="jCurve" hidden></div>
-    <div class="jlist" id="jList"></div>
-    <details class="jsheet"><summary>The sheet itself</summary><div class="jwrap"><table id="jTable"></table></div></details>
+    <div class="jcal" id="jCal"></div>
+    <div id="jDay"></div>
     <p class="out" id="jMsg"></p>
   </section>
 </main>
@@ -2847,17 +2854,171 @@ openStreams(); tick(); setInterval(tick, 15000);
   paint();
   if (RT.key && RT.acct) { meta().catch(() => {}); refresh(); setInterval(refresh, 30000); }
 })();
-// The journal is read straight from the sheet on every visit, so it cannot go stale.
-// The sheet is kept sideways: one column per session, one number per trade down that
-// column, and a Total / Won / Lost / Win Rate block under them. This reads those
-// columns as sessions and draws the story, instead of showing the grid as it is.
+// The journal lives on this device: a month calendar of what each day made, and a
+// form to log a trade. On first open it copies the trades the sheet already had,
+// then never reads the sheet again.
 (() => {
-  const q = new URLSearchParams(location.search);
-  const SHEET = q.get('sheet') || '1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI';
-  const GID = q.get('gid') || '0';
+  const KEY = 'btcsig.trades';
+  const SHEET = '1-CB3rNj7Uh6Jm_JHLzk0SKkPzTheDW_C4tqCK-QvznI';
+  const GID = '0';
   const cacheKey = 'btcsig.journal.' + SHEET + '.' + GID;
   const msg = t => { const e = $('jMsg'); if (e) e.textContent = t || ''; };
   const esc = s => String(s).replace(/[<>&"]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[m]));
+  const pad = n => String(n).padStart(2, '0');
+  const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dateOf = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const today = () => isoOf(new Date());
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  let trades = store.get(KEY, null);
+  const seeding = trades == null;
+  if (seeding) trades = [];
+  let month = new Date(); month = new Date(month.getFullYear(), month.getMonth(), 1);
+  let picked = today(), side = 'long';
+
+  const save = () => store.set(KEY, trades);
+  const num = v => (v === '' || v == null || !isFinite(+v) ? null : +v);
+  const money = v => {
+    if (v == null || !isFinite(v)) return '—';
+    const a = Math.abs(v), digits = a < 100 && a % 1 ? 2 : 0;
+    const body = '$' + a.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return v < 0 ? '−' + body : v > 0 ? '+' + body : body;
+  };
+  const short = v => {
+    const a = Math.abs(v);
+    const s = a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(Math.round(a));
+    return (v < 0 ? '−$' : v > 0 ? '+$' : '$') + s;
+  };
+
+  function byDay() {
+    const m = new Map();
+    for (const t of trades) {
+      const d = m.get(t.d) || { pnl: 0, n: 0 };
+      d.pnl += +t.pnl || 0; d.n++;
+      m.set(t.d, d);
+    }
+    return m;
+  }
+  function stats(list) {
+    const v = list.map(t => +t.pnl || 0);
+    const up = v.filter(x => x > 0), dn = v.filter(x => x < 0);
+    const gw = up.reduce((a, b) => a + b, 0), gl = -dn.reduce((a, b) => a + b, 0);
+    return { n: v.length, net: gw - gl, w: up.length, l: dn.length,
+      wr: up.length + dn.length ? up.length / (up.length + dn.length) : null,
+      pf: gl ? gw / gl : null,
+      avgUp: up.length ? gw / up.length : null, avgDn: dn.length ? gl / dn.length : null };
+  }
+
+  function tiles() {
+    const st = stats(trades), days = byDay();
+    const ranked = [...days.entries()].sort((a, b) => b[1].pnl - a[1].pnl);
+    const best = ranked[0], worst = ranked[ranked.length - 1];
+    const tile = (label, value, cls) => '<div class="jtile ' + (cls || '') + '"><b>' + value + '</b><span>' + label + '</span></div>';
+    const day = k => k.slice(5).replace('-', '/');
+    return [
+      tile(st.n + (st.n === 1 ? ' trade' : ' trades') + ' · ' + days.size + (days.size === 1 ? ' day' : ' days'), money(st.net), 'net ' + (st.net >= 0 ? 'up' : 'down')),
+      tile('win rate', st.wr == null ? '—' : Math.round(st.wr * 100) + '%'),
+      tile('profit factor', st.pf == null ? '—' : st.pf.toFixed(2)),
+      tile('avg win / loss', st.avgUp == null || st.avgDn == null ? '—' : money(st.avgUp) + ' / ' + money(st.avgDn)),
+      best ? tile('best · ' + day(best[0]), money(best[1].pnl), 'up') : '',
+      worst ? tile('worst · ' + day(worst[0]), money(worst[1].pnl), 'down') : '',
+    ].join('');
+  }
+
+  function calendar() {
+    const y = month.getFullYear(), m = month.getMonth();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const last = new Date(y, m + 1, 0).getDate();
+    const days = byDay(), now = today();
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<div class="jday blank"></div>');
+    for (let d = 1; d <= last; d++) {
+      const key = y + '-' + pad(m + 1) + '-' + pad(d), x = days.get(key);
+      const cls = [(x ? (x.pnl > 0 ? 'up' : x.pnl < 0 ? 'down' : '') : ''), key === now ? 'today' : '', key === picked ? 'sel' : ''].join(' ').trim();
+      cells.push('<button class="jday ' + cls + '" data-d="' + key + '"' + (key === picked ? ' aria-pressed="true"' : '') + '>' +
+        '<span class="dn">' + d + '</span>' +
+        (x ? '<b class="dp">' + short(x.pnl) + '</b><span class="dc">' + x.n + (x.n === 1 ? ' trade' : ' trades') + '</span>' : '') +
+        '</button>');
+    }
+    const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => '<div class="jwd">' + w + '</div>').join('');
+    return week + cells.join('');
+  }
+
+  function dayPanel() {
+    const list = trades.filter(t => t.d === picked);
+    const st = stats(list);
+    const head = dateOf(picked).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const rows = list.length ? list.map(t =>
+      '<div class="jrow">' +
+      '<span class="s ' + (t.side || '') + '">' + (t.side || 'trade') + '</span>' +
+      (t.entry != null || t.exit != null ? '<span class="e">' + (t.entry != null ? t.entry : '—') + ' → ' + (t.exit != null ? t.exit : '—') + '</span>' : '') +
+      (t.size ? '<span class="z">' + t.size + ' BTC</span>' : '') +
+      (t.note ? '<span class="nt">' + esc(t.note) + '</span>' : '') +
+      '<b class="p ' + (+t.pnl >= 0 ? 'up' : 'down') + '">' + money(+t.pnl) + '</b>' +
+      '<button class="x" data-x="' + t.id + '" title="Remove this trade">×</button>' +
+      '</div>').join('') : '<p class="out">No trades on this day.</p>';
+    return '<div class="jdh"><b>' + head + '</b><span>' + (list.length ? money(st.net) + ' · ' + list.length + (list.length === 1 ? ' trade' : ' trades') : '') + '</span></div>' +
+      rows + form();
+  }
+
+  function form() {
+    const on = s => side === s ? ' main' : '';
+    return '<div class="jform">' +
+      '<input type="date" id="fDate" value="' + picked + '">' +
+      '<button class="btn sm' + on('long') + '" data-side="long">Long</button>' +
+      '<button class="btn sm' + on('short') + '" data-side="short">Short</button>' +
+      '<input id="fEntry" inputmode="decimal" placeholder="entry">' +
+      '<input id="fExit" inputmode="decimal" placeholder="exit">' +
+      '<input id="fSize" inputmode="decimal" placeholder="size BTC">' +
+      '<input id="fPnl" inputmode="decimal" placeholder="P&L $">' +
+      '<input id="fNote" class="note" placeholder="note">' +
+      '<button class="btn sm main" id="fAdd">Add trade</button>' +
+      '</div>';
+  }
+
+  function render() {
+    $('jHero').innerHTML = tiles();
+    const sum = trades.filter(t => t.d.slice(0, 7) === month.getFullYear() + '-' + pad(month.getMonth() + 1)).reduce((a, t) => a + (+t.pnl || 0), 0);
+    $('jMonth').textContent = month.toLocaleString(undefined, { month: 'long', year: 'numeric' }) + (sum ? ' · ' + money(sum) : '');
+    $('jCal').innerHTML = calendar();
+    $('jDay').innerHTML = dayPanel();
+    const days = byDay().size;
+    $('jWhen').textContent = trades.length ? trades.length + (trades.length === 1 ? ' trade' : ' trades') + ' · ' + days + (days === 1 ? ' day' : ' days') : 'No trades yet.';
+  }
+
+  function autoPnl() {
+    const e = num($('fEntry').value), x = num($('fExit').value), s = num($('fSize').value);
+    if (e == null || x == null || !s) return;
+    const v = (x - e) * s * (side === 'long' ? 1 : -1);
+    $('fPnl').value = Math.round(v * 100) / 100;
+  }
+
+  function addTrade() {
+    const pnl = num($('fPnl').value);
+    if (pnl == null) { msg('Type the P&L, or the entry, exit and size.'); return; }
+    const d = $('fDate').value || picked;
+    trades.push({ id: uid(), d, side, entry: num($('fEntry').value), exit: num($('fExit').value), size: num($('fSize').value), pnl, note: $('fNote').value.trim() });
+    save();
+    picked = d;
+    const p = dateOf(d);
+    month = new Date(p.getFullYear(), p.getMonth(), 1);
+    msg('');
+    render();
+    const f = $('fEntry'); if (f) f.focus();
+  }
+
+  function fromSheet(sessions) {
+    let y = new Date().getFullYear();
+    const rows = [];
+    for (let i = sessions.length - 1; i >= 0; i--) {
+      const p = String(sessions[i].date).split('/').map(Number);
+      if (i < sessions.length - 1) { const pm = +String(sessions[i + 1].date).split('/')[0]; if (p[0] > pm) y--; }
+      const d = y + '-' + pad(p[0]) + '-' + pad(p[1]);
+      const list = sessions[i].trades.length ? sessions[i].trades : (sessions[i].total ? [sessions[i].total] : []);
+      for (const v of list) rows.push({ id: uid(), d, side: null, entry: null, exit: null, size: null, pnl: v, note: '' });
+    }
+    return rows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  }
 
   function readSheet() {
     return new Promise((ok, no) => {
@@ -2876,186 +3037,98 @@ openStreams(); tick(); setInterval(tick, 15000);
     });
   }
 
-  const num = v => {
+  const num2 = v => {
     if (typeof v === 'number') return v;
     if (v == null || v === '') return null;
-    let t = String(v).replace(/[$,£€\s]/g, '');
+    let t = String(v).trim().replace(/[−–—]/g, '-').replace(/[$,£€\s]/g, '');
     const paren = /^\((.*)\)$/.exec(t);
     if (paren) t = '-' + paren[1];
     if (t.endsWith('%')) t = t.slice(0, -1);
-    return /^-?\d*\.?\d+$/.test(t) ? +t : null;
+    const m = /^(-?\d*\.?\d+)(.*)$/.exec(t);
+    if (!m || (m[2] && !/^[a-z]{1,8}$/i.test(m[2]))) return null;
+    return +m[1];
   };
-  const money = v => {
-    if (v == null) return '—';
-    const a = Math.abs(v), digits = a < 100 && a % 1 ? 2 : 0;
-    const body = '$' + a.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return v < 0 ? '−' + body : v > 0 ? '+' + body : body;
-  };
-
   function grid(d) {
     const t = d && d.table;
     if (!t) throw new Error('The sheet sent nothing this page can read.');
+    let moved = false;
     let cols = (t.cols || []).map(c => (c && c.label) || '');
     let rows = (t.rows || []).map(r => (r.c || []).map(c => (c ? (c.f != null ? c.f : c.v) : null)));
-    // gviz leaves the labels empty unless the sheet marks a header row, so take the
-    // first row as the header when it is words and the rows under it are not.
     if (cols.every(c => !c) && rows.length > 1) {
       const first = rows[0];
-      if (first.some(c => c != null && String(c).trim()) && first.every(c => c == null || num(c) == null || /[a-z]/i.test(String(c)))) {
+      if (first.some(c => c != null && String(c).trim()) && first.every(c => c == null || num2(c) == null || /[a-z]/i.test(String(c)))) {
         cols = first.map(c => (c == null ? '' : String(c)));
         rows = rows.slice(1);
+        moved = true;
       }
     }
     rows = rows.filter(r => r.some(c => c != null && String(c).trim() !== ''));
-    // A sheet keeps formatting far to the right, so gviz hands back empty columns
-    // past the last one with anything in it. Drop them.
     let last = -1;
     cols.forEach((c, i) => { if (c || rows.some(r => r[i] != null && String(r[i]).trim() !== '')) last = i; });
-    cols = cols.slice(0, last + 1);
-    rows = rows.map(r => r.slice(0, last + 1));
-    return { cols, rows };
+    return { cols: cols.slice(0, last + 1), rows: rows.map(r => r.slice(0, last + 1)), moved };
   }
-
-  // One session per dated column. The footer block is found by its own labels, so
-  // adding a trade or a session in the sheet needs no change here.
   function parse(g) {
-    const { cols, rows } = g;
+    const { cols, rows, moved } = g;
     const label = i => String((rows[i] && rows[i][0]) || '').trim().toLowerCase();
     const at = re => rows.findIndex((_, i) => re.test(label(i)));
-    const totalRow = at(/^total/), wonRow = at(/^won/), lostRow = at(/^lost/), wrRow = at(/^win\s*rate/);
+    const totalRow = at(/^total/), wonRow = at(/^won/), lostRow = at(/^lost/);
     const end = totalRow > 0 ? totalRow : rows.length;
-    const sessions = [];
+    const start = moved ? 0 : 1;
+    const out = [];
     for (let c = 1; c < cols.length; c++) {
       const date = String(cols[c] || '').trim();
-      if (!date || !/\d/.test(date)) continue;      // the percent columns carry no date
-      const trades = [], notes = [];
-      for (let r = 1; r < end; r++) {
-        const v = rows[r] ? rows[r][c] : null;
-        const n = num(v);
-        if (n != null) trades.push(n);
-        else if (v != null && String(v).trim()) notes.push(String(v).trim());
-      }
+      if (!date || !/\d/.test(date)) continue;
+      const list = [];
+      for (let r = start; r < end; r++) { const n = num2(rows[r] ? rows[r][c] : null); if (n != null) list.push(n); }
       const cell = i => (i >= 0 && rows[i] ? rows[i][c] : null);
-      const won = num(cell(wonRow)), lost = num(cell(lostRow));
-      const total = num(cell(totalRow));
-      if (!trades.length && !total && !notes.length) continue;   // a date waiting for its first trade
-      sessions.push({
-        date, trades,
-        total: total != null ? total : trades.reduce((a, b) => a + b, 0),
-        won: won != null ? won : trades.filter(v => v > 0).length,
-        lost: lost != null ? lost : trades.filter(v => v < 0).length,
-        wr: num(cell(wrRow)),
-        note: notes.join(' · '),
-      });
+      const total = num2(cell(totalRow));
+      if (!list.length && !total) continue;
+      out.push({ date, trades: list, total: total != null ? total : list.reduce((a, b) => a + b, 0), won: num2(cell(wonRow)), lost: num2(cell(lostRow)) });
     }
-    return sessions;
+    return out;
   }
 
-  function stats(s) {
-    const sum = f => s.reduce((a, x) => a + f(x), 0);
-    const net = sum(x => x.total), wins = sum(x => x.won), losses = sum(x => x.lost);
-    const all = s.flatMap(x => x.trades);
-    const up = all.filter(v => v > 0), down = all.filter(v => v < 0);
-    const gw = up.reduce((a, b) => a + b, 0), gl = -down.reduce((a, b) => a + b, 0);
-    return {
-      net, wins, losses, n: wins + losses,
-      wr: wins + losses ? wins / (wins + losses) : null,
-      pf: gl ? gw / gl : null,
-      avgUp: up.length ? gw / up.length : null, avgDown: down.length ? gl / down.length : null,
-      best: s.reduce((a, x) => (x.total > a.total ? x : a), s[0]),
-      worst: s.reduce((a, x) => (x.total < a.total ? x : a), s[0]),
-    };
-  }
-
-  function tiles(s, st) {
-    const tile = (label, value, cls) => '<div class="jtile ' + (cls || '') + '"><b>' + value + '</b><span>' + label + '</span></div>';
-    const side = st.net >= 0 ? 'up' : 'down';
-    return [
-      tile(s.length + ' sessions · ' + st.n + ' trades', money(st.net), 'net ' + side),
-      tile('win rate', st.wr == null ? '—' : Math.round(st.wr * 100) + '%'),
-      tile('profit factor', st.pf == null ? '—' : st.pf.toFixed(2)),
-      tile('avg win / loss', st.avgUp == null || st.avgDown == null ? '—' : money(st.avgUp) + ' / ' + money(st.avgDown)),
-      tile('best · ' + st.best.date, money(st.best.total), 'up'),
-      tile('worst · ' + st.worst.date, money(st.worst.total), 'down'),
-    ].join('');
-  }
-
-  function curve(s, st) {
-    const run = []; let acc = 0;
-    for (const x of s) run.push(acc += x.total);
-    const w = 600, h = 96, pad = 6;
-    const lo = Math.min(0, ...run), hi = Math.max(0, ...run), span = hi - lo || 1;
-    const X = i => pad + i * (w - pad * 2) / Math.max(1, run.length - 1);
-    const Y = v => h - pad - (v - lo) / span * (h - pad * 2);
-    const line = run.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
-    const area = line + ' L' + X(run.length - 1).toFixed(1) + ',' + Y(0).toFixed(1) + ' L' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' Z';
-    const tint = st.net >= 0 ? 'var(--up)' : 'var(--down)';
-    return '<div class="jchead"><span>Running total · ' + esc(s[0].date) + ' → ' + esc(s[s.length - 1].date) + '</span><span>' + s.length + ' sessions</span></div>' +
-      '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-label="Running total after each session">' +
-      '<defs><linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + tint + '" stop-opacity=".3"/><stop offset="1" stop-color="' + tint + '" stop-opacity="0"/></linearGradient></defs>' +
-      '<path d="' + area + '" fill="url(#jfill)"/>' +
-      '<line x1="0" x2="' + w + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="var(--line2)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' +
-      '<path d="' + line + '" fill="none" stroke="' + tint + '" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
-      '<circle cx="' + X(run.length - 1).toFixed(1) + '" cy="' + Y(run[run.length - 1]).toFixed(1) + '" r="3" fill="' + tint + '"/>' +
-      '</svg>';
-  }
-
-  // Newest session first: that is the one you look at. Open one to see its trades.
-  const monthOf = d => { const m = +String(d).split('/')[0]; return m >= 1 && m <= 12 ? new Date(2000, m - 1, 1).toLocaleString(undefined, { month: 'long' }) : ''; };
-  function sessions(s) {
-    const top = Math.max(...s.map(x => Math.abs(x.total)), 1);
-    let month = '';
-    return s.slice().reverse().map(x => {
-      const head = monthOf(x.date) !== month ? '<div class="jmonth">' + esc(month = monthOf(x.date)) + '</div>' : '';
-      const cls = x.total >= 0 ? 'up' : 'down', n = x.won + x.lost;
-      const wr = n ? Math.round(x.won / n * 100) + '% won' : '';
-      return head + '<details class="jsess"><summary>' +
-        '<span class="d">' + esc(x.date) + '</span>' +
-        '<span class="p ' + cls + '">' + money(x.total) + '</span>' +
-        '<span class="m">' + n + (n === 1 ? ' trade' : ' trades') + (wr ? ' · ' + wr : '') + (x.note ? ' · ' + esc(x.note) : '') + '</span>' +
-        '<span class="bar"><i class="' + cls + '" style="width:' + Math.max(3, Math.abs(x.total) / top * 100).toFixed(1) + '%"></i></span>' +
-        '</summary><div class="jtrades">' +
-        (x.trades.length ? x.trades.map(v => '<span class="' + (v >= 0 ? 'up' : 'down') + '">' + money(v) + '</span>').join('') : '<span>No trades written down.</span>') +
-        '</div></details>';
-    }).join('');
-  }
-
-  function sheetTable(g) {
-    const { cols, rows } = g;
-    const numeric = cols.map((c, i) => rows.filter(r => num(r[i]) != null).length >= Math.max(2, rows.length * 0.6));
-    return '<thead><tr>' + cols.map(c => '<th>' + esc(c || '') + '</th>').join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map((c, i) => '<td' + (numeric[i] ? ' class="n"' : '') + '>' + (c == null ? '' : esc(c)) + '</td>').join('') + '</tr>').join('') +
-      '</tbody>';
-  }
-
-  function render(g, at) {
-    const s = parse(g), st = s.length ? stats(s) : null;
-    $('jHero').innerHTML = st ? tiles(s, st) : '';
-    $('jCurve').hidden = !(s.length > 1);
-    $('jCurve').innerHTML = s.length > 1 ? curve(s, st) : '';
-    $('jList').innerHTML = s.length ? sessions(s) : '<p class="out">The sheet has no dated columns yet. Put a date over a column of trades and press Reload.</p>';
-    $('jTable').innerHTML = sheetTable(g);
-    $('jWhen').textContent = s.length ? s.length + ' sessions · ' + s[0].date + ' → ' + s[s.length - 1].date + ' · read ' + new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    msg('');
-  }
-
-  async function load() {
-    msg('Reading the sheet…');
+  async function seed() {
     try {
-      const g = grid(await readSheet());
-      const at = Date.now();
-      store.set(cacheKey, { at, cols: g.cols, rows: g.rows });
-      render(g, at);
+      const cached = store.get(cacheKey, null);
+      const raw = cached && cached.table ? cached : await readSheet();
+      if (!raw || !raw.table) throw new Error('The sheet sent nothing this page can read.');
+      store.set(cacheKey, raw);
+      const g = grid(raw);
+      const rows = fromSheet(parse(g));
+      if (!rows.length) throw new Error('Nothing to copy.');
+      trades = rows; save(); render();
+      msg('Copied ' + rows.length + ' trades from your sheet. It will not be read again.');
     } catch (e) {
-      const c = store.get(cacheKey, null);
-      if (c && c.rows) { render(c, c.at); msg('Showing the last read. ' + (e.message || '')); }
-      else {
-        msg('Google will not hand the sheet to this page. In the sheet: Share → Anyone with the link → Viewer, then press Reload.');
-        $('jWhen').textContent = '';
-        $('jHero').innerHTML = ''; $('jList').innerHTML = ''; $('jCurve').hidden = true;
-      }
+      msg('No trades here yet. Add the first one below.');
+      render();
     }
   }
+
+  $('jCal').addEventListener('click', e => {
+    const b = e.target.closest('.jday[data-d]');
+    if (!b) return;
+    picked = b.dataset.d; msg(''); render();
+  });
+  $('jDay').addEventListener('click', e => {
+    const x = e.target.closest('[data-x]');
+    if (x) { trades = trades.filter(t => t.id !== x.dataset.x); save(); render(); return; }
+    const s = e.target.closest('[data-side]');
+    if (s) {
+      side = s.dataset.side;
+      for (const b of $('jDay').querySelectorAll('[data-side]')) b.classList.toggle('main', b.dataset.side === side);
+      autoPnl();
+      return;
+    }
+    if (e.target.closest('#fAdd')) addTrade();
+  });
+  $('jDay').addEventListener('input', e => { if (e.target.id === 'fEntry' || e.target.id === 'fExit' || e.target.id === 'fSize') autoPnl(); });
+  $('jDay').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') addTrade(); });
+  const go = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); render(); };
+  $('jPrev').addEventListener('click', () => go(-1));
+  $('jNext').addEventListener('click', () => go(1));
+  $('jToday').addEventListener('click', () => { month = new Date(); month = new Date(month.getFullYear(), month.getMonth(), 1); picked = today(); render(); });
+  $('jAdd').addEventListener('click', () => { const f = $('fEntry'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } });
 
   const setView = v => {
     const journal = v === 'journal';
@@ -3065,12 +3138,14 @@ openStreams(); tick(); setInterval(tick, 15000);
     $('vSignals').setAttribute('aria-selected', String(!journal));
     $('vJournal').setAttribute('aria-selected', String(journal));
     store.set('btcsig.view', v);
-    if (journal && !$('jTable').innerHTML) load();
+    if (journal) render();
     if (!journal) requestAnimationFrame(() => { try { draw(); } catch {} });
   };
   $('vSignals').addEventListener('click', () => setView('signals'));
   $('vJournal').addEventListener('click', () => setView('journal'));
-  $('jReload').addEventListener('click', load);
+
+  render();
+  if (seeding) seed();
   if (store.get('btcsig.view', 'signals') === 'journal') setView('journal');
 })();
 </script>
