@@ -154,6 +154,10 @@ canvas{touch-action:none;cursor:grab}
 .row strong{font-weight:600;font-size:13px}
 h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
 #book{margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
+#book .bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 10px;margin-top:6px}
+#book .bstat{min-width:0}
+#book .bstat b{display:block;font:700 13.5px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#book .bstat span{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #book .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
 .bookcard .stats{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);grid-template-columns:repeat(3,minmax(0,1fr))}
 #book .bhead b{font-size:11px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.07em}
@@ -171,7 +175,7 @@ h3{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--violet);text-transf
 .wallrow b{font:600 14px var(--mono);letter-spacing:-.01em}
 .wallrow .wmeta{font-size:11px;color:var(--muted)}
 .z{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0;font-size:12.5px}
-.z span:first-child{white-space:nowrap;flex:none;color:var(--muted)}
+.z span:first-child{white-space:nowrap;flex:none;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .z span:last-child{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .context .z{font-size:12.5px}
 .fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
@@ -2011,11 +2015,6 @@ function book() {
   const box = $('bookrows'); if (!box) return;
   const pos = PS.pos.filter(p => p.qty > 1e-9);
   box.replaceChildren();
-  if (!pos.length) {
-    const h = el('div', 'bhead'); h.append(el('b', '', 'Your book'), el('span', 'tag flat', 'flat'));
-    box.append(h, el('p', 'sub', 'No open trades.'));
-    return;
-  }
   const px = R.price, F = FEE;
   const qLong = pos.filter(p => p.side > 0).reduce((s, p) => s + p.qty, 0);
   const qShort = pos.filter(p => p.side < 0).reduce((s, p) => s + p.qty, 0);
@@ -2025,26 +2024,37 @@ function book() {
   const pnl = px * N - A + real - px * F * Q;          // after the fee to close what is still open
   const fundDay = ((R.ind && R.ind.fundHr) || 0) * 24; // fraction of notional a day
   const fund = -N * px * fundDay;                      // positive means the book earns it
-  const flat = Math.abs(N) * px < Math.max(1, px * Q * 0.002);
+  const flat = !pos.length || Math.abs(N) * px < Math.max(1, px * Q * 0.002);
   const head = el('div', 'bhead'); head.append(el('b', '', 'Your book'), el('span', 'tag ' + (flat ? 'flat' : N > 0 ? 'long' : 'short'), flat ? 'flat' : N > 0 ? 'net long' : 'net short'));
   box.append(head);
-  const row = (k, v, cls) => { const d = el('div', 'z num'); d.append(el('span', '', k), el('span', cls || '', v)); return d; };
-  const netUsd = Math.abs(N) * px;
-  box.append(row('Net', Math.abs(N) < 1e-4 ? 'flat' : (N >= 0 ? '+' : '−') + Math.abs(N).toFixed(2) + ' BTC · ' + usd(netUsd)));
-  if (qLong && qShort) {
-    const leg = (side, q) => { const pnl2 = pos.filter(p => p.side === side).reduce((s, p) => s + (p.real || 0) + p.side * (px - p.entry) * p.qty, 0);
-      const avg = pos.filter(p => p.side === side).reduce((s, p) => s + p.entry * p.qty, 0) / q;
-      const d = el('div', 'leg'); d.append(el('span', 'nm', (side > 0 ? 'Long ' : 'Short ') + q.toFixed(2) + ' @ ' + f0(avg)), el('span', pnl2 >= 0 ? 'w' : 'l', money(pnl2, true))); return d; };
-    box.append(leg(1, qLong), leg(-1, qShort));
+  const grid = el('div', 'bgrid');
+  const stat = (val, lab, cls, title) => {
+    const d = el('div', 'bstat'); d.append(el('b', cls || '', val), el('span', '', lab));
+    if (title) d.title = title; grid.append(d);
+  };
+  if (pos.length) {
+    const netUsd = Math.abs(N) * px;
+    const netShort = netUsd >= 1000 ? '$' + (netUsd / 1000).toFixed(1) + 'k' : usd(netUsd);
+    stat(Math.abs(N) < 1e-4 ? 'flat' : (N >= 0 ? '+' : '−') + Math.abs(N).toFixed(2) + ' BTC', 'Net · ' + netShort);
+    stat(money(pnl, true), 'P&L now', pnl >= 0 ? 'w' : 'l', 'If you closed every leg at this price, fees included.');
+    stat(Math.abs(fund) < 0.01 ? '$0' : (fund > 0 ? '+' : '−') + '$' + Engine.fmt(Math.abs(fund), Math.abs(fund) < 100 ? 2 : 0), 'Funding a day', fund > 0.01 ? 'w' : fund < -0.01 ? 'l' : '');
+    if (flat) stat('any', 'Break-even');
+    else stat('$' + f0((A - real) / (N - F * Q)), 'Break-even');
   }
-  const pnlRow = row('P&L now', money(pnl, true), pnl >= 0 ? 'w' : 'l');
-  pnlRow.title = 'If you closed every leg at this price, fees included.';
-  box.append(pnlRow);
-  box.append(row('Funding', Math.abs(fund) < 0.01 ? '$0' : (fund > 0 ? 'earns ' : 'costs ') + '$' + Engine.fmt(Math.abs(fund), Math.abs(fund) < 100 ? 2 : 0) + '/day', fund > 0.01 ? 'w' : ''));
-  if (flat) box.append(row('Break-even', 'any price'));
-  else {
-    const be = (A - real) / (N - F * Q);
-    box.append(row('Break-even', '$' + f0(be)));
+  const eq = PS.bal + PS.pos.reduce((t, x) => t + upnl(x), 0), tot = eq - PS.start;
+  const win = PS.hist.filter(h => h.pnl > 0).length, lose = PS.hist.filter(h => h.pnl <= 0).length;
+  const pct = tot / PS.start * 100;
+  stat('$' + f0(eq), 'Balance');
+  stat(money(tot, true), 'Total P&L', tot > 0 ? 'w' : tot < 0 ? 'l' : '', (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% on the $' + f0(PS.start) + ' you started with.');
+  stat(PS.hist.length ? Math.round(win / PS.hist.length * 100) + '% · ' + win + 'W ' + lose + 'L' : '—', 'Win rate');
+  box.append(grid);
+  // Each leg on its own line, so a short that is under water is easy to spot.
+  for (const p of pos) {
+    const u = upnl(p);
+    const d = el('div', 'z num');
+    d.append(el('span', '', (p.side > 0 ? 'Long ' : 'Short ') + p.qty.toFixed(3) + ' @ ' + f0(p.entry)), el('span', u >= 0 ? 'w' : 'l', money(u, true)));
+    d.title = p.side > 0 ? 'Long: gains when price rises.' : 'Short: gains when price falls.';
+    box.append(d);
   }
   if (qLong && qShort && Math.max(qLong, qShort) > 0) {
     const drift = Math.abs(qLong - qShort) / Math.max(qLong, qShort) * 100;
@@ -2056,13 +2066,7 @@ function paper() {
   if (!R) return;
   const open = PS.pos.reduce((s, p) => s + upnl(p), 0), eq = PS.bal + open, tot = eq - PS.start;
   const w = PS.hist.filter(h => h.pnl > 0), l = PS.hist.filter(h => h.pnl <= 0);
-  const st = $('pstats'); st.replaceChildren();
-  const stat = (lab, val, cls) => { const s = el('span', '', lab); const b = el('b', cls || '', val); s.prepend(b); st.append(s); return s; };
-  stat('Balance', '$' + f0(eq));
-  const pct = tot / PS.start * 100;
-  const tp = stat('Total P&L', money(tot, true), tot > 0 ? 'w' : tot < 0 ? 'l' : '');
-  tp.title = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% on the $' + f0(PS.start) + ' you started with.';
-  stat('Win rate', PS.hist.length ? Math.round(w.length / PS.hist.length * 100) + '% · ' + w.length + 'W ' + l.length + 'L' : '—');
+  const st = $('pstats'); if (st) { st.replaceChildren(); st.hidden = true; }
   $('takeCall').disabled = !R.plan || R.plan.open;
   $('takeCall').textContent = R.plan ? (R.plan.open ? 'Call already open' : 'Take the call (' + (R.plan.side > 0 ? 'long' : 'short') + ')') : 'No call to take';
   book();
