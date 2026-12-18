@@ -1,8 +1,8 @@
 {
- "asOf": 1797585280790,
+ "asOf": 1797588852041,
  "window": {
-  "from": 1792401280790,
-  "to": 1797585280790
+  "from": 1792404852041,
+  "to": 1797588852041
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 71,
+   "n": 72,
    "mean": [
     -0.148,
-    -0.05,
-    -0.417
+    -0.056,
+    -0.446
    ],
    "median": [
     -0.067,
@@ -53,12 +53,12 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.038,
-    -0.149,
-    -0.886
+    -0.037,
+    -0.148,
+    -0.887
    ],
    "median": [
-    -0.025,
+    -0.024,
     -0.074,
     -0.421
    ],
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797587991464,
+   "title": "bitcoin developers controversial quantum security plan waystone",
+   "url": "https://cointelegraph.com/news/bitcoin-developers-controversial-quantum-security-plan-waystone",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797587414334,
+   "title": "fireblocks api system prevented 500m crypto theft",
+   "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft",
+   "tone": "neutral"
+  },
   {
    "t": 1797576635664,
    "title": "what happened in crypto today",
@@ -141,18 +153,6 @@
    "title": "crypto theft hits record 10b 2026 ai security threats chainalysis",
    "url": "https://cointelegraph.com/news/crypto-theft-hits-record-10b-2026-ai-security-threats-chainalysis",
    "tone": "bull"
-  },
-  {
-   "t": 1797515773228,
-   "title": "crypto etfs recovery uncertain 2027",
-   "url": "https://cointelegraph.com/news/crypto-etfs-recovery-uncertain-2027",
-   "tone": "bull"
-  },
-  {
-   "t": 1797515773228,
-   "title": "tokenized stocks find unlikely growth engine memecoins",
-   "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
-   "tone": "neutral"
   }
  ]
 }
