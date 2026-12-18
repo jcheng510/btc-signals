@@ -501,6 +501,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           </div>
           <p class="out" id="pmsg"></p>
           <p class="out" id="psync"></p>
+          <div class="fields"><label for="pSyncUrl">Sync address<input id="pSyncUrl" placeholder="https://…"></label><label for="pSyncCode">Code<input id="pSyncCode" placeholder="same on both"></label><button class="btn" id="pSyncSave">Save</button></div>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
@@ -2422,6 +2423,13 @@ const pSave = () => {
 };
 // Sync: one code and one server hold the same book on every device.
 let SYNC = store.get('btcsig.sync', null);
+// ?book=<address>|<code> sets a new device up in one tap, the same way the
+// journal takes ?sync=.
+{ const q = new URLSearchParams(location.search).get('book');
+  if (q) {
+    const [url, code] = q.split('|').map(x => (x || '').trim());
+    if (url && code) { SYNC = { url: url.replace(/\/$/, ''), code }; store.set('btcsig.sync', SYNC); }
+  } }
 const syncOn = () => !!(SYNC && SYNC.url && SYNC.code);
 const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
 // Sync says what it did, in the card, every time. A silent failure here is what
@@ -2467,6 +2475,25 @@ async function syncPush() {
       : 'The sync server answered ' + r.status + ' when saving. This device keeps its own book.');
   } catch { pSync('Could not reach ' + SYNC.url + ' when saving. This device keeps its own book.'); }
 }
+// Two fields and a Save: without them no device could ever be pointed at a
+// server, which is why the book never reached the phone.
+function paintSync() {
+  const el = $('pSyncUrl'), co = $('pSyncCode');
+  if (el) el.value = (SYNC && SYNC.url) || '';
+  if (co) co.value = (SYNC && SYNC.code) || '';
+  if (!syncOn()) pSync('Not connected. Put your sync address and the same code on both devices.');
+}
+function saveSync() {
+  const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
+  if (!url && !code) { SYNC = null; store.set('btcsig.sync', null); pSync('Sync off. This device keeps its own book.'); return; }
+  if (!/^https?:\/\//i.test(url)) return pSync('The address starts with https://, like https://my-book.onrender.com');
+  if (!/^[a-z0-9]{6,40}$/.test(code)) return pSync('The code is 6 to 40 letters or numbers, the same on both devices.');
+  SYNC = { url, code }; store.set('btcsig.sync', SYNC);
+  pSync('Connected. Reading the book…');
+  syncPull();
+}
+if ($('pSyncSave')) $('pSyncSave').addEventListener('click', saveSync);
+paintSync();
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
