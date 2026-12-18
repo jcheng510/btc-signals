@@ -181,6 +181,8 @@ h1{margin:0;font-size:18px;font-weight:700}
 .btcard .eqbox{height:44px;margin:2px 0 0}
 .btcard.nores .eqbox{display:none}
 .btOverlay h3{margin:8px 0 4px}
+.btHead .chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.btHead .chk input{accent-color:var(--up);width:13px;height:13px;margin:0}
 .btHead{display:flex;align-items:center;gap:8px}
 .btHead h2{margin:0}
 .btHead .sub{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -471,7 +473,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
         </section>
 <section class="card btcard" id="btCard">
 <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
-   <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btRun">Run</button><label class="sub" for="btDepth"><select id="btDepth" aria-label="History"><option value="0">Chart window</option><option value="5">5 years</option></select></label><span class="sub" id="btMsg"></span></div>
+   <div class="btHead"><h2>Backtest</h2><button class="btn sm" id="btRun">Run</button><label class="sub" for="btDepth"><select id="btDepth" aria-label="History"><option value="0">Chart window</option><option value="5">5 years</option></select></label><label class="sub chk" for="btGuard" title="Skip a trade when a wick just took the last swing's stops and closed back inside."><input type="checkbox" id="btGuard"> Stop runs</label><span class="sub" id="btMsg"></span></div>
           <div class="stats" id="btStats"></div>
           <div class="eqbox"><canvas id="btCurve" role="img" aria-label="Backtest account balance over time"></canvas></div>
             </div>
@@ -765,6 +767,20 @@ const Engine = (() => {
     if (side * (cand - stop) <= 0) return { stop, moved: false, level: null };
     return { stop: cand, moved: true, level: far };
   }
+  // A stop run: a bar that pokes past the last 12 bars' high or low and closes
+  // back inside, giving back most of the poke. The move took stops; it did not
+  // start a trend. Returns the side whose breakout failed.
+  function sweepAt(k, i, a) {
+    if (i < 12 || i >= k.length || !(a > 0)) return null;
+    const w = k.slice(i - 12, i);
+    const hi = Math.max(...w.map(x => x.h)), lo = Math.min(...w.map(x => x.l));
+    const b = k[i], rng = b.h - b.l;
+    if (!(rng > 0.4 * a)) return null;
+    const up = b.h > hi + 0.1 * a && b.c < hi && (b.h - b.c) > 0.5 * rng;
+    const dn = b.l < lo - 0.1 * a && b.c > lo && (b.c - b.l) > 0.5 * rng;
+    if (!up && !dn) return null;
+    return { side: up ? 1 : -1, level: up ? b.h : b.l, at: b.t };
+  }
   // Trading styles: which candles drive entries, trend and the deep map
   const STYLES = {
     day: { tE: '5m', tT: '1h', tD: '4h', stopMult: 4, range: 0.05, anchor: 'day', flowKey: '5m', flowN: 12, flowLabel: 'hour' },
@@ -855,6 +871,15 @@ const Engine = (() => {
     if (side && F.chop && !(Math.abs(e20 - e50) >= 0.25 * a && (side > 0 ? price > vw : price < vw))) blocked('The 20 and 50 are too close, or price is on the wrong side of VWAP.');
     if (side && F.wall && (side > 0 ? wl.ask && (wl.ask.px - price) / price <= 0.003 : wl.bid && (price - wl.bid.px) / price <= 0.003)) blocked('A wall sits within 0.3% of the entry.');
     if (side && F.daily && D.k1d && D.k1d.length > 60) { const dc = D.k1d.map(x => x.c), dt = Math.sign(last(ema(dc, 20)) - last(ema(dc, 50))); if (dt && dt !== side) blocked(`The daily trend is ${dt > 0 ? 'up' : 'down'}, so this ${side > 0 ? 'long' : 'short'} waits.`); }
+    // A fast wick past the last swing that closes back inside is a stop run, not
+    // a breakout. Entering with it is how the crowd's stops get taken, so wait.
+    const sw = D.guard === false ? null : (sweepAt(k5, k5.length - 1, a) || sweepAt(k5, k5.length - 2, a));
+    if (sw) {
+      const who = sw.side > 0 ? 'high' : 'low', stopSide = side === sw.side;
+      f.push({ name: 'Stop run', weight: 0, v: 0, pts: 0, ctx: true,
+        text: `Price poked past the ${who} at ${fmt(sw.level)} and closed back inside. That is a stop run${stopSide ? `, so the ${side > 0 ? 'long' : 'short'} waits` : ''}.` });
+      if (stopSide) side = 0;
+    }
 
     const mkPlan = s => {
       const entry = price;
@@ -862,10 +887,16 @@ const Engine = (() => {
       const sm = D.stopMult || cfg.stopMult || 1.5;
       let stop = s > 0 ? Math.min(entry - sm * a, swing - 0.25 * a) : Math.max(entry + sm * a, swing + 0.25 * a);
       if (Math.abs(entry - stop) > 2 * sm * a) stop = entry - s * 2 * sm * a;
+      // A stop parked just in front of a cluster is the one that gets taken, so
+      // put it past the cluster when one sits between price and the stop.
+      const sb = stopBeyond({ side: s, price: entry, stop, up, dn, atr: a });
+      if (sb.moved) stop = sb.stop;
       const risk = Math.abs(entry - stop);
       const big = (s > 0 ? up : dn).slice(0, 6).map(z => z.px).sort((x, y) => s * (x - y));
       const zs = big.filter(px => Math.abs(px - entry) >= risk && Math.abs(px - entry) <= 6 * risk);
-      let t1 = zs[0] ?? entry + s * 2 * risk, t1FromWall = false;
+      // Take profit just before the level, not on it: the cluster is where the
+      // reversal happens, so the fill has to be inside it.
+      let t1 = zs[0] != null ? zs[0] - s * 0.15 * a : entry + s * 2 * risk, t1FromWall = false;
       // Take profit just before the nearest wall on the way, if it is closer
       // than the liquidation zone. Walls are where resting orders absorb the move.
       const wallT = s > 0 ? wl.ask : wl.bid;
@@ -873,7 +904,8 @@ const Engine = (() => {
         const cand = wallT.px - s * 0.15 * a;
         if (s * (cand - entry) >= risk && Math.abs(cand - entry) <= 6 * risk && Math.abs(cand - entry) < Math.abs(t1 - entry)) { t1 = cand; t1FromWall = true; }
       }
-      const t2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk) ?? t1 + s * 1.5 * risk;
+      const z2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk);
+      const t2 = z2 != null ? z2 - s * 0.15 * a : t1 + s * 1.5 * risk;
       const better = e20;
       return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
@@ -934,7 +966,7 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -1111,7 +1143,7 @@ const Backtest = (() => {
       entry: (I, i) => I.c[i] > I.e200[i] && I.rsi[i] < 35 && I.rsi[i - 1] >= 35 ? 1 : I.c[i] < I.e200[i] && I.rsi[i] > 65 && I.rsi[i - 1] <= 65 ? -1 : 0,
       stop: (I, i, s, e) => e - s * 1.5 * I.atr[i], target: (e, st, s) => e + s * 2 * Math.abs(e - st) }
   };
-  function simple(k, key, stopMult, filters) {
+  function simple(k, key, stopMult, filters, guard) {
     const S = STRATS[key], I = indicators(k);
     const G = filters && Object.values(filters).some(Boolean) ? gateArrays(k) : null;
     let eq = 10000, peak = eq, maxDD = 0, pos = null, pending = 0, until = 0; const trades = [], curve = [];
@@ -1140,6 +1172,7 @@ const Backtest = (() => {
         if (pending && (pending > 0 ? c.l <= I.e20[i] : c.h >= I.e20[i])) { side = pending; pending = 0; }
       } else side = S.entry(I, i, k);
       if (!side) continue;
+      if (guard !== false) { const sw = Engine.sweepAt(k, i, I.atr[i]) || Engine.sweepAt(k, i - 1, I.atr[i - 1]); if (sw && sw.side === side) continue; }
       if (G) {
         const hr = new Date(c.t).getUTCHours();
         if (filters.hours && !(hr >= 13 && hr < 21)) continue;
@@ -1440,8 +1473,11 @@ const RULES = {
 let TRENDRULE = store.get('btcsig.trendrule', 'atr2');
 if (!RULES[TRENDRULE]) TRENDRULE = 'atr2';
 const FILTERS = Object.assign({ vol: 0, trend1h: 0, daily: 0, hours: 0, chop: 0, wall: 0 }, store.get('btcsig.filters', {}));
+// On by default: a trade is not taken in the direction of a wick that just took
+// the last swing's stops and closed back inside.
+let GUARD = store.get('btcsig.guard', 1) !== 0;
 function btSig() {
-  return [STYLE, TRENDRULE, store.get('btcsig.depth', 0), 'v9'].join('|');
+  return [STYLE, TRENDRULE, store.get('btcsig.depth', 0), GUARD ? 1 : 0, 'v10'].join('|');
 }
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
@@ -1497,7 +1533,7 @@ function liveFlowBars(bars) {
 function runStyle(st) {
   const s = Engine.STYLES[st];
   liveFlowBars(C['4h']);
-  const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, fundingPrev: HC.fprev ? HC.fprev.rate : null });
+  const R = Engine.analyze({ ...D, style: st, k5: C[s.tE], k1h: C[s.tT], k4h: C[s.tD], k1d: C['1d'], cvd: series('cvd', s.flowKey), oiHist: series('oi', s.flowKey), filters: FILTERS, guard: GUARD, fundingPrev: HC.fprev ? HC.fprev.rate : null });
   // Day trade runs the same rule on 30m candles. Over five years, the held-out
   // last two: 30m makes 152 calls at PF 1.27, 1h makes 82 at 1.18, 15m makes 313
   // at 0.92. Twice the calls of 1h and still positive; 15m is where it dies.
@@ -1551,11 +1587,11 @@ function planTp(p) {
   const ok = (px) => Math.abs(px - p.entry) >= min && (p.cross ? Math.abs(px - R.price) <= R.price * 0.15 : Math.abs(px - p.entry) <= 10 * risk);
   const z = zs.filter(z => p.side * (z.px - p.entry) > 0 && z.usd >= 2e6 && ok(z.px))
     .sort((a, b) => Math.abs(a.px - p.entry) - Math.abs(b.px - p.entry))[0];
-  if (z) return { px: z.px, from: 'cluster', usd: z.usd };
+  if (z) return { px: z.px - p.side * 0.15 * atr, from: 'cluster', usd: z.usd };
   // No cluster in reach: the big buy wall under a short, or the sell wall over a long.
   const w = R.walls ? (p.side < 0 ? R.walls.bid : R.walls.ask) : null;
   if (w && w.px && w.usd >= 5e6 && p.side * (w.px - p.entry) > 0 && ok(w.px))
-    return { px: w.px, from: 'wall', usd: w.usd };
+    return { px: w.px - p.side * 0.15 * atr, from: 'wall', usd: w.usd };
   return p.flipAt ? { px: p.flipAt, from: 'flip' } : null;
 }
 
@@ -2515,6 +2551,7 @@ async function loadDeepMap() {
   } catch {} finally { KEEPWIP = false; }
 }
 $('btRun').addEventListener('click', runBacktest);
+{ const g = $('btGuard'); if (g) { g.checked = GUARD; g.addEventListener('change', () => { GUARD = g.checked; store.set('btcsig.guard', GUARD ? 1 : 0); btHint(); if (!$('btRun').disabled) runBacktest(); }); } }
 { const d = store.get('btcsig.depth', 0); if ($('btDepth')) $('btDepth').value = String(d); }
 // Switching the menu runs the test straight away, so the card never sits empty.
 $('btDepth').addEventListener('change', e => { store.set('btcsig.depth', +e.target.value); btHint(); if (!$('btRun').disabled) runBacktest(); });
@@ -2534,14 +2571,14 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // The rule skips the first 300 candles to warm its averages, so a short view has
   // nothing left to trade. Say so once, with the number, instead of failing later.
   if (!k5 || k5.length < 340) throw new Error('SHORT:' + (k5 ? k5.length : 0));
-  const shown = Backtest.simple(k5, rule, mult, filters);
+  const shown = Backtest.simple(k5, rule, mult, filters, GUARD);
   const step = Math.max(1, Math.ceil(shown.curve.length / 600));
   const cut = Math.floor(k5.length * 0.6);
   const brief = r => ({ ret: r.ret, n: r.trades.length, pf: r.pf, win: r.winRate });
   // A split only means something on the long history: the first half has to hold
   // more than the warm-up, and "first 3 years" is not a thing over ten days.
   const split = depth === 5 && cut > 340 && k5.length - cut > 200
-    ? { first: brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters)), last: brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters)) }
+    ? { first: brief(Backtest.simple(k5.slice(0, cut), rule, mult, filters, GUARD)), last: brief(Backtest.simple(k5.slice(Math.max(0, cut - 200)), rule, mult, filters, GUARD)) }
     : null;
   const keep = { ...shown, trades: undefined, samples: undefined, n: shown.trades.length, wins: shown.trades.filter(x => x.pnl > 0).length, sig: btSig(), label: (depth === 5 ? '5-year ' : '') + Backtest.STRATS[rule].name + ' (' + tE + ')', split, curve: shown.curve.filter((_, i) => i % step === 0),
     note: st === 'trend' ? (TRENDRULE === 'trend' ? 'The card measures the cross alone. Waiting for a 15-minute close on the right side of the 20 lifted its five-year profit factor from 1.89 to 2.01.' : 'The card trades this rule alone on 4-hour candles, one position at a time, risking 1% of the account per trade.') : null };
