@@ -502,6 +502,8 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <p class="out" id="pmsg"></p>
           <p class="out" id="psync"></p>
           <div class="fields"><label for="pSyncUrl">Sync address<input id="pSyncUrl" placeholder="https://…"></label><label for="pSyncCode">Code<input id="pSyncCode" placeholder="same on both"></label><button class="btn" id="pSyncSave">Save</button></div>
+          <div class="fields"><button class="btn" id="pSend">Send to my phone</button></div>
+          <div id="pQr" hidden><div id="pQrCode"></div><p class="out" id="pQrNote"></p></div>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
@@ -2573,7 +2575,7 @@ function paintSync() {
   // to try first. Saving it here points the book at the same sheet.
   const j = store.get('btcsig.journal.sync', '');
   if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
-  if (!syncOn()) pSync('Not connected. Paste the Journal\'s sheet link (it is filled in below if you use one), or your own sync address, then Save.');
+  if (!syncOn()) pSync('Not connected. Send the book to your phone below, or paste a sync address and Save.');
 }
 function saveSync() {
   const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
@@ -2587,6 +2589,40 @@ function saveSync() {
   syncPull();
 }
 if ($('pSyncSave')) $('pSyncSave').addEventListener('click', saveSync);
+
+// One scan and the phone has the book. The link carries the whole book, in the
+// same #trades- form the import box above already reads, so there is no address
+// to find and nothing to keep running.
+async function sendToPhone() {
+  const link = location.origin + location.pathname + '#trades-' + await pack(PS);
+  const box = $('pQr'), code = $('pQrCode'), note = $('pQrNote');
+  box.hidden = false; code.innerHTML = ''; note.textContent = '';
+  if (link.length <= 1400 && typeof qrcode === 'function') {
+    try {
+      const qr = qrcode(0, 'L');
+      qr.addData(link); qr.make();
+      const cell = Math.max(3, Math.floor(240 / (qr.getModuleCount() + 4)));
+      code.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, alt: 'Practice book link' });
+      note.textContent = 'Point your phone camera at this. It opens the page and asks to add the trades.';
+    } catch { note.textContent = 'Too much history for a code. Copy the link instead.'; }
+  } else {
+    note.textContent = 'Too much history for a code. Copy the link instead.';
+  }
+  try { await navigator.clipboard.writeText(link); note.textContent += ' The link is copied too.'; } catch { /* no clipboard: the code still works */ }
+}
+if ($('pSend')) $('pSend').addEventListener('click', sendToPhone);
+// A link with #book= carries the whole book. Take it, then drop it from the
+// address bar so a refresh does not re-import an old copy.
+if (location.hash.startsWith('#book=')) {
+  const carried = location.hash.slice(6);
+  history.replaceState(null, '', location.pathname + location.search);
+  unpackBook(carried).then(b => {
+    if (!b || nTrades(b) < nTrades(PS)) { pSync('That link carried an older book, so this device kept its own.'); return; }
+    PS = b; PS.savedAt = Date.now(); store.set('btcsig.paper', PS);
+    if (R) paper();
+    pSync('Book from your other device · ' + nTrades(PS) + ' trades');
+  }).catch(() => pSync('That link did not carry a book.'));
+}
 paintSync();
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
@@ -2772,7 +2808,12 @@ $('browserAlerts').addEventListener('change', async e => {
 });
 
 // Move practice trades between devices with a link
-const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64u = buf => {
+  const b = new Uint8Array(buf);
+  let t = '';
+  for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pack(obj) { const s = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64u(await new Response(s).arrayBuffer()); }
 async function unpack(str) { const s = new Blob([unb64u(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(s).text()); }
@@ -2984,6 +3025,7 @@ openStreams(); tick(); setInterval(tick, 15000);
 </script>
 <script src="trade.js"></script>
 <script src="journal.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script>
 // Real trading on Hyperliquid. Off by default: the panel only appears when the
 // page is opened with ?trade=1 or a key was connected on this device.

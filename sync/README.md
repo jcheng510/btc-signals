@@ -28,6 +28,17 @@ address it is served from. Use the same code on every device.
 `{ book, updatedAt }` per code. The code is the only secret: anyone with it
 can read and write that book. There are no accounts and no email.
 
+## Send the book to a phone (no address at all)
+
+The Practice card has **Send to my phone**. It puts the whole book in a link and
+draws it as a code. Point the phone camera at it, and the phone opens the page
+with an "Add practice trades?" box. Nothing to type, no account, nothing
+running. The link is copied too, for sending by message.
+
+Use this when there is no shared address, or for the first move. It carries the
+book at that moment; after that, sync keeps both devices level only if you set
+an address above.
+
 ## The same sheet, no server (use this for a phone)
 
 The book can live in the journal's Google Sheet instead, so nothing has to stay
