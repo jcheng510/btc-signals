@@ -1,8 +1,8 @@
 {
- "asOf": 1797714668711,
+ "asOf": 1797718324973,
  "window": {
-  "from": 1792530668711,
-  "to": 1797714668711
+  "from": 1792534324973,
+  "to": 1797718324973
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,29 +33,29 @@
    ]
   },
   "bear": {
-   "n": 122,
+   "n": 121,
    "mean": [
-    0.04,
-    -0.123,
-    -0.726
+    0.039,
+    -0.125,
+    -0.751
    ],
    "median": [
     -0.019,
-    -0.071,
-    -0.133
+    -0.087,
+    -0.167
    ],
    "up": [
-    0.47,
+    0.46,
     0.44,
-    0.47
+    0.46
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
     -0.037,
-    -0.147,
-    -0.84
+    -0.144,
+    -0.839
    ],
    "median": [
     -0.027,
@@ -135,18 +135,6 @@
    "title": "perps okx 22x surge europe 2026",
    "url": "https://cointelegraph.com/news/perps-okx-22x-surge-europe-2026",
    "tone": "bull"
-  },
-  {
-   "t": 1797587991464,
-   "title": "bitcoin developers controversial quantum security plan waystone",
-   "url": "https://cointelegraph.com/news/bitcoin-developers-controversial-quantum-security-plan-waystone",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797587414334,
-   "title": "fireblocks api system prevented 500m crypto theft",
-   "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft",
-   "tone": "neutral"
   }
  ]
 }
