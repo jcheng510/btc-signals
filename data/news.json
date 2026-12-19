@@ -1,8 +1,8 @@
 {
- "asOf": 1797700300714,
+ "asOf": 1797704089671,
  "window": {
-  "from": 1792516300714,
-  "to": 1797700300714
+  "from": 1792520089671,
+  "to": 1797704089671
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,8 +54,8 @@
    "n": 1475,
    "mean": [
     -0.037,
-    -0.148,
-    -0.844
+    -0.147,
+    -0.843
    ],
    "median": [
     -0.027,
@@ -146,12 +146,6 @@
    "t": 1797587414334,
    "title": "fireblocks api system prevented 500m crypto theft",
    "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797573988783,
-   "title": "solana founder q1 2027 quantum resistant consensus finality",
-   "url": "https://cointelegraph.com/news/solana-founder-q1-2027-quantum-resistant-consensus-finality",
    "tone": "neutral"
   }
  ]
