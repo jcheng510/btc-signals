@@ -502,8 +502,8 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
           <p class="out" id="pmsg"></p>
           <p class="out" id="psync"></p>
           <div class="fields"><label for="pSyncUrl">Sync address<input id="pSyncUrl" placeholder="https://…"></label><label for="pSyncCode">Code<input id="pSyncCode" placeholder="same on both"></label><button class="btn" id="pSyncSave">Save</button></div>
-          <div class="fields"><button class="btn" id="pSend">Send to my phone</button></div>
-          <div id="pQr" hidden><div id="pQrCode"></div><p class="out" id="pQrNote"></p></div>
+          <div id="pQr"><div id="pQrCode"></div><p class="out" id="pQrNote"></p></div>
+          <div class="fields"><button class="btn" id="pSend">Copy the link</button></div>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
@@ -2473,6 +2473,7 @@ const pSave = () => {
   if (old && (old.hist || []).length && !(PS.hist || []).length && !PS.cleared) { PS = old; return; }
   if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.');
   syncPush();
+  paintQr();
 };
 // Sync: one code and one server hold the same book on every device.
 let SYNC = store.get('btcsig.sync', null);
@@ -2575,7 +2576,7 @@ function paintSync() {
   // to try first. Saving it here points the book at the same sheet.
   const j = store.get('btcsig.journal.sync', '');
   if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
-  if (!syncOn()) pSync('Not connected. Send the book to your phone below, or paste a sync address and Save.');
+  if (!syncOn()) pSync('This device keeps its own book. The code below copies it to your phone.');
 }
 function saveSync() {
   const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
@@ -2590,27 +2591,35 @@ function saveSync() {
 }
 if ($('pSyncSave')) $('pSyncSave').addEventListener('click', saveSync);
 
-// One scan and the phone has the book. The link carries the whole book, in the
-// same #trades- form the import box above already reads, so there is no address
-// to find and nothing to keep running.
-async function sendToPhone() {
+// The code is part of the card, not a button: it redraws after every trade, so
+// it always carries the book as it stands now. The link is the same #trades-
+// form the import box reads, so a phone that scans it lands on one code path.
+let qrLink = '';
+async function paintQr() {
+  const code = $('pQrCode'), note = $('pQrNote');
+  if (!code) return;
+  if (!nTrades(PS) && !(PS.pos || []).length) {
+    code.innerHTML = ''; note.textContent = 'Add a trade and the code for your phone shows up here.'; return;
+  }
   const link = location.origin + location.pathname + '#trades-' + await pack(PS);
-  const box = $('pQr'), code = $('pQrCode'), note = $('pQrNote');
-  box.hidden = false; code.innerHTML = ''; note.textContent = '';
+  qrLink = link; code.innerHTML = '';
   if (link.length <= 1400 && typeof qrcode === 'function') {
     try {
       const qr = qrcode(0, 'L');
       qr.addData(link); qr.make();
       const cell = Math.max(3, Math.floor(240 / (qr.getModuleCount() + 4)));
       code.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, alt: 'Practice book link' });
-      note.textContent = 'Point your phone camera at this. It opens the page and asks to add the trades.';
-    } catch { note.textContent = 'Too much history for a code. Copy the link instead.'; }
-  } else {
-    note.textContent = 'Too much history for a code. Copy the link instead.';
+      note.textContent = 'Scan this with your phone camera. It opens the page and asks to add these trades.';
+      return;
+    } catch { /* fall through to the link */ }
   }
-  try { await navigator.clipboard.writeText(link); note.textContent += ' The link is copied too.'; } catch { /* no clipboard: the code still works */ }
+  note.textContent = 'Too much history for one code. Use Copy the link.';
 }
-if ($('pSend')) $('pSend').addEventListener('click', sendToPhone);
+if ($('pSend')) $('pSend').addEventListener('click', async () => {
+  const note = $('pQrNote');
+  try { await navigator.clipboard.writeText(qrLink || (location.origin + location.pathname + '#trades-' + await pack(PS))); note.textContent = 'Copied. Paste it into a message to yourself and open it on the phone.'; }
+  catch { note.textContent = 'This browser will not copy for you. Scan the code instead.'; }
+});
 // A link with #book= carries the whole book. Take it, then drop it from the
 // address bar so a refresh does not re-import an old copy.
 if (location.hash.startsWith('#book=')) {
@@ -2621,9 +2630,11 @@ if (location.hash.startsWith('#book=')) {
     PS = b; PS.savedAt = Date.now(); store.set('btcsig.paper', PS);
     if (R) paper();
     pSync('Book from your other device · ' + nTrades(PS) + ' trades');
+    paintQr();
   }).catch(() => pSync('That link did not carry a book.'));
 }
 paintSync();
+paintQr();
 if (syncOn()) syncPull(true);
 setInterval(() => syncPull(true), 60000);
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
