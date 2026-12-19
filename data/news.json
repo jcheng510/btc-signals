@@ -1,8 +1,8 @@
 {
- "asOf": 1797718324973,
+ "asOf": 1797721896879,
  "window": {
-  "from": 1792534324973,
-  "to": 1797718324973
+  "from": 1792537896879,
+  "to": 1797721896879
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,8 +54,8 @@
    "n": 1475,
    "mean": [
     -0.037,
-    -0.144,
-    -0.839
+    -0.142,
+    -0.837
    ],
    "median": [
     -0.027,
@@ -129,12 +129,6 @@
    "title": "aave weighs treasury contribution clear kelp exploit debt",
    "url": "https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt",
    "tone": "neutral"
-  },
-  {
-   "t": 1797592030827,
-   "title": "perps okx 22x surge europe 2026",
-   "url": "https://cointelegraph.com/news/perps-okx-22x-surge-europe-2026",
-   "tone": "bull"
   }
  ]
 }
