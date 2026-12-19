@@ -2481,13 +2481,38 @@ let SYNC = store.get('btcsig.sync', null);
 // the Google Sheet link the journal already uses. A static page cannot write to
 // a sheet by itself, so the sheet route goes through the Apps Script web app.
 const isSheet = u => /^https:\/\/script\.google\.com\//i.test(String(u || '')) || /\/exec$/i.test(String(u || '').trim());
-// ?book=<address>|<code> sets a new device up in one tap, the same way the
-// journal takes ?sync=.
-{ const q = new URLSearchParams(location.search).get('book');
-  if (q) {
-    const [url, code] = q.split('|').map(x => (x || '').trim());
-    if (url && (code || isSheet(url))) { SYNC = { url: url.replace(/\/$/, ''), code: code || '' }; store.set('btcsig.sync', SYNC); }
-  } }
+// The sheet is the home of the book: it is the one place that is yours and
+// keeps. Google answers one of its two link forms once the deployment is open
+// to anyone, so the page asks both and remembers which one answered.
+const SHEET_ID = 'AKfycbxE5602uo8hTGI9cGL0wd39_y6OtpBNhV4x-uGYmKtMbj47S67pP4KtVpfAdFiqbVRo_g';
+const SHEET_URLS = [
+  'https://script.google.com/macros/s/' + SHEET_ID + '/exec',
+  'https://script.google.com/a/macros/superhumn.co/s/' + SHEET_ID + '/exec',
+];
+const SHEET_KEY = 'btcsig.sheet';
+const sheetAsk = url => new Promise(res => {
+  const name = 'sheetAsk' + Math.floor(Math.random() * 1e9);
+  const tag = document.createElement('script');
+  let done = false;
+  const end = v => {
+    if (done) return; done = true;
+    clearTimeout(timer); delete window[name]; tag.remove(); res(v);
+  };
+  const timer = setTimeout(() => end(false), 2500);
+  window[name] = j => end(!!j && 'book' in j);
+  tag.onerror = () => end(false);
+  tag.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + name + '&t=' + Date.now();
+  document.head.appendChild(tag);
+});
+// A yes holds for six hours; a no is retried after five minutes, so opening the
+// deployment's access takes effect without waiting for a new day.
+const sheetProbe = async () => {
+  const seen = store.get(SHEET_KEY, null);
+  if (seen && Date.now() - seen.at < (seen.url ? 21600000 : 300000)) return seen.url || '';
+  for (const url of SHEET_URLS) if (await sheetAsk(url)) { store.set(SHEET_KEY, { url, at: Date.now() }); return url; }
+  store.set(SHEET_KEY, { url: '', at: Date.now() });
+  return '';
+};
 const syncOn = () => !!(SYNC && SYNC.url && (SYNC.code || isSheet(SYNC.url)));
 const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
 // Sync says what it did, in the card, every time. A silent failure here is what
@@ -2576,7 +2601,7 @@ function paintSync() {
   // to try first. Saving it here points the book at the same sheet.
   const j = store.get('btcsig.journal.sync', '');
   if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
-  if (!syncOn()) pSync('This device keeps its own book. The code below copies it to your phone.');
+  if (!syncOn()) pSync('The sheet is not open yet. The code below copies the book to your phone.');
 }
 function saveSync() {
   const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
@@ -2635,8 +2660,11 @@ if (location.hash.startsWith('#book=')) {
 }
 paintSync();
 paintQr();
-if (syncOn()) syncPull(true);
-setInterval(() => syncPull(true), 60000);
+sheetProbe().then(url => {
+  if (url && !syncOn()) { SYNC = { url, code: '' }; store.set('btcsig.sync', SYNC); paintSync(); }
+  if (syncOn()) syncPull(true);
+  setInterval(() => { if (syncOn()) syncPull(true); }, 60000);
+});
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
 if (!storageOk()) pMsg('This browser blocks storage, so practice trades reset on reload. Open the page in Safari or Chrome.');
 // Phones kill a background tab without firing unload, so save on both signals.
