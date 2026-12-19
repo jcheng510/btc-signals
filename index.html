@@ -2601,7 +2601,7 @@ function paintSync() {
   // to try first. Saving it here points the book at the same sheet.
   const j = store.get('btcsig.journal.sync', '');
   if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
-  if (!syncOn()) pSync('The sheet is not open yet. The code below copies the book to your phone.');
+  syncLine();
 }
 function saveSync() {
   const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
@@ -2619,12 +2619,21 @@ if ($('pSyncSave')) $('pSyncSave').addEventListener('click', saveSync);
 // The code is part of the card, not a button: it redraws after every trade, so
 // it always carries the book as it stands now. The link is the same #trades-
 // form the import box reads, so a phone that scans it lands on one code path.
-let qrLink = '';
+let qrLink = '', qrOk = false;
+// The line above the card promises a code only when a code is there. A book
+// with a long history does not fit one, and the link is the way out.
+const syncLine = () => {
+  if (syncOn()) return;
+  pSync(qrOk ? 'The sheet is not open yet. The code below copies the book to your phone.'
+    : 'The sheet is not open yet. Copy the link below to open the book on your phone.');
+};
 async function paintQr() {
   const code = $('pQrCode'), note = $('pQrNote');
   if (!code) return;
   if (!nTrades(PS) && !(PS.pos || []).length) {
-    code.innerHTML = ''; note.textContent = 'Add a trade and the code for your phone shows up here.'; return;
+    qrOk = false; code.innerHTML = '';
+    note.textContent = 'Add a trade and the code for your phone shows up here.';
+    syncLine(); return;
   }
   const link = location.origin + location.pathname + '#trades-' + await pack(PS);
   qrLink = link; code.innerHTML = '';
@@ -2634,11 +2643,14 @@ async function paintQr() {
       qr.addData(link); qr.make();
       const cell = Math.max(3, Math.floor(240 / (qr.getModuleCount() + 4)));
       code.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, alt: 'Practice book link' });
+      qrOk = true;
       note.textContent = 'Scan this with your phone camera. It opens the page and asks to add these trades.';
-      return;
+      syncLine(); return;
     } catch { /* fall through to the link */ }
   }
-  note.textContent = 'Too much history for one code. Use Copy the link.';
+  qrOk = false;
+  note.textContent = 'Too much history for one code. Copy the link below instead.';
+  syncLine();
 }
 if ($('pSend')) $('pSend').addEventListener('click', async () => {
   const note = $('pQrNote');
