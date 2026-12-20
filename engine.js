@@ -112,6 +112,42 @@ const Engine = (() => {
   // sitting just past that cluster is the one that gets tagged. When a cluster
   // sits between price and the stop, put the stop past it, never more than
   // maxMult times the intended risk away.
+  // Where the next pull comes from. A liquidation cluster is fuel: price is
+  // drawn toward it, and the side that gets wiped says which way the move runs.
+  // Shorts above pull up, longs below pull down. A cluster counts for more the
+  // bigger it is (log, so one whale does not own the answer), the closer it sits
+  // in ATRs, and the less of it has already been liquidated in the last 15
+  // minutes. Prints are the present tense: what is being wiped right now.
+  // This is a prior, not a measured edge. There is no stored liquidation
+  // history to backtest it, so it is context, never a trade trigger.
+  function pull({ price, atr, longs = [], shorts = [], prints = [], now = Date.now(), spendMs = 9e5, sigma = 2.5 }) {
+    if (!(price > 0) || !(atr > 0)) return null;
+    const live = p => p && p.usd > 0 && p.t <= now && now - p.t <= spendMs;
+    const key = px => Math.round(px / (atr / 8));
+    const spent = new Map();
+    for (const p of prints) if (live(p)) spent.set(key(p.px), (spent.get(key(p.px)) || 0) + p.usd);
+    const rows = [];
+    for (const [arr, side] of [[shorts, 1], [longs, -1]]) {
+      for (const c of arr) {
+        if (!(c.usd > 0)) continue;
+        const d = Math.abs(c.px - price) / atr;
+        if (!(d > 0) || d > 8) continue;
+        const eaten = Math.min(0.9, (spent.get(key(c.px)) || 0) / c.usd);
+        const w = Math.log1p(c.usd / 1e5) * Math.exp(-((d / sigma) ** 2)) * (1 - eaten);
+        if (w > 0) rows.push({ px: c.px, usd: c.usd, side, dist: d, w });
+      }
+    }
+    let net = 0, tot = 0;
+    for (const r of rows) { net += r.side * r.w; tot += r.w; }
+    net = tot ? net / tot : 0;
+    let flow = 0, ftot = 0;
+    for (const p of prints) if (live(p)) { flow -= Math.sign(p.side || 0) * p.usd; ftot += p.usd; }
+    flow = ftot ? flow / ftot : 0;
+    const score = Math.max(-1, Math.min(1, 0.7 * net + 0.3 * flow));
+    const dir = Math.abs(score) < 0.12 ? 0 : Math.sign(score);
+    const best = rows.filter(r => r.side === dir).sort((a, b) => b.w - a.w)[0] || null;
+    return { score, dir, net, flow, magnet: best && { px: best.px, usd: best.usd, side: best.side, dist: best.dist } };
+  }
   function stopBeyond({ side, price, stop, up = [], dn = [], atr = 0, maxMult = 3 }) {
     const risk = Math.abs(price - stop);
     const lv = (side > 0 ? dn : up).map(z => z.px).filter(px => px > 0 && side * (price - px) > 0 && Math.abs(price - px) <= maxMult * risk);
@@ -269,6 +305,6 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, pull, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

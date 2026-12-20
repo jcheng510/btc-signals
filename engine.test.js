@@ -95,3 +95,30 @@ assert.ok(Math.abs(ss.stop - 48250) < 1e-9);
 assert.deepStrictEqual(Engine.stopBeyond({ side: 1, price: 47940, stop: 47400 }), { stop: 47400, moved: false, level: null });
 
 console.log('engine.test.js: zone checks passed');
+
+// Pull: shorts above drag price up, longs below drag it down.
+const up = Engine.pull({ price: 46000, atr: 200, shorts: [{ px: 47000, usd: 3e6 }] });
+assert.strictEqual(up.dir, 1); assert.strictEqual(up.magnet.px, 47000);
+const dn = Engine.pull({ price: 46000, atr: 200, longs: [{ px: 45000, usd: 3e6 }] });
+assert.strictEqual(dn.dir, -1); assert.strictEqual(dn.magnet.px, 45000);
+
+// Equal fuel on both sides is no pull at all.
+const even = Engine.pull({ price: 46000, atr: 200, shorts: [{ px: 47000, usd: 1e6 }], longs: [{ px: 45000, usd: 1e6 }] });
+assert.strictEqual(even.dir, 0);
+
+// A cluster that has just been liquidated is spent fuel: the other side wins.
+const before = Engine.pull({ price: 46000, atr: 200, shorts: [{ px: 47000, usd: 1e6 }], longs: [{ px: 45000, usd: 1e6 }] });
+const after = Engine.pull({ price: 46000, atr: 200, shorts: [{ px: 47000, usd: 1e6 }], longs: [{ px: 45000, usd: 1e6 }],
+  prints: [{ t: Date.now() - 6e4, px: 47000, usd: 5e6, side: 0 }] });
+assert.ok(after.score < before.score, 'spent cluster should stop pulling up');
+
+// Prints are the present tense: shorts being wiped now push up.
+const squeeze = Engine.pull({ price: 46000, atr: 200, prints: [{ t: Date.now() - 6e4, px: 46010, usd: 2e6, side: -1 }] });
+assert.strictEqual(squeeze.dir, 1);
+assert.strictEqual(squeeze.flow, 1);
+
+// No volatility scale, no answer.
+assert.strictEqual(Engine.pull({ price: 46000, atr: 0 }), null);
+
+// Far away clusters are out of reach.
+assert.strictEqual(Engine.pull({ price: 46000, atr: 100, shorts: [{ px: 60000, usd: 9e6 }] }).magnet, null);
