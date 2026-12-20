@@ -1,8 +1,8 @@
 {
- "asOf": 1797733007098,
+ "asOf": 1797736587746,
  "window": {
-  "from": 1792549007098,
-  "to": 1797733007098
+  "from": 1792552587746,
+  "to": 1797736587746
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,16 +55,16 @@
    "mean": [
     -0.035,
     -0.138,
-    -0.836
+    -0.837
    ],
    "median": [
     -0.025,
-    -0.071,
+    -0.07,
     -0.445
    ],
    "up": [
     0.47,
-    0.45,
+    0.46,
     0.41
    ]
   }
@@ -104,18 +104,6 @@
    "t": 1797626609138,
    "title": "sec staff grants relief bullish equiniti stock tokenization",
    "url": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization",
-   "tone": "bull"
-  },
-  {
-   "t": 1797604654359,
-   "title": "bitget receives full vasp license dubais vara",
-   "url": "https://cointelegraph.com/news/bitget-receives-full-vasp-license-dubais-vara",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797603890112,
-   "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
-   "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
    "tone": "bull"
   }
  ]
