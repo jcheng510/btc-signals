@@ -1,8 +1,8 @@
 {
- "asOf": 1797750886918,
+ "asOf": 1797754564691,
  "window": {
-  "from": 1792566886918,
-  "to": 1797750886918
+  "from": 1792570564691,
+  "to": 1797754564691
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.034,
-    -0.138,
-    -0.842
+    -0.035,
+    -0.14,
+    -0.844
    ],
    "median": [
     -0.025,
     -0.068,
-    -0.464
+    -0.466
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797752920100,
+   "title": "korean investors feeling quantum anxiety as they near retirement report",
+   "url": "https://cointelegraph.com/news/korean-investors-feeling-quantum-anxiety-as-they-near-retirement-report",
+   "tone": "neutral"
+  },
   {
    "t": 1797631901311,
    "title": "binance restricts kucoin transactions following eu sanctions",
