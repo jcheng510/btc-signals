@@ -1,8 +1,8 @@
 {
- "asOf": 1797765109830,
+ "asOf": 1797769039978,
  "window": {
-  "from": 1792581109830,
-  "to": 1797765109830
+  "from": 1792585039978,
+  "to": 1797769039978
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -58,7 +58,7 @@
     -0.848
    ],
    "median": [
-    -0.025,
+    -0.027,
     -0.068,
     -0.472
    ],
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797767762144,
+   "title": "microsoft speeds up post quantum encryption overhaul reuters",
+   "url": "https://cointelegraph.com/news/microsoft-speeds-up-post-quantum-encryption-overhaul-reuters",
+   "tone": "neutral"
+  },
   {
    "t": 1797757649855,
    "title": "ethereum wallets should be quantum safe without moving funds in 2027",
