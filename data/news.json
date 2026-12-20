@@ -1,8 +1,8 @@
 {
- "asOf": 1797721896879,
+ "asOf": 1797726729269,
  "window": {
-  "from": 1792537896879,
-  "to": 1797721896879
+  "from": 1792542729269,
+  "to": 1797726729269
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.037,
-    -0.142,
-    -0.837
+    -0.036,
+    -0.14,
+    -0.835
    ],
    "median": [
-    -0.027,
-    -0.074,
+    -0.025,
+    -0.072,
     -0.445
    ],
    "up": [
@@ -122,12 +122,6 @@
    "t": 1797602130315,
    "title": "world liberty pay 365k justin sun legal fees",
    "url": "https://cointelegraph.com/news/world-liberty-pay-365k-justin-sun-legal-fees",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797595600885,
-   "title": "aave weighs treasury contribution clear kelp exploit debt",
-   "url": "https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt",
    "tone": "neutral"
   }
  ]
