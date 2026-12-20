@@ -2476,7 +2476,6 @@ const pSave = () => {
   if (old && (old.hist || []).length && !(PS.hist || []).length && !PS.cleared) { PS = old; return; }
   if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.');
   syncPush();
-  bookPush();
   paintQr();
 };
 // Sync: one code and one server hold the same book on every device.
@@ -2595,59 +2594,6 @@ async function syncPush() {
       : 'The sync server answered ' + r.status + ' when saving. This device keeps its own book.');
   } catch { pSync('Could not reach ' + SYNC.url + ' when saving. This device keeps its own book.'); }
 }
-// The shared copy. One small public store holds the book, so a phone that
-// opens the page reads it with nothing typed and nothing pressed. The book with
-// more trades wins, and a write never lands on top of a bigger one, so a device
-// that opened late cannot erase the other. Reads happen on load and when the tab
-// comes back; the store allows fifty calls a day, so there is no polling.
-const BOOK_STORE = 'https://api.restful-api.dev/objects/';
-const BOOK_STORE_ID = 'ff808181a2289a8e01a28cdf0fd17f27';
-let bookBusy = false, bookRemote = null, bookReadAt = 0, bookPulled = 0;
-const bookId = () => store.get('btcsig.book.id', BOOK_STORE_ID);
-async function bookRead() {
-  try {
-    const r = await fetch(BOOK_STORE + bookId(), { cache: 'no-store' });
-    if (!r.ok) return undefined;
-    const j = await r.json();
-    bookRemote = (j && j.data && j.data.book) || null;
-    bookReadAt = Date.now();
-    return bookRemote;
-  } catch { return undefined; }
-}
-async function bookPull() {
-  if (syncOn()) return false;
-  const b = await bookRead();
-  if (!b || nTrades(b) <= nTrades(PS)) return false;
-  PS = b; PS.savedAt = Date.now();
-  store.set('btcsig.paper', PS);
-  if (R) paper();
-  pSync('From your phone · ' + nTrades(PS) + ' trades · ' + clock());
-  paintQr();
-  return true;
-}
-async function bookPush() {
-  if (syncOn() || bookBusy) return;
-  bookBusy = true;
-  try {
-    // A device that has been open for hours holds a stale view, so look again
-    // before writing over whatever the other one put there.
-    if (!bookRemote || Date.now() - bookReadAt > 300000) {
-      const seen = await bookRead();
-      if (seen && nTrades(seen) > nTrades(PS)) { bookBusy = false; await bookPull(); return; }
-    }
-    if (bookRemote && nTrades(bookRemote) > nTrades(PS)) { bookBusy = false; await bookPull(); return; }
-    const body = JSON.stringify({ name: 'btc-signals-practice-book', data: { book: PS, at: Date.now() } });
-    let r = await fetch(BOOK_STORE + bookId(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
-    if (r.status === 404) {
-      r = await fetch(BOOK_STORE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-      if (r.ok) { const j = await r.json(); store.set('btcsig.book.id', j.id); }
-    }
-    if (r.ok) { bookRemote = PS; pSync('To your phone · ' + nTrades(PS) + ' trades · ' + clock()); }
-    else if (r.status === 429) pSync('The shared copy is resting until tomorrow. The link below still works.');
-    else pSync('The shared copy did not take it (' + r.status + '). The link below still works.');
-  } catch { pSync('No signal to the shared copy. The link below still works.'); }
-  bookBusy = false;
-}
 // Two fields and a Save: without them no device could ever be pointed at a
 // server, which is why the book never reached the phone.
 function paintSync() {
@@ -2681,7 +2627,7 @@ let qrLink = '', qrOk = false;
 // with a long history does not fit one, and the link is the way out.
 const syncLine = () => {
   if (syncOn()) return;
-  pSync('Same book on your phone. The link below is a backup.');
+  pSync('This device keeps the book. The link below copies it to your phone.');
 };
 async function paintQr() {
   const code = $('pQrCode'), note = $('pQrNote');
@@ -2728,15 +2674,9 @@ if (location.hash.startsWith('#book=')) {
 }
 paintSync();
 paintQr();
-const bookSync = () => bookPull().then(hit => { if (!hit && nTrades(PS)) bookPush(); });
 sheetProbe().then(url => {
   if (url && !syncOn()) { SYNC = { url, code: '' }; store.set('btcsig.sync', SYNC); paintSync(); }
   if (syncOn()) { syncPull(true); setInterval(() => syncPull(true), 60000); }
-  else bookSync();
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || syncOn()) return;
-  if (Date.now() - bookPulled > 120000) { bookPulled = Date.now(); bookSync(); }
 });
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
 if (!storageOk()) pMsg('This browser blocks storage, so practice trades reset on reload. Open the page in Safari or Chrome.');
