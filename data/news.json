@@ -1,8 +1,8 @@
 {
- "asOf": 1797729309218,
+ "asOf": 1797733007098,
  "window": {
-  "from": 1792545309218,
-  "to": 1797729309218
+  "from": 1792549007098,
+  "to": 1797733007098
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,7 +55,7 @@
    "mean": [
     -0.035,
     -0.138,
-    -0.835
+    -0.836
    ],
    "median": [
     -0.025,
@@ -117,12 +117,6 @@
    "title": "crypto firms make case for flexibility in ethereums quantum upgrade",
    "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
    "tone": "bull"
-  },
-  {
-   "t": 1797602130315,
-   "title": "world liberty pay 365k justin sun legal fees",
-   "url": "https://cointelegraph.com/news/world-liberty-pay-365k-justin-sun-legal-fees",
-   "tone": "neutral"
   }
  ]
 }
