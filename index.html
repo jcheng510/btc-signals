@@ -2897,9 +2897,27 @@ async function sendAlert(key, title, body, tag) {
 // One alert per new call. Nothing else rings: a push only ever means "there is a trade here".
 function checkAlerts() {
   const { side, plan } = R, now = Date.now();
-  const prev = store.get('btcsig.lastSide.' + STYLE, 0), SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
-  if (side && plan && side !== prev) sendAlert('call' + STYLE + Math.floor(now / 6e4), SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC at ' + f0(plan.entry), 'Stop ' + f0(plan.stop) + '. ' + (plan.cross ? 'Exit when the 20 crosses back' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') : plan.trend ? 'Exit when the score flips' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '') + '. Score ' + R.score + '.' : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2) + '. Score ' + R.score + '.'), side > 0 ? 'green_circle' : 'red_circle');
-  store.set('btcsig.lastSide.' + STYLE, side);
+  // A new key, so the 0 that the old version wrote for "never seen" cannot fire
+  // one last alert on the first load after this change.
+  const key = 'btcsig.side.' + STYLE;
+  // null means this device has never seen a side for this tab. A trade that was
+  // already open is not news, so the first look only writes the side down. The
+  // old default of 0 announced every open trend trade as if it had just fired.
+  const prev = store.get(key, null);
+  const SN = { day: 'Day trade', swing: 'Swing', long: 'Long-term', trend: 'Trend' }[STYLE];
+  store.set(key, side);
+  if (!side || !plan || prev === null || side === prev) return;
+  // The price is where BTC is now. A call that opened hours or weeks ago says so
+  // and names its own entry, so an old cross is never dressed up as today's.
+  const old = plan.since && now - plan.since > 6 * 36e5;
+  const since = old ? ' In since ' + new Date(plan.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' at ' + f0(plan.entry) + '.' : '';
+  const exit = plan.cross ? 'Exit when the 20 crosses back' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '')
+    : plan.trend ? 'Exit when the score flips' + (plan.flipAt ? ', about ' + f0(plan.flipAt) : '')
+    : 'Exit 1 ' + f0(plan.t1) + ', exit 2 ' + f0(plan.t2);
+  sendAlert('call' + STYLE + Math.floor(now / 6e4),
+    SN + ': ' + (side > 0 ? 'LONG' : 'SHORT') + ' BTC · ' + f0(R.price),
+    since + ' Stop ' + f0(plan.stop) + '. ' + exit + '. Score ' + R.score + '.',
+    side > 0 ? 'green_circle' : 'red_circle');
 }
 // Alerts panel
 // A fresh topic. The old one is dead, so nothing reaches a phone still
