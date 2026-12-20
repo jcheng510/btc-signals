@@ -1,8 +1,8 @@
 {
- "asOf": 1797769039978,
+ "asOf": 1797772439059,
  "window": {
-  "from": 1792585039978,
-  "to": 1797769039978
+  "from": 1792588439059,
+  "to": 1797772439059
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,8 +54,8 @@
    "n": 1475,
    "mean": [
     -0.035,
-    -0.141,
-    -0.848
+    -0.142,
+    -0.849
    ],
    "median": [
     -0.027,
@@ -64,12 +64,18 @@
    ],
    "up": [
     0.47,
-    0.46,
+    0.45,
     0.4
    ]
   }
  },
  "now": [
+  {
+   "t": 1797768964070,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797767762144,
    "title": "microsoft speeds up post quantum encryption overhaul reuters",
