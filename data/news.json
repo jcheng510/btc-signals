@@ -1,8 +1,8 @@
 {
- "asOf": 1797887637376,
+ "asOf": 1797891253619,
  "window": {
-  "from": 1792703637376,
-  "to": 1797887637376
+  "from": 1792707253619,
+  "to": 1797891253619
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,12 +35,12 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.019,
-    -0.133,
+    0.021,
+    -0.131,
     -0.738
    ],
    "median": [
-    -0.029,
+    -0.027,
     -0.087,
     -0.167
    ],
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.036,
-    -0.144,
-    -0.904
+    -0.146,
+    -0.908
    ],
    "median": [
     -0.027,
-    -0.071,
-    -0.565
+    -0.072,
+    -0.568
    ],
    "up": [
     0.47,
@@ -71,15 +71,21 @@
  },
  "now": [
   {
-   "t": 1797886858308,
-   "title": "ai models cast doubt agentic payments traction 2027",
-   "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
+   "t": 1797890574599,
+   "title": "jpmorgan extends blockchain deposit services japanese lenders",
+   "url": "https://cointelegraph.com/news/jpmorgan-extends-blockchain-deposit-services-japanese-lenders",
    "tone": "neutral"
   },
   {
-   "t": 1797886145192,
-   "title": "jpmorgan extends blockchain deposit services japanese lenders",
-   "url": "https://cointelegraph.com/news/jpmorgan-extends-blockchain-deposit-services-japanese-lenders",
+   "t": 1797889370666,
+   "title": "us congress passes bill to ban prediction market bets war death",
+   "url": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
+   "tone": "bear"
+  },
+  {
+   "t": 1797886858308,
+   "title": "ai models cast doubt agentic payments traction 2027",
+   "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
    "tone": "neutral"
   },
   {
@@ -92,12 +98,6 @@
    "t": 1797877631506,
    "title": "bitmine reaches 5 ether supply despite 11b paper losses",
    "url": "https://cointelegraph.com/news/bitmine-reaches-5-ether-supply-despite-11b-paper-losses",
-   "tone": "bear"
-  },
-  {
-   "t": 1797875123835,
-   "title": "bitcoin falls toward 45k as iran vows to break us naval blockade",
-   "url": "https://cointelegraph.com/news/bitcoin-falls-toward-45k-as-iran-vows-to-break-us-naval-blockade",
    "tone": "bear"
   },
   {
