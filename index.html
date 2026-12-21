@@ -1352,6 +1352,18 @@ const cbCandles = async (tf, n) => {
   if (!r.ok) throw new Error(r.status);
   return (await r.json()).map(x => ({ t: x[0] * 1000, o: x[3], h: x[2], l: x[1], c: x[4], v: x[5] })).sort((a, b) => a.t - b.t);
 };
+// Binance blocks US addresses on the global API, but Binance.US is a separate
+// exchange that answers from there. Spot only: it has no perpetual futures, so
+// no forceOrder feed and no funding, which is why it is a candle source only.
+const BN = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '1w' };
+const bnCandles = async (tf, n) => {
+  const iv = BN[tf]; if (!iv) throw new Error('no binance.us bar');
+  const r = await fetch('https://api.binance.us/api/v3/klines?symbol=BTCUSDT&interval=' + iv + '&limit=' + Math.min(1000, Math.max(n, 60)), { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  if (!Array.isArray(j) || !j.length) throw new Error('empty');
+  return j.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] }));
+};
 const krCandles = async (tf, n) => {
   const iv = KR[tf]; if (!iv) throw new Error('no kraken bar');
   const r = await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=' + iv, { cache: 'no-store' });
@@ -1365,10 +1377,13 @@ const krCandles = async (tf, n) => {
 let SRC = null, SRCat = 0;
 const candles = (tf, n = 500) => { const now = Date.now();
   const tag = (name, k) => { if (!k.length) throw new Error('empty'); if (SRC !== name) { SRC = name; SRCat = Date.now(); } return k; };
+  const VENUE = { hl: 'Hyperliquid', bn: 'Binance.US', cb: 'Coinbase', kr: 'Kraken' };
   const hl = () => HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: IV(tf), startTime: now - n * TF[tf], endTime: now } }).then(a => tag('hl', K(a)));
   const cb = () => cbCandles(tf, n).then(k => tag('cb', k));
+  const bn = () => bnCandles(tf, n).then(k => tag('bn', k));
   const kr = () => krCandles(tf, n).then(k => tag('kr', k));
-  const order = !SRC || Date.now() - SRCat > 3 * 6e4 ? [hl, cb, kr] : SRC === 'cb' ? [cb, kr, hl] : SRC === 'kr' ? [kr, cb, hl] : [hl, cb, kr];
+  const all = [hl, bn, cb, kr];
+  const order = !SRC || Date.now() - SRCat > 3 * 6e4 ? all : [all.find(f => f.name === SRC) || hl, ...all.filter(f => f.name !== SRC)];
   return order.reduce((p, f) => p.catch(f), Promise.reject(new Error('start'))).catch(() => C[tf] || []); };
 
 // Other exchanges: open interest, plus real liquidations as they happen
@@ -3146,7 +3161,7 @@ let deepAsked = false;
 async function tick() {
   try { await load(); BnBook.load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
     // Nothing saved yet? Run one in the background so the card is never blank.
- $('dot').className = 'live on'; $('status').textContent = 'Live · ' + (SRC === 'cb' ? 'Coinbase' : SRC === 'kr' ? 'Kraken' : 'Hyperliquid') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+ $('dot').className = 'live on'; $('status').textContent = 'Live · ' + (VENUE[SRC] || 'Hyperliquid') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
 for (const [id, key] of [['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
