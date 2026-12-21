@@ -1701,10 +1701,16 @@ function runStyle(st) {
   // A day trade lives for hours, so the daily trend is not its boss: five years
   // of 30m candles say waiting for it halves the calls (274 to 523) and leaves
   // the last two years flat at PF 1.00, against 1.16 without it.
-  const sig = st === 'trend' ? (TRENDRULE === 'trend' ? Backtest.crossSignal(C['4h'] || k, 2, C['15m']) : Backtest.ruleSignal(C['4h'] || k, TRENDRULE, 2)) : (k && k.length > 60 ? Backtest.bestSignal(k, st === 'day' ? 0 : dayDir()) : null);
+  // Day trade follows the 20/50 cross on 30m. The score rule needed 90 to open,
+  // then held until the score crossed zero, so the tab sat in WAIT for weeks at
+  // a time. The cross rule fires on the same bars and is the rule this page was
+  // asked for: in on the cross, out on the next one, 2x ATR stop.
+  const sig = st === 'day' ? Backtest.crossSignal(C['30m'] || C['15m'], 2, C['15m'])
+    : st === 'trend' ? (TRENDRULE === 'trend' ? Backtest.crossSignal(C['4h'] || k, 2, C['15m']) : Backtest.ruleSignal(C['4h'] || k, TRENDRULE, 2))
+    : (k && k.length > 60 ? Backtest.bestSignal(k, dayDir()) : null);
   if (sig) {
     let side = sig.side;
-    if (st === 'trend' && sig.wait) {
+    if ((st === 'trend' || st === 'day') && sig.wait) {
       R.crossWait = { side: sig.side, need: sig.need, crossPx: sig.crossPx };
       R.hold = 'The 20 crossed ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 at ' + f0(sig.crossPx) + '. Waiting for a 15-minute close ' + (sig.side > 0 ? 'above' : 'below') + ' ' + f0(sig.need) + ' before it enters';
       side = 0;
@@ -1717,13 +1723,13 @@ function runStyle(st) {
       side = 0;
     }
     R.side = side; R.hold = sig.why || R.hold || null;
-    R.score = st === 'trend'
-      ? (side ? Math.round(Math.max(-100, Math.min(100, side * Math.abs(sig.spread) * 100))) : 0)
+    R.score = st === 'trend' || st === 'day'
+      ? (side ? Math.round(Math.max(-100, Math.min(100, side * Math.abs(sig.spread || 0) * 100))) : 0)
       : Math.round(sig.score);
-    if (st === 'trend' && sig.side) R.factors = [{ name: RULES[TRENDRULE].label, v: sig.side * 10, pts: side ? R.score : 0,
-      text: (TRENDRULE === 'trend' ? 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' : 'The ' + RULES[TRENDRULE].label + ' has been ' + (sig.side > 0 ? 'long' : 'short') + ' since ') + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until the rule flips.' }].concat(R.factors);
+    if ((st === 'trend' || st === 'day') && sig.side) R.factors = [{ name: st === 'day' ? '20/50 cross (30m)' : RULES[TRENDRULE].label, v: sig.side * 10, pts: side ? R.score : 0,
+      text: (st === 'day' || TRENDRULE === 'trend' ? 'The 20 average is ' + (sig.side > 0 ? 'above' : 'below') + ' the 50 since ' : 'The ' + RULES[TRENDRULE].label + ' has been ' + (sig.side > 0 ? 'long' : 'short') + ' since ') + new Date(sig.since).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '. It stays in until the rule flips.' }].concat(R.factors);
     const entry = sig.entry != null ? sig.entry : R.price;
-    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'trend' && TRENDRULE === 'trend', since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held, exitText: st === 'trend' ? 'Close when ' + RULES[TRENDRULE].label + ' flips' : null } : null;
+    R.plan = side ? { side, entry, stop: sig.stop, t1: null, t2: null, risk: Math.abs(entry - sig.stop), trend: true, cross: st === 'day' || (st === 'trend' && TRENDRULE === 'trend'), since: sig.since, crossPx: sig.crossPx, flipAt: sig.exit, late: false, open: sig.held, exitText: st === 'day' ? 'Close when the 20 crosses back' : st === 'trend' ? 'Close when ' + RULES[TRENDRULE].label + ' flips' : null } : null;
   }
   // Which way the liquidation fuel pulls, from the clusters and the prints.
   R.pull = Engine.pull({ price: R.price, atr: R.ind && R.ind.atr, longs: (R.map && R.map.longs) || [], shorts: (R.map && R.map.shorts) || [], prints: LQ });
@@ -2111,11 +2117,14 @@ function draw() {
     vals.sort((a, b) => a - b); const cap = vals[Math.floor(vals.length * 0.985)] || 1;
     // Bright enough to read against the plot: the old low end sat on top of the
     // background colour, so a thin cluster looked like nothing at all.
+    const weakCut = V.n <= 120 ? 0.008 : V.n <= 300 ? 0.03 : 0.06;
     const stops = [[0, [64, 34, 126]], [0.4, [122, 64, 200]], [0.75, [178, 102, 238]], [1, [242, 142, 246]]];
     const colr = f => { for (let s = 1; s < stops.length; s++) if (f <= stops[s][0]) { const [a, ca] = stops[s - 1], [b, cb] = stops[s], u = (f - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * u)); } return stops[3][1]; };
     for (let r = 0; r < nRows; r++) for (let c = 0; c < cols; c++) {
-      // Weak cells stay out, so the few real clusters are the thing that shows.
-      const v = grid[r * (cols + 1) + c]; if (v <= cap * 0.06) continue;
+      // Weak cells stay out on a wide view, where they are noise. Zoomed in to a
+      // few dozen bars they are the whole point: the small clusters are what
+      // tells you where the next minute goes.
+      const v = grid[r * (cols + 1) + c]; if (v <= cap * weakCut) continue;
       const f = Math.min(1, Math.sqrt(v / cap)), [R1, G1, B1] = colr(f);
       x.fillStyle = `rgba(${R1},${G1},${B1},${0.16 + 0.4 * f})`;
       x.fillRect(X(i0 + c) - cw / 2, top + r * hRow, cw + 0.5, hRow);
@@ -2158,7 +2167,8 @@ function draw() {
   const lvis = LQ.filter(l => { const i = (l.t - k[0].t) / tfMs; return i >= start - 1 && i <= start + V.n + 1 && l.px >= lo && l.px <= hi; });
   const lmax = Math.max(1, ...lvis.map(l => l.usd));
   const lnow = Date.now();
-  for (const l of lvis.slice().sort((a, b) => b.usd - a.usd).slice(0, 12)) {
+  // A short window gets more dots, because at 1m the small prints are the news.
+  for (const l of lvis.slice().sort((a, b) => b.usd - a.usd).slice(0, V.n <= 120 ? 40 : 12)) {
     const i = (l.t - k[0].t) / tfMs, f = Math.sqrt(l.usd / lmax), rr = 1.6 + 3.4 * f;
     x.beginPath(); x.arc(X(i), y(l.px), rr, 0, 7);
     x.fillStyle = (l.side > 0 ? 'rgba(255,93,108,' : 'rgba(47,208,138,') + (0.38 + 0.52 * f) + ')'; x.fill();
