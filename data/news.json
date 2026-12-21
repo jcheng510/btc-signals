@@ -1,8 +1,8 @@
 {
- "asOf": 1797873137168,
+ "asOf": 1797876977463,
  "window": {
-  "from": 1792689137168,
-  "to": 1797873137168
+  "from": 1792692977463,
+  "to": 1797876977463
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,27 +15,27 @@
  ],
  "study": {
   "bull": {
-   "n": 74,
+   "n": 73,
    "mean": [
-    -0.116,
-    0.037,
-    -0.36
+    -0.121,
+    0.02,
+    -0.373
    ],
    "median": [
     -0.087,
     0.01,
-    0.075
+    0.07
    ],
    "up": [
-    0.47,
-    0.51,
-    0.54
+    0.46,
+    0.5,
+    0.53
    ]
   },
   "bear": {
    "n": 119,
    "mean": [
-    0.026,
+    0.021,
     -0.126,
     -0.738
    ],
@@ -45,7 +45,7 @@
     -0.167
    ],
    "up": [
-    0.45,
+    0.44,
     0.44,
     0.46
    ]
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.036,
+    -0.035,
     -0.141,
-    -0.887
+    -0.891
    ],
    "median": [
     -0.027,
     -0.068,
-    -0.544
+    -0.548
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797875123835,
+   "title": "bitcoin falls toward 45k as iran vows to break us naval blockade",
+   "url": "https://cointelegraph.com/news/bitcoin-falls-toward-45k-as-iran-vows-to-break-us-naval-blockade",
+   "tone": "bear"
+  },
   {
    "t": 1797871905564,
    "title": "tac bridge suffers 3rd security breach 2026 token plunges",
@@ -147,12 +153,6 @@
    "title": "microsoft ceo warns ai risks tipping the scales in favor of hackers",
    "url": "https://cointelegraph.com/news/microsoft-ceo-warns-ai-risks-tipping-the-scales-in-favor-of-hackers",
    "tone": "bear"
-  },
-  {
-   "t": 1797774651827,
-   "title": "ethereum wallets should be quantum safe without moving funds in 2027",
-   "url": "https://cointelegraph.com/news/ethereum-wallets-should-be-quantum-safe-without-moving-funds-in-2027",
-   "tone": "neutral"
   }
  ]
 }
