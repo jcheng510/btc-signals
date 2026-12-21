@@ -1,8 +1,8 @@
 {
- "asOf": 1797841262945,
+ "asOf": 1797844776791,
  "window": {
-  "from": 1792657262945,
-  "to": 1797841262945
+  "from": 1792660776791,
+  "to": 1797844776791
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.036,
-    -0.144,
-    -0.862
+    -0.143,
+    -0.865
    ],
    "median": [
     -0.027,
     -0.07,
-    -0.5
+    -0.511
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797843934552,
+   "title": "bitget mica austria european expansion",
+   "url": "https://cointelegraph.com/news/bitget-mica-austria-european-expansion",
+   "tone": "neutral"
+  },
   {
    "t": 1797833057520,
    "title": "what happened in crypto today",
