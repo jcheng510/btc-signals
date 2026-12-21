@@ -122,3 +122,22 @@ assert.strictEqual(Engine.pull({ price: 46000, atr: 0 }), null);
 
 // Far away clusters are out of reach.
 assert.strictEqual(Engine.pull({ price: 46000, atr: 100, shorts: [{ px: 60000, usd: 9e6 }] }).magnet, null);
+
+// Fresh levels: the positions opened in the last minute, and where they die.
+const now = 1e12, prints = [
+  { t: now - 3e4, px: 46000, usd: 2e6, buy: true },
+  { t: now - 1e4, px: 46100, usd: 1e6, buy: true },
+  { t: now - 2e4, px: 46050, usd: 3e6, buy: false },
+  { t: now - 9e5, px: 30000, usd: 9e6, buy: true },   // old: out of the window
+];
+const F = Engine.freshLevels(prints, { tier: 25, winMs: 6e4, now });
+assert.strictEqual(Math.round(F.long.usd), 3e6);
+assert.strictEqual(Math.round(F.long.px), Math.round((46000 * 2e6 + 46100 * 1e6) / 3e6));
+assert.strictEqual(Math.round(F.long.liq), Math.round(F.long.px * 0.96));
+assert.strictEqual(Math.round(F.short.usd), 3e6);
+assert.strictEqual(Math.round(F.short.liq), Math.round(46050 * 1.04));
+assert.strictEqual(F.tier, 25);
+
+// Nothing in the window is nothing, not zero.
+assert.strictEqual(Engine.freshLevels(prints, { winMs: 1e3, now }).long, null);
+assert.strictEqual(Engine.freshLevels([], { now }).short, null);

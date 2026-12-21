@@ -305,6 +305,23 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, pull, planFor: (R, s) => R.planFor(s) };
+  // Where the positions opened in the last minute would be liquidated. Buys open
+  // longs, sells open shorts, and the tier is the middle of the usual range.
+  function freshLevels(prints, { tier = 25, winMs = 6e4, now = Date.now() } = {}) {
+    const cut = now - winMs, side = buy => {
+      let usd = 0, notional = 0;
+      for (const x of prints || []) if (x.buy === buy && x.t >= cut && x.px > 0 && x.usd > 0) { usd += x.usd; notional += x.usd; }
+      if (!usd) return null;
+      let wsum = 0; for (const x of prints) if (x.buy === buy && x.t >= cut && x.px > 0 && x.usd > 0) wsum += x.px * x.usd;
+      return { usd, px: wsum / notional };
+    };
+    const L = side(true), S = side(false);
+    return {
+      long: L && { ...L, liq: L.px * (1 - 1 / tier) },
+      short: S && { ...S, liq: S.px * (1 + 1 / tier) },
+      tier, winMs,
+    };
+  }
+  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, pull, freshLevels, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
