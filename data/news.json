@@ -1,8 +1,8 @@
 {
- "asOf": 1797876977463,
+ "asOf": 1797880359043,
  "window": {
-  "from": 1792692977463,
-  "to": 1797876977463
+  "from": 1792696359043,
+  "to": 1797880359043
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.021,
+    0.022,
     -0.126,
     -0.738
    ],
@@ -45,7 +45,7 @@
     -0.167
    ],
    "up": [
-    0.44,
+    0.45,
     0.44,
     0.46
    ]
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.035,
-    -0.141,
-    -0.891
+    -0.142,
+    -0.895
    ],
    "median": [
     -0.027,
     -0.068,
-    -0.548
+    -0.554
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797877631506,
+   "title": "bitmine reaches 5 ether supply despite 11b paper losses",
+   "url": "https://cointelegraph.com/news/bitmine-reaches-5-ether-supply-despite-11b-paper-losses",
+   "tone": "bear"
+  },
   {
    "t": 1797875123835,
    "title": "bitcoin falls toward 45k as iran vows to break us naval blockade",
@@ -147,12 +153,6 @@
    "title": "michael saylor sees no case for forcing bitcoin holders to migrate",
    "url": "https://cointelegraph.com/news/michael-saylor-sees-no-case-for-forcing-bitcoin-holders-to-migrate",
    "tone": "neutral"
-  },
-  {
-   "t": 1797817319621,
-   "title": "microsoft ceo warns ai risks tipping the scales in favor of hackers",
-   "url": "https://cointelegraph.com/news/microsoft-ceo-warns-ai-risks-tipping-the-scales-in-favor-of-hackers",
-   "tone": "bear"
   }
  ]
 }
