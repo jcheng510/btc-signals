@@ -1,8 +1,8 @@
 {
- "asOf": 1797855545464,
+ "asOf": 1797858943668,
  "window": {
-  "from": 1792671545464,
-  "to": 1797855545464
+  "from": 1792674943668,
+  "to": 1797858943668
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,34 +33,34 @@
    ]
   },
   "bear": {
-   "n": 120,
+   "n": 119,
    "mean": [
-    0.03,
-    -0.13,
-    -0.729
+    0.029,
+    -0.126,
+    -0.738
    ],
    "median": [
     -0.023,
-    -0.116,
-    -0.133
+    -0.087,
+    -0.167
    ],
    "up": [
     0.45,
     0.44,
-    0.47
+    0.46
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
-    -0.036,
+    -0.035,
     -0.143,
-    -0.873
+    -0.876
    ],
    "median": [
     -0.027,
-    -0.071,
-    -0.515
+    -0.07,
+    -0.534
    ],
    "up": [
     0.47,
@@ -70,6 +70,24 @@
   }
  },
  "now": [
+  {
+   "t": 1797858008700,
+   "title": "crypto advocacy groups seek to depoliticize industry after us midterms",
+   "url": "https://cointelegraph.com/news/crypto-advocacy-groups-seek-to-depoliticize-industry-after-us-midterms",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797857974511,
+   "title": "hong kong crypto brokers halt withdrawals safeguards",
+   "url": "https://cointelegraph.com/news/hong-kong-crypto-brokers-halt-withdrawals-safeguards",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797855761493,
+   "title": "coinbase kakao pay korean won stablecoin",
+   "url": "https://cointelegraph.com/news/coinbase-kakao-pay-korean-won-stablecoin",
+   "tone": "neutral"
+  },
   {
    "t": 1797849694094,
    "title": "us senate confirms sec cftc commissioners crypto regulations",
