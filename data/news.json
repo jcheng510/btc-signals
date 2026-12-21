@@ -1,8 +1,8 @@
 {
- "asOf": 1797891253619,
+ "asOf": 1797894774231,
  "window": {
-  "from": 1792707253619,
-  "to": 1797891253619
+  "from": 1792710774231,
+  "to": 1797894774231
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,34 +33,34 @@
    ]
   },
   "bear": {
-   "n": 119,
+   "n": 118,
    "mean": [
-    0.021,
+    0.023,
     -0.131,
-    -0.738
+    -0.739
    ],
    "median": [
-    -0.027,
+    -0.029,
     -0.087,
-    -0.167
+    -0.133
    ],
    "up": [
     0.44,
     0.44,
-    0.46
+    0.47
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
     -0.036,
-    -0.146,
-    -0.908
+    -0.148,
+    -0.911
    ],
    "median": [
     -0.027,
-    -0.072,
-    -0.568
+    -0.074,
+    -0.571
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797891625982,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797890574599,
    "title": "jpmorgan extends blockchain deposit services japanese lenders",
@@ -105,12 +111,6 @@
    "title": "tac bridge suffers 3rd security breach 2026 token plunges",
    "url": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
    "tone": "bear"
-  },
-  {
-   "t": 1797862120440,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1797861281515,
