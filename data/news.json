@@ -1,8 +1,8 @@
 {
- "asOf": 1797858943668,
+ "asOf": 1797862515263,
  "window": {
-  "from": 1792674943668,
-  "to": 1797858943668
+  "from": 1792678515263,
+  "to": 1797862515263
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,18 +17,18 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.114,
-    0.044,
+    -0.116,
+    0.043,
     -0.36
    ],
    "median": [
-    -0.044,
-    0.15,
+    -0.087,
+    0.146,
     0.075
    ],
    "up": [
-    0.48,
-    0.53,
+    0.47,
+    0.52,
     0.54
    ]
   },
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.035,
+    -0.037,
     -0.143,
-    -0.876
+    -0.88
    ],
    "median": [
     -0.027,
-    -0.07,
-    -0.534
+    -0.071,
+    -0.537
    ],
    "up": [
     0.47,
@@ -70,6 +70,30 @@
   }
  },
  "now": [
+  {
+   "t": 1797862120440,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797861281515,
+   "title": "aptos approves post quantum signatures 100 support",
+   "url": "https://cointelegraph.com/news/aptos-approves-post-quantum-signatures-100-support",
+   "tone": "bull"
+  },
+  {
+   "t": 1797859830585,
+   "title": "strategy 500 btc buy stock sales raise 630 million",
+   "url": "https://cointelegraph.com/news/strategy-500-btc-buy-stock-sales-raise-630-million",
+   "tone": "bull"
+  },
+  {
+   "t": 1797858463366,
+   "title": "tokenized stocks find unlikely growth engine memecoins",
+   "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
+   "tone": "neutral"
+  },
   {
    "t": 1797858008700,
    "title": "crypto advocacy groups seek to depoliticize industry after us midterms",
@@ -107,12 +131,6 @@
    "tone": "neutral"
   },
   {
-   "t": 1797833057520,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
    "t": 1797825445365,
    "title": "michael saylor sees no case for forcing bitcoin holders to migrate",
    "url": "https://cointelegraph.com/news/michael-saylor-sees-no-case-for-forcing-bitcoin-holders-to-migrate",
@@ -134,12 +152,6 @@
    "t": 1797767762144,
    "title": "microsoft speeds up post quantum encryption overhaul reuters",
    "url": "https://cointelegraph.com/news/microsoft-speeds-up-post-quantum-encryption-overhaul-reuters",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797752920100,
-   "title": "korean investors feeling quantum anxiety as they near retirement report",
-   "url": "https://cointelegraph.com/news/korean-investors-feeling-quantum-anxiety-as-they-near-retirement-report",
    "tone": "neutral"
   }
  ]
