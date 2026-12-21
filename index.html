@@ -477,6 +477,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <span class="num" id="under"></span>
             <span class="num" id="range" style="margin-left:auto"></span>
           </div>
+          <div class="sub" id="fresh" style="margin-top:4px"></div>
         </section>
 <section class="card btcard" id="btCard">
 <div class="btOverlay" id="btOverlay" aria-label="Backtest results">
@@ -1339,10 +1340,39 @@ const TF = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 14
 // The venue names the month bar "1M" and the minute bar "1m", so a month gets its own key.
 const IV = tf => tf === '1mo' ? '1M' : tf;
 const C = {};
-const candles = (tf, n = 500) => { const now = Date.now(); return HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: IV(tf), startTime: now - n * TF[tf], endTime: now } }).then(K); };
+// Three venues, tried in order. Hyperliquid first, then Coinbase and Kraken,
+// which are reachable from the US, where the first one often is not. The last
+// fallback is the candles already on screen: a failed fetch never blanks the chart.
+const CB = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '1d': 86400 };
+const KR = { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080 };
+const cbCandles = async (tf, n) => {
+  const g = CB[tf]; if (!g) throw new Error('no coinbase bar');
+  const end = Math.floor(Date.now() / 1000), start = end - Math.min(300, Math.max(n, 60)) * g;
+  const r = await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=' + g + '&start=' + start + '&end=' + end, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return (await r.json()).map(x => ({ t: x[0] * 1000, o: x[3], h: x[2], l: x[1], c: x[4], v: x[5] })).sort((a, b) => a.t - b.t);
+};
+const krCandles = async (tf, n) => {
+  const iv = KR[tf]; if (!iv) throw new Error('no kraken bar');
+  const r = await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=' + iv, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json(), rows = j.result && (j.result.XXBTZUSD || j.result.XBTUSD);
+  if (!rows) throw new Error('no kraken rows');
+  return rows.slice(-n).map(x => ({ t: x[0] * 1000, o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[6] }));
+};
+// The venue that answered last is tried first for the next few minutes, so every
+// timeframe in one cycle comes from the same book instead of half from each.
+let SRC = null, SRCat = 0;
+const candles = (tf, n = 500) => { const now = Date.now();
+  const tag = (name, k) => { if (!k.length) throw new Error('empty'); if (SRC !== name) { SRC = name; SRCat = Date.now(); } return k; };
+  const hl = () => HL({ type: 'candleSnapshot', req: { coin: 'BTC', interval: IV(tf), startTime: now - n * TF[tf], endTime: now } }).then(a => tag('hl', K(a)));
+  const cb = () => cbCandles(tf, n).then(k => tag('cb', k));
+  const kr = () => krCandles(tf, n).then(k => tag('kr', k));
+  const order = !SRC || Date.now() - SRCat > 3 * 6e4 ? [hl, cb, kr] : SRC === 'cb' ? [cb, kr, hl] : SRC === 'kr' ? [kr, cb, hl] : [hl, cb, kr];
+  return order.reduce((p, f) => p.catch(f), Promise.reject(new Error('start'))).catch(() => C[tf] || []); };
 
 // Other exchanges: open interest, plus real liquidations as they happen
-const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null } };
+const EX = { Hyperliquid: { oi: null, ok: null }, OKX: { oi: null, ok: null }, Binance: { oi: null, ok: null }, Bybit: { oi: null, ok: null }, Coinbase: { oi: null, ok: null } };
 let LQ = store.get('btcsig.liqs', []);
 // A print that just happened gets a ring that grows and fades for a few seconds,
 // so the eye catches it. After that the chart keeps only a dot, which is why the
@@ -1461,10 +1491,15 @@ async function loadExchanges(price) {
   saveLive();
 }
 // Live buy/sell from OKX trades, and open interest snapshots, saved on this device so history builds up
-let LIVE = store.get('btcsig.live', { cvd: {}, oi: {}, walls: {} });
-LIVE.walls = LIVE.walls || {};
-const saveLive = () => { const cut = Date.now() - 3 * 864e5; for (const k of ['cvd', 'oi', 'walls']) for (const t in LIVE[k] || {}) if (+t < cut) delete LIVE[k][t]; store.set('btcsig.live', LIVE); };
-function liveCvdTrade(ts, usdv, buy) { const b = Math.floor(ts / 3e5) * 3e5, o = LIVE.cvd[b] || (LIVE.cvd[b] = { t: b, buy: 0, sell: 0 }); buy ? o.buy += usdv : o.sell += usdv; }
+let LIVE = store.get('btcsig.live', { cvd: {}, oi: {}, walls: {}, fresh: [] });
+LIVE.walls = LIVE.walls || {}; LIVE.fresh = LIVE.fresh || [];
+// Prints are kept in memory only: four thousand of them do not belong in a
+// localStorage key that is written every few seconds.
+const saveLive = () => { const cut = Date.now() - 3 * 864e5; for (const k of ['cvd', 'oi', 'walls']) for (const t in LIVE[k] || {}) if (+t < cut) delete LIVE[k][t]; store.set('btcsig.live', { cvd: LIVE.cvd, oi: LIVE.oi, walls: LIVE.walls }); };
+function liveCvdTrade(ts, usdv, buy, px) { const b = Math.floor(ts / 3e5) * 3e5, o = LIVE.cvd[b] || (LIVE.cvd[b] = { t: b, buy: 0, sell: 0 }); buy ? o.buy += usdv : o.sell += usdv;
+  if (px > 0) { LIVE.fresh.push({ t: ts, px, usd: usdv, buy }); if (LIVE.fresh.length > 4000) LIVE.fresh.splice(0, LIVE.fresh.length - 4000); } }
+const FRESH_TIER = 25;
+const freshLevels = (winMs = 6e4) => Engine.freshLevels(LIVE.fresh, { tier: FRESH_TIER, winMs, now: Date.now() });
 // Merge the saved history with what this page collected live
 function series(kind, key) {
   const hist = (DJ && DJ[kind] && DJ[kind][key]) || [];
@@ -1599,16 +1634,20 @@ function openStreams() {
     go();
   };
   ws('OKX', 'wss://ws.okx.com:8443/ws/v5/public', s => { s.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: 'BTC-USDT-SWAP' }, { channel: 'trades', instId: 'BTC-USD-SWAP' }] })); setInterval(() => { try { s.send('ping'); } catch {} }, 25000); },
-    d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy'); Whales.add(x.instId, +x.px, usdv, x.side, +x.ts, x.tradeId); } });
+    d => { if (!d.data) return; for (const x of d.data) { const usdv = x.instId === 'BTC-USD-SWAP' ? +x.sz * 100 : +x.sz * 0.01 * +x.px; liveCvdTrade(+x.ts, usdv, x.side === 'buy', +x.px); Whales.add(x.instId, +x.px, usdv, x.side, +x.ts, x.tradeId); } });
   ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@forceOrder', null, d => { const o = d.o; if (o) addLiq('Binance', o.S === 'SELL' ? 1 : -1, +o.ap || +o.p, (+o.ap || +o.p) * +o.q, +o.T); });
   // Binance prints feed the same panel, so a burst that shows on both venues is
   // one order working two books rather than one exchange's noise.
   ws('Binance', 'wss://fstream.binance.com/ws/btcusdt@aggTrade', null, d => {
     if (!d.p || !d.q) return;
     const usdv = +d.p * +d.q;
-    liveCvdTrade(+d.T, usdv, d.m === false);
+    liveCvdTrade(+d.T, usdv, d.m === false, +d.p);
     Whales.add('BN-BTCUSDT', +d.p, usdv, d.m === false ? 'buy' : 'sell', +d.T, d.a);
   });
+  // Coinbase is the feed that still works from the US. Its "side" is the maker's,
+  // so a taker buy arrives as a sell.
+  ws('Coinbase', 'wss://ws-feed.exchange.coinbase.com', s => { s.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['matches'] })); },
+    d => { if (d.type !== 'match' || !d.price || !d.size) return; liveCvdTrade(Date.parse(d.time), +d.price * +d.size, d.side === 'sell', +d.price); });
   ws('Bybit', 'wss://stream.bybit.com/v5/public/linear', s => { s.send(JSON.stringify({ op: 'subscribe', args: ['allLiquidation.BTCUSDT'] })); setInterval(() => { try { s.send('{"op":"ping"}'); } catch {} }, 20000); },
     d => { for (const x of d.data || []) addLiq('Bybit', x.S === 'Buy' ? 1 : -1, +x.p, +x.p * +x.v, +x.T); });
 }
@@ -1646,7 +1685,8 @@ for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fD
 async function load() {
   const slow = !C['1w'] || Date.now() - slowAt > 5 * 60e3;
   const opt = (p, fallback) => p.catch(() => fallback);
-  const [k5, k1h, k30, k15, mc] = await Promise.all([candles('5m'), candles('1h'), opt(candles('30m'), C['30m']), opt(candles('15m'), C['15m']), HL({ type: 'metaAndAssetCtxs' })]);
+  const [k5, k1h, k30, k15, mc] = await Promise.all([candles('5m'), candles('1h'), opt(candles('30m'), C['30m']), opt(candles('15m'), C['15m']), opt(HL({ type: 'metaAndAssetCtxs' }), null)]);
+  if (!k5 || !k5.length) throw new Error('no candles');
   const [k4h, k1d, k1w, bk, sp] = await Promise.all([
     slow ? opt(candles('4h'), C['4h']) : C['4h'], slow ? opt(candles('1d'), C['1d']) : C['1d'], slow ? opt(candles('1w', 300), C['1w']) : C['1w'],
     opt(HL({ type: 'l2Book', coin: 'BTC', nSigFigs: 4 }), null),
@@ -1657,11 +1697,17 @@ async function load() {
   if (!C[V.tf] || V.tf === '15m') C[V.tf] = await candles(V.tf);
   // A minute bar is out of date within a refresh, so refetch it while it is on screen.
   if (V.tf === '1m') C['1m'] = await candles('1m');
-  const c = mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')];
+  const c = mc && mc[1] ? mc[1][mc[0].universe.findIndex(u => u.name === 'BTC')] : null;
   const L = a => a.map(x => ({ px: +x.px, sz: +x.sz }));
-  D = { k5, ctx: { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm },
-    book: bk ? { bids: L(bk.levels[0]), asks: L(bk.levels[1]) } : (D && D.book) || { bids: [], asks: [] }, spot: sp ? +sp.price : (D && D.spot) };
-  EX.Hyperliquid.oi = D.ctx.openInterest * D.ctx.markPx; EX.Hyperliquid.ok = true;
+  const px = c ? +c.markPx : (sp ? +sp.price : k5[k5.length - 1].c);
+  // Hyperliquid down: keep the last funding and open interest it gave us rather
+  // than dropping the liquidation map to zero, and take the price from elsewhere.
+  const lastCtx = store.get('btcsig.ctx', null);
+  if (c) store.set('btcsig.ctx', { funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm });
+  D = { k5, ctx: c ? { markPx: +c.markPx, funding: +c.funding, openInterest: +c.openInterest, dayNtlVlm: +c.dayNtlVlm }
+      : { markPx: px, funding: lastCtx ? lastCtx.funding : 0, openInterest: lastCtx ? lastCtx.openInterest : 0, dayNtlVlm: lastCtx ? lastCtx.dayNtlVlm : 0 },
+    book: bk ? { bids: L(bk.levels[0]), asks: L(bk.levels[1]) } : (D && D.book) || { bids: [], asks: [] }, spot: sp ? +sp.price : (D && D.spot) || px };
+  EX.Hyperliquid.oi = D.ctx.openInterest * D.ctx.markPx; EX.Hyperliquid.ok = !!c;
   await loadExchanges(D.ctx.markPx);
   D.oiTotal = Object.values(EX).reduce((s, x) => s + (x.ok && x.oi ? x.oi : 0), 0);
   await loadDJ();
@@ -2315,6 +2361,16 @@ function draw() {
   const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
   for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
+  // The newest positions, and where they get liquidated. Ticks sit on the right
+  // edge so they never cover a candle.
+  const FR = freshLevels();
+  const tick = (px, col) => { if (!(px >= lo && px <= hi)) return; x.strokeStyle = col; x.lineWidth = 2; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(plotW - 54, y(px)); x.lineTo(plotW, y(px)); x.stroke(); x.setLineDash([]); };
+  if (FR.long) tick(FR.long.liq, 'rgba(255,93,108,.85)');
+  if (FR.short) tick(FR.short.liq, 'rgba(47,208,138,.85)');
+  if ($('fresh')) $('fresh').innerHTML = FR.long || FR.short
+    ? '<b style="color:#ff6b8a">New longs in the last minute</b> ' + (FR.long ? usd(FR.long.usd) + ' from ' + f0(FR.long.px) + ', liquidated at ' + f0(FR.long.liq) : 'none') +
+      ' · <b style="color:#3ddc97">New shorts</b> ' + (FR.short ? usd(FR.short.usd) + ' from ' + f0(FR.short.px) + ', liquidated at ' + f0(FR.short.liq) : 'none') + ' · ' + FRESH_TIER + '×'
+    : 'No prints in the last minute from the feeds this device can reach.';
   const uw = R.map && R.map.under;
   if ($('under') && uw) {
     const pc = v => Math.round(v * 100) + '%';
@@ -3090,7 +3146,7 @@ let deepAsked = false;
 async function tick() {
   try { await load(); BnBook.load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
     // Nothing saved yet? Run one in the background so the card is never blank.
- $('dot').className = 'live on'; $('status').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+ $('dot').className = 'live on'; $('status').textContent = 'Live · ' + (SRC === 'cb' ? 'Coinbase' : SRC === 'kr' ? 'Kraken' : 'Hyperliquid') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }
 }
 for (const [id, key] of [['riskp', 'btcsig.riskp'], ['tp', 'btcsig.tp'], ['held', 'btcsig.held']]) { const v = store.get(key); if (v != null) $(id).value = v; }
