@@ -1,8 +1,8 @@
 {
- "asOf": 1797884078707,
+ "asOf": 1797887637376,
  "window": {
-  "from": 1792700078707,
-  "to": 1797884078707
+  "from": 1792703637376,
+  "to": 1797887637376
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,13 +35,13 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.02,
+    0.019,
     -0.133,
     -0.738
    ],
    "median": [
-    -0.027,
-    -0.116,
+    -0.029,
+    -0.087,
     -0.167
    ],
    "up": [
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.035,
-    -0.143,
-    -0.9
+    -0.036,
+    -0.144,
+    -0.904
    ],
    "median": [
     -0.027,
-    -0.07,
-    -0.554
+    -0.071,
+    -0.565
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797886858308,
+   "title": "ai models cast doubt agentic payments traction 2027",
+   "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797886145192,
+   "title": "jpmorgan extends blockchain deposit services japanese lenders",
+   "url": "https://cointelegraph.com/news/jpmorgan-extends-blockchain-deposit-services-japanese-lenders",
+   "tone": "neutral"
+  },
   {
    "t": 1797881480125,
    "title": "blackrock vaneck funds rank highest solana token risk assessment",
@@ -140,18 +152,6 @@
    "t": 1797849694094,
    "title": "us senate confirms sec cftc commissioners crypto regulations",
    "url": "https://cointelegraph.com/news/us-senate-confirms-sec-cftc-commissioners-crypto-regulations",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797848615170,
-   "title": "ondo founder mother win battle control",
-   "url": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
-   "tone": "bull"
-  },
-  {
-   "t": 1797843934552,
-   "title": "bitget mica austria european expansion",
-   "url": "https://cointelegraph.com/news/bitget-mica-austria-european-expansion",
    "tone": "neutral"
   }
  ]
