@@ -1,8 +1,8 @@
 {
- "asOf": 1797880359043,
+ "asOf": 1797884078707,
  "window": {
-  "from": 1792696359043,
-  "to": 1797880359043
+  "from": 1792700078707,
+  "to": 1797884078707
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,17 +35,17 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.022,
-    -0.126,
+    0.02,
+    -0.133,
     -0.738
    ],
    "median": [
     -0.027,
-    -0.087,
+    -0.116,
     -0.167
    ],
    "up": [
-    0.45,
+    0.44,
     0.44,
     0.46
    ]
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.035,
-    -0.142,
-    -0.895
+    -0.143,
+    -0.9
    ],
    "median": [
     -0.027,
-    -0.068,
+    -0.07,
     -0.554
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797881480125,
+   "title": "blackrock vaneck funds rank highest solana token risk assessment",
+   "url": "https://cointelegraph.com/news/blackrock-vaneck-funds-rank-highest-solana-token-risk-assessment",
+   "tone": "bear"
+  },
   {
    "t": 1797877631506,
    "title": "bitmine reaches 5 ether supply despite 11b paper losses",
@@ -146,12 +152,6 @@
    "t": 1797843934552,
    "title": "bitget mica austria european expansion",
    "url": "https://cointelegraph.com/news/bitget-mica-austria-european-expansion",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797825445365,
-   "title": "michael saylor sees no case for forcing bitcoin holders to migrate",
-   "url": "https://cointelegraph.com/news/michael-saylor-sees-no-case-for-forcing-bitcoin-holders-to-migrate",
    "tone": "neutral"
   }
  ]
