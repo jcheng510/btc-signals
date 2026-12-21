@@ -1,8 +1,8 @@
 {
- "asOf": 1797816029434,
+ "asOf": 1797819564236,
  "window": {
-  "from": 1792632029434,
-  "to": 1797816029434
+  "from": 1792635564236,
+  "to": 1797819564236
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.036,
     -0.143,
-    -0.85
+    -0.852
    ],
    "median": [
     -0.027,
     -0.068,
-    -0.468
+    -0.469
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797817319621,
+   "title": "microsoft ceo warns ai risks tipping the scales in favor of hackers",
+   "url": "https://cointelegraph.com/news/microsoft-ceo-warns-ai-risks-tipping-the-scales-in-favor-of-hackers",
+   "tone": "bear"
+  },
   {
    "t": 1797774651827,
    "title": "ethereum wallets should be quantum safe without moving funds in 2027",
