@@ -1,8 +1,8 @@
 {
- "asOf": 1797830182311,
+ "asOf": 1797834547420,
  "window": {
-  "from": 1792646182311,
-  "to": 1797830182311
+  "from": 1792650547420,
+  "to": 1797834547420
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,7 +36,7 @@
    "n": 120,
    "mean": [
     0.03,
-    -0.133,
+    -0.13,
     -0.729
    ],
    "median": [
@@ -55,12 +55,12 @@
    "mean": [
     -0.036,
     -0.143,
-    -0.858
+    -0.859
    ],
    "median": [
     -0.027,
     -0.068,
-    -0.48
+    -0.486
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797833057520,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797825445365,
    "title": "michael saylor sees no case for forcing bitcoin holders to migrate",
@@ -86,12 +92,6 @@
    "t": 1797774651827,
    "title": "ethereum wallets should be quantum safe without moving funds in 2027",
    "url": "https://cointelegraph.com/news/ethereum-wallets-should-be-quantum-safe-without-moving-funds-in-2027",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797768964070,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
   },
   {
