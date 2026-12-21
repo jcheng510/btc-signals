@@ -2316,9 +2316,11 @@ function draw() {
   const uw = R.map && R.map.under;
   if ($('under') && uw) {
     const pc = v => Math.round(v * 100) + '%';
+    // Both sides of the book, not just the losing half: what is under water and
+    // what is sitting on a profit, because a profitable crowd takes its exits.
+    const row = (lab, col, o) => '<span style="color:' + col + '">' + lab + ' ' + pc(1 - o.pct) + ' in profit (' + usd(o.usd - o.under) + ') · ' + pc(o.pct) + ' under (' + usd(o.under) + ')</span>';
     $('under').innerHTML = uw.long.usd || uw.short.usd
-      ? '<span style="color:#ff6b8a">Longs under ' + usd(uw.long.under) + ' ' + pc(uw.long.pct) + '</span>' +
-        ' · <span style="color:#3ddc97">Shorts under ' + usd(uw.short.under) + ' ' + pc(uw.short.pct) + '</span>'
+      ? row('Longs', '#ff6b8a', uw.long) + ' · ' + row('Shorts', '#3ddc97', uw.short)
       : '';
   }
   renderState();
