@@ -1,8 +1,8 @@
 {
- "asOf": 1797848083456,
+ "asOf": 1797851641345,
  "window": {
-  "from": 1792664083456,
-  "to": 1797848083456
+  "from": 1792667641345,
+  "to": 1797851641345
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.117,
+    -0.115,
     0.044,
     -0.36
    ],
@@ -27,7 +27,7 @@
     0.075
    ],
    "up": [
-    0.47,
+    0.48,
     0.53,
     0.54
    ]
@@ -54,22 +54,34 @@
    "n": 1475,
    "mean": [
     -0.036,
-    -0.142,
-    -0.868
+    -0.143,
+    -0.87
    ],
    "median": [
     -0.027,
-    -0.068,
-    -0.513
+    -0.07,
+    -0.515
    ],
    "up": [
     0.47,
     0.45,
-    0.4
+    0.39
    ]
   }
  },
  "now": [
+  {
+   "t": 1797849694094,
+   "title": "us senate confirms sec cftc commissioners crypto regulations",
+   "url": "https://cointelegraph.com/news/us-senate-confirms-sec-cftc-commissioners-crypto-regulations",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797848615170,
+   "title": "ondo founder mother win battle control",
+   "url": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
+   "tone": "bull"
+  },
   {
    "t": 1797843934552,
    "title": "bitget mica austria european expansion",
