@@ -1,8 +1,8 @@
 {
- "asOf": 1797869712002,
+ "asOf": 1797873137168,
  "window": {
-  "from": 1792685712002,
-  "to": 1797869712002
+  "from": 1792689137168,
+  "to": 1797873137168
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,29 +18,29 @@
    "n": 74,
    "mean": [
     -0.116,
-    0.042,
+    0.037,
     -0.36
    ],
    "median": [
     -0.087,
-    0.146,
+    0.01,
     0.075
    ],
    "up": [
     0.47,
-    0.52,
+    0.51,
     0.54
    ]
   },
   "bear": {
    "n": 119,
    "mean": [
-    0.029,
+    0.026,
     -0.126,
     -0.738
    ],
    "median": [
-    -0.023,
+    -0.027,
     -0.087,
     -0.167
    ],
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.035,
+    -0.036,
     -0.141,
-    -0.884
+    -0.887
    ],
    "median": [
     -0.027,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797871905564,
+   "title": "tac bridge suffers 3rd security breach 2026 token plunges",
+   "url": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
+   "tone": "bear"
+  },
   {
    "t": 1797862120440,
    "title": "what happened in crypto today",
@@ -146,12 +152,6 @@
    "t": 1797774651827,
    "title": "ethereum wallets should be quantum safe without moving funds in 2027",
    "url": "https://cointelegraph.com/news/ethereum-wallets-should-be-quantum-safe-without-moving-funds-in-2027",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797767762144,
-   "title": "microsoft speeds up post quantum encryption overhaul reuters",
-   "url": "https://cointelegraph.com/news/microsoft-speeds-up-post-quantum-encryption-overhaul-reuters",
    "tone": "neutral"
   }
  ]
