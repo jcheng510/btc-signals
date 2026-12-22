@@ -1,8 +1,8 @@
 {
- "asOf": 1797916501554,
+ "asOf": 1797920578248,
  "window": {
-  "from": 1792732501554,
-  "to": 1797916501554
+  "from": 1792736578248,
+  "to": 1797920578248
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,33 +33,33 @@
    ]
   },
   "bear": {
-   "n": 119,
+   "n": 118,
    "mean": [
-    0.023,
-    -0.099,
-    -0.751
+    0.026,
+    -0.098,
+    -0.746
    ],
    "median": [
-    -0.029,
-    -0.071,
-    -0.167
+    -0.027,
+    -0.052,
+    -0.133
    ],
    "up": [
     0.44,
     0.46,
-    0.46
+    0.47
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
-    -0.038,
-    -0.151,
-    -0.924
+    -0.037,
+    -0.152,
+    -0.927
    ],
    "median": [
     -0.027,
-    -0.077,
+    -0.08,
     -0.583
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797919388537,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797910866601,
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
@@ -93,12 +99,6 @@
    "title": "bank cyber incidents double europe ecb flags ai crypto risks",
    "url": "https://cointelegraph.com/news/bank-cyber-incidents-double-europe-ecb-flags-ai-crypto-risks",
    "tone": "bear"
-  },
-  {
-   "t": 1797891625982,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1797890574599,
