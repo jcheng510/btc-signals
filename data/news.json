@@ -1,8 +1,8 @@
 {
- "asOf": 1797952497875,
+ "asOf": 1797956130191,
  "window": {
-  "from": 1792768497875,
-  "to": 1797952497875
+  "from": 1792772130191,
+  "to": 1797956130191
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,16 +33,16 @@
    ]
   },
   "bear": {
-   "n": 117,
+   "n": 118,
    "mean": [
     0.018,
-    -0.096,
-    -0.739
+    -0.094,
+    -0.732
    ],
    "median": [
     -0.029,
     -0.052,
-    -0.133
+    -0.123
    ],
    "up": [
     0.44,
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
-    -0.155,
+    -0.038,
+    -0.156,
     -0.936
    ],
    "median": [
     -0.027,
-    -0.085,
+    -0.087,
     -0.59
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797951838310,
+   "title": "banks vs crypto ai quantum threats",
+   "url": "https://cointelegraph.com/news/banks-vs-crypto-ai-quantum-threats",
+   "tone": "neutral"
+  },
   {
    "t": 1797948639386,
    "title": "circle 300 million variational arc derivatives deal",
@@ -92,12 +98,6 @@
    "t": 1797942326573,
    "title": "russia pass bill prison illegal crypto mining",
    "url": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797941234848,
-   "title": "banks vs crypto ai quantum threats",
-   "url": "https://cointelegraph.com/news/banks-vs-crypto-ai-quantum-threats",
    "tone": "neutral"
   },
   {
