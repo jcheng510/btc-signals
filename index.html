@@ -326,6 +326,10 @@ a{color:var(--accent)}
 .rulebar[hidden]{display:none}
 .rulebar .seg button{font-family:var(--sans);font-size:12.5px;padding:3px 6px}
 .rulebar .sub{font-size:12.5px}
+.wallbtn{background:none;border:1px solid var(--line);color:var(--muted);font:600 12.5px var(--sans);padding:3px 8px;border-radius:6px;cursor:pointer}
+.wallbtn:hover{color:var(--text)}
+.wallbtn[aria-pressed="true"]{background:linear-gradient(180deg,rgba(167,139,250,.3),rgba(244,114,182,.18));color:#fff;border-color:transparent}
+.wallbtn:focus-visible{outline:2px solid var(--accent)}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px 38px 34px 56px;gap:6px;align-items:start}
 #newsStudy{margin-top:8px}
 #newsStudy .nh,#newsStudy .nr{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px 34px;gap:4px;align-items:baseline}
@@ -429,7 +433,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
     <div class="stylebar"><div class="seg" role="group" aria-label="Trading style"><button data-style="day">Day trade</button><button data-style="swing">Swing</button><button data-style="long">Long-term</button><button data-style="trend">Trend</button></div></div>
     <div class="rulebar" id="rulebar" hidden><span class="sub">Trend rule</span><div class="seg" role="group" aria-label="Trend rule">
       <button data-rule="trend">20/50 cross</button><button data-rule="atr2">2-swing</button><button data-rule="donch100">100-bar</button><button data-rule="ema20100">20/100 cross</button>
-    </div><span class="sub" id="rulePf"></span></div>
+    </div><button type="button" class="wallbtn" id="fWall" aria-pressed="false" title="Skip a trade when a large liquidation cluster sits just beyond the entry">Walls</button><span class="sub" id="rulePf"></span></div>
     <div class="fields sizebar">
       <label for="riskp">Risk per trade (%)<input id="riskp" inputmode="decimal" value="1"></label>
       <label for="tp">Take profit ($)<input id="tp" inputmode="decimal" placeholder="auto"></label>
@@ -779,7 +783,7 @@ const Backtest = (() => {
     return 100 * sum / tot;
   }
   const STRATS = {
-    trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop, pushed past the nearest liquidation cluster when one sits in the way. A five-year 4h replay, using the 24h high and low as the level, cut 41 premature stops and lifted the profit factor from 1.24 to 1.27.',
+    trend: { name: 'Trend following (20/50 average cross)', note: 'Buy when the fast average crosses above the slow one, short on the cross down. Exits on the opposite cross or a 2x swing stop, pushed past the nearest liquidation cluster when one sits in the way. 12,000 4h candles, July 2021 to December 2026: 180 trades, 24% win rate, profit factor 1.67, +0.54R a trade, +126%. The wins are big and rare: $717 average win against $139 average loss. Adding the wall filter: 152 trades, 26% win rate, profit factor 1.79, +141%.',
       entry: (I, i) => I.e20[i] > I.e50[i] && I.e20[i - 1] <= I.e50[i - 1] ? 1 : I.e20[i] < I.e50[i] && I.e20[i - 1] >= I.e50[i - 1] ? -1 : 0,
       stop: (I, i, s, e, m) => e - s * (m || 2) * I.atr[i], exit: (I, i, p) => p.side * (I.e20[i] - I.e50[i]) < 0 },
     combo: { name: 'Trend, half at 1R', note: 'Same 20/50 cross. Sells half at 1x risk, moves the stop to entry, and lets the rest run until the opposite cross. Higher win rate, smaller drawdowns.',
@@ -825,6 +829,8 @@ const Backtest = (() => {
   };
   function simple(k, key, stopMult, filters, guard) {
     const S = STRATS[key], I = indicators(k);
+    const WALLS = filters && filters.wall ? Engine.liqItems(k) : null;
+    const barMs = k[1].t - k[0].t;
     const G = filters && Object.values(filters).some(Boolean) ? gateArrays(k) : null;
     let eq = 10000, peak = eq, maxDD = 0, pos = null, pending = 0, until = 0; const trades = [], curve = [];
     for (let i = 300; i < k.length - 1; i++) {
@@ -860,6 +866,7 @@ const Backtest = (() => {
         if (filters.chop && !(Math.abs(I.e20[i] - I.e50[i]) >= 0.25 * I.atr[i] && (side > 0 ? c.c > G.vw[i] : c.c < G.vw[i]))) continue;
         if (filters.trend1h && G.t1[i] && G.t1[i] !== side) continue;
         if (filters.daily && G.dt[i] && G.dt[i] !== side) continue;
+        if (WALLS && Engine.wallAhead({ items: WALLS, price: c.c, side, atr: I.atr[i], now: c.t, barMs })) continue;
       }
       const entry = k[i + 1].o, stop = S.stop(I, i, side, entry, stopMult), risk = Math.abs(entry - stop); if (!(risk > 0)) continue;
       const riskUsd = eq * 0.01, qty = riskUsd / risk; eq -= qty * entry * FEE;
@@ -1342,10 +1349,10 @@ let STYLE = store.get('btcsig.style', 'day'), RS = {}, RSat = {}, slowAt = 0;
 // the data to the last 40%, so it is the default. The profit factors are this
 // page's own 5-year 4h replay, so they match what Run backtest shows.
 const RULES = {
-  trend: { label: '20/50 cross', pf: '1.43' },
-  atr2: { label: '2-swing breakout', pf: '1.93' },
-  donch100: { label: '100-bar breakout', pf: '1.27' },
-  ema20100: { label: '20/100 cross', pf: '1.63' },
+  trend: { label: '20/50 cross', pf: '1.67' },
+  atr2: { label: '2-swing breakout', pf: '1.69' },
+  donch100: { label: '100-bar breakout', pf: '1.53' },
+  ema20100: { label: '20/100 cross', pf: '2.25' },
 };
 let TRENDRULE = store.get('btcsig.trendrule', 'atr2');
 if (!RULES[TRENDRULE]) TRENDRULE = 'atr2';
@@ -1359,6 +1366,16 @@ function btSig() {
 function btSaved() { const b = store.get('btcsig.bt.' + STYLE, null); return b && b.sig === btSig() ? b : null; }
 for (const [key, id] of [['vol', 'fVol'], ['trend1h', 'fTrend1h'], ['daily', 'fDaily'], ['hours', 'fHours'], ['chop', 'fChop'], ['wall', 'fWall']]) {
   const box = document.getElementById(id); if (!box) continue;
+  if (box.type === 'button') {
+    box.setAttribute('aria-pressed', FILTERS[key] ? 'true' : 'false');
+    box.addEventListener('click', () => {
+      FILTERS[key] = FILTERS[key] ? 0 : 1;
+      box.setAttribute('aria-pressed', FILTERS[key] ? 'true' : 'false');
+      store.set('btcsig.filters', FILTERS);
+      if (R) { render(); draw(); }
+    });
+    continue;
+  }
   box.checked = !!FILTERS[key];
   box.addEventListener('change', () => { FILTERS[key] = box.checked ? 1 : 0; store.set('btcsig.filters', FILTERS); });
 }
@@ -2778,7 +2795,8 @@ async function learn(st, progress = () => {}, depth = 0, load = () => {}) {
   // five: 30m makes +31% at PF 1.27, 4h makes +13% at PF 2.32.
   // The cross rule only pays on 4h: over five years 1h makes 822 trades at PF 1.01
   // and loses 23% in the last two, 4h makes 187 at PF 1.43 and wins 15%.
-  const tE = st === 'trend' ? '4h' : st === 'day' ? '30m' : '4h', rule = st === 'trend' ? TRENDRULE : 'best', mult = 2, filters = st === 'trend' ? null : st === 'day' ? BT.dayFilters : BT.filters;
+  const tE = st === 'trend' ? '4h' : st === 'day' ? '30m' : '4h', rule = st === 'trend' ? TRENDRULE : 'best', mult = 2,
+    filters = st === 'trend' ? (FILTERS.wall ? { wall: 1 } : null) : st === 'day' ? BT.dayFilters : BT.filters;
   const k5 = depth === 5 ? await (async () => {
     const base = await loadDeep(load);
     try { const fl = await loadFlow(); for (let i = 0; i < base.length && i < fl.length; i++) base[i].d = fl[i]; } catch {}
