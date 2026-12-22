@@ -1,8 +1,8 @@
 {
- "asOf": 1797966768857,
+ "asOf": 1797970484331,
  "window": {
-  "from": 1792782768857,
-  "to": 1797966768857
+  "from": 1792786484331,
+  "to": 1797970484331
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.119,
+    -0.117,
     -0.004,
     -0.352
    ],
@@ -27,26 +27,26 @@
     0.07
    ],
    "up": [
-    0.44,
+    0.45,
     0.51,
     0.53
    ]
   },
   "bear": {
-   "n": 119,
+   "n": 118,
    "mean": [
-    0.024,
+    0.018,
     -0.089,
-    -0.698
+    -0.691
    ],
    "median": [
-    -0.027,
-    -0.052,
-    -0.085
+    -0.029,
+    -0.045,
+    -0.069
    ],
    "up": [
-    0.44,
-    0.46,
+    0.43,
+    0.47,
     0.49
    ]
   },
@@ -55,12 +55,12 @@
    "mean": [
     -0.04,
     -0.158,
-    -0.933
+    -0.931
    ],
    "median": [
-    -0.028,
+    -0.029,
     -0.089,
-    -0.585
+    -0.583
    ],
    "up": [
     0.47,
@@ -71,10 +71,22 @@
  },
  "now": [
   {
-   "t": 1797960218211,
-   "title": "bitcoin holds 45k chip stocks fall investors us inflation data",
-   "url": "https://cointelegraph.com/news/bitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data",
-   "tone": "bear"
+   "t": 1797968875117,
+   "title": "nomuras crypto trading freeze sends staff padel courts report",
+   "url": "https://cointelegraph.com/news/nomuras-crypto-trading-freeze-sends-staff-padel-courts-report",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797968813135,
+   "title": "coindesk sale talk surfaces 3 years after bullish takeover",
+   "url": "https://cointelegraph.com/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover",
+   "tone": "bull"
+  },
+  {
+   "t": 1797967058354,
+   "title": "vaneck tokenized money market fund stablecoin genius act",
+   "url": "https://cointelegraph.com/news/vaneck-tokenized-money-market-fund-stablecoin-genius-act",
+   "tone": "neutral"
   },
   {
    "t": 1797951838310,
@@ -141,18 +153,6 @@
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
    "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
    "tone": "bull"
-  },
-  {
-   "t": 1797899473748,
-   "title": "bitcoin wallet provider casa warns of phishing after customer data breach",
-   "url": "https://cointelegraph.com/news/bitcoin-wallet-provider-casa-warns-of-phishing-after-customer-data-breach",
-   "tone": "bear"
-  },
-  {
-   "t": 1797898075082,
-   "title": "bangladesh banks begin restoring online services after cyberattack fears",
-   "url": "https://cointelegraph.com/news/bangladesh-banks-begin-restoring-online-services-after-cyberattack-fears",
-   "tone": "neutral"
   }
  ]
 }
