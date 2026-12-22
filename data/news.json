@@ -1,8 +1,8 @@
 {
- "asOf": 1797923746170,
+ "asOf": 1797930969591,
  "window": {
-  "from": 1792739746170,
-  "to": 1797923746170
+  "from": 1792746969591,
+  "to": 1797930969591
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,18 +17,18 @@
   "bull": {
    "n": 73,
    "mean": [
-    -0.126,
-    -0.01,
+    -0.108,
+    -0.004,
     -0.373
    ],
    "median": [
-    -0.119,
-    -0.029,
+    -0.087,
+    0.01,
     0.07
    ],
    "up": [
-    0.45,
-    0.49,
+    0.46,
+    0.5,
     0.53
    ]
   },
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.037,
-    -0.153,
-    -0.93
+    -0.039,
+    -0.155,
+    -0.934
    ],
    "median": [
     -0.027,
-    -0.08,
-    -0.585
+    -0.085,
+    -0.59
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797926867217,
+   "title": "ondo founders mother seek new ceo court win",
+   "url": "https://cointelegraph.com/news/ondo-founders-mother-seek-new-ceo-court-win",
+   "tone": "bull"
+  },
+  {
+   "t": 1797924397422,
+   "title": "ondo founder mother win battle control",
+   "url": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
+   "tone": "bull"
+  },
   {
    "t": 1797919388537,
    "title": "what happened in crypto today",
@@ -141,18 +153,6 @@
    "title": "aptos approves post quantum signatures 100 support",
    "url": "https://cointelegraph.com/news/aptos-approves-post-quantum-signatures-100-support",
    "tone": "bull"
-  },
-  {
-   "t": 1797859830585,
-   "title": "strategy 500 btc buy stock sales raise 630 million",
-   "url": "https://cointelegraph.com/news/strategy-500-btc-buy-stock-sales-raise-630-million",
-   "tone": "bull"
-  },
-  {
-   "t": 1797858463366,
-   "title": "tokenized stocks find unlikely growth engine memecoins",
-   "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
-   "tone": "neutral"
   }
  ]
 }
