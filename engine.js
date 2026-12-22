@@ -416,6 +416,24 @@ const Engine = (() => {
         ', open interest ' + (oiChg >= 0 ? '+' : '') + (oiChg * 100).toFixed(2) + '%, flow after it ' + (flip >= 0 ? '+' : '') + Math.round(flip * 100) + '%.',
     };
   }
+  // A wall is a liquidation cluster in the top tenth by size, formed in the last
+  // day and still standing. Entering into one is how a trade gets stopped by a
+  // wick that never reaches the target.
+  function wallAhead({ items, price, side, atr, now, barMs = 144e5, share = 0.9, reach = 0.75 }) {
+    if (!items || !items.length || !(atr > 0) || !side) return null;
+    const ws = items.map(x => x.w).sort((a, b) => a - b);
+    const cut = ws[Math.min(ws.length - 1, Math.floor(ws.length * share))];
+    let best = null;
+    for (const x of items) {
+      if (!(x.w >= cut)) continue;
+      if (now != null && (x.t0 > now || (x.t1 != null && x.t1 < now))) continue;
+      if (now != null && now - x.t0 > 6 * barMs) continue;
+      const dist = (x.px - price) * side;
+      if (dist > 0 && dist < reach * atr && (!best || dist < best.dist)) best = { px: x.px, usd: x.w, dist };
+    }
+    return best;
+  }
+
   // Where the positions opened in the last minute would be liquidated. Buys open
   // longs, sells open shorts, and the tier is the middle of the usual range.
   function freshLevels(prints, { tier = 25, winMs = 6e4, now = Date.now() } = {}) {
@@ -433,6 +451,6 @@ const Engine = (() => {
       tier, winMs,
     };
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

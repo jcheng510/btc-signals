@@ -179,6 +179,18 @@ assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
 assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
 assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
 
+// A wall ahead: the big cluster just beyond the entry is what the filter skips.
+{
+  const now = 1e12, barMs = 144e5, atr = 100;
+  const mk = (px, w, ago = 1) => ({ px, w, t0: now - ago * barMs, t1: null });
+  const items = [mk(10010, 1), mk(10020, 1), mk(10030, 1), mk(10040, 1), mk(10050, 1), mk(10060, 50), mk(10070, 1), mk(10080, 1), mk(10090, 1), mk(10100, 1)];
+  const w = Engine.wallAhead({ items, price: 10000, side: 1, atr, now, barMs });
+  assert.deepStrictEqual([Math.round(w.px), Math.round(w.dist)], [10060, 60], 'the big cluster inside the reach is the wall');
+  assert.strictEqual(Engine.wallAhead({ items, price: 10000, side: -1, atr, now, barMs }), null, 'a wall above is not in the way of a short');
+  assert.strictEqual(Engine.wallAhead({ items: [mk(10060, 50, 30)], price: 10000, side: 1, atr, now, barMs }), null, 'a wall older than a day is gone');
+  assert.strictEqual(Engine.wallAhead({ items: [mk(10130, 50)], price: 10000, side: 1, atr, now, barMs }), null, 'a wall past the reach is not in the way');
+}
+
 // One engine, not two. The page used to carry its own copy, and it drifted: the
 // copy missed Engine.pull, runStyle threw, and the whole page showed "Can't
 // reach the exchange" no matter which venue answered.
