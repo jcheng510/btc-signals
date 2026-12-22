@@ -1,8 +1,8 @@
 {
- "asOf": 1797977585255,
+ "asOf": 1797981185041,
  "window": {
-  "from": 1792793585255,
-  "to": 1797977585255
+  "from": 1792797185041,
+  "to": 1797981185041
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,12 +18,12 @@
    "n": 74,
    "mean": [
     -0.072,
-    -0.004,
+    0.081,
     -0.352
    ],
    "median": [
     -0.119,
-    0.01,
+    0.146,
     0.07
    ],
    "up": [
@@ -33,16 +33,16 @@
    ]
   },
   "bear": {
-   "n": 117,
+   "n": 118,
    "mean": [
     0.024,
     -0.085,
-    -0.687
+    -0.617
    ],
    "median": [
     -0.029,
     -0.045,
-    -0.069
+    0.05
    ],
    "up": [
     0.44,
@@ -55,12 +55,12 @@
    "mean": [
     -0.039,
     -0.158,
-    -0.921
+    -0.914
    ],
    "median": [
-    -0.028,
+    -0.029,
     -0.089,
-    -0.58
+    -0.574
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797981089607,
+   "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
+   "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797979282437,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797975291757,
    "title": "vaneck tokenized money market fund stablecoin genius act",
@@ -113,12 +125,6 @@
    "tone": "neutral"
   },
   {
-   "t": 1797946629120,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
    "t": 1797942326573,
    "title": "russia pass bill prison illegal crypto mining",
    "url": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining",
@@ -146,12 +152,6 @@
    "t": 1797926867217,
    "title": "ondo founders mother seek new ceo court win",
    "url": "https://cointelegraph.com/news/ondo-founders-mother-seek-new-ceo-court-win",
-   "tone": "bull"
-  },
-  {
-   "t": 1797924397422,
-   "title": "ondo founder mother win battle control",
-   "url": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
    "tone": "bull"
   }
  ]
