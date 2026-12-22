@@ -1123,6 +1123,7 @@ function trackWalls(w) {
       if (f.usd >= WALL_MIN) wallEvent('placed', f);
     }
     f.on = true; f.t = now;
+    const cur = meta.get(+px); if (cur && cur.usd) f.peak = Math.max(f.peak || 0, cur.usd);
   }
   for (const [px, f] of Object.entries(FLICK)) if (f.on && !live.has(+px)) { f.on = false; f.t = now; if (f.usd >= WALL_MIN) wallEvent('pulled', f); }
 }
@@ -1693,6 +1694,19 @@ function render() {
       (bn.ask ? 'sell ' + usd(bn.ask.usd) + ' at ' + f0(bn.ask.px) : 'no big sell') +
       (near(bn.bid, w.bid) || near(bn.ask, w.ask) ? ' · same level on both books' : '')));
   }
+  const wallLine = (x, side) => {
+    if (!x || !R) return null;
+    const f = FLICK[Math.round(x.px)] || {};
+    const t = Engine.wallTrust({
+      usd: x.usd, floor: w.floor, ageMs: f.seen ? Date.now() - f.seen : 0,
+      flickers: flickOf(x.px) || f.n || 1,
+      eatenFrac: f.peak > 0 ? Math.max(0, 1 - x.usd / f.peak) : 0,
+      distPct: Math.abs(x.px - R.price) / R.price,
+    });
+    return el('div', 'sub', (side > 0 ? 'Buy wall ' : 'Sell wall ') + usd(x.usd) + ' at ' + f0(x.px) +
+      ' · trust ' + t.score + ' ' + t.label + ' · ' + t.why);
+  };
+  for (const line of [wallLine(w.bid, 1), wallLine(w.ask, -1)]) if (line) levels.append(line);
   const ws = wallSummary(WEV);
   if (ws.placed || ws.pulled) {
     const bits = [];
