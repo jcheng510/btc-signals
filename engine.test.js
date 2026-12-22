@@ -178,3 +178,14 @@ assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
 // No sweep, no call.
 assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
 assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
+
+// One engine, not two. The page used to carry its own copy, and it drifted: the
+// copy missed Engine.pull, runStyle threw, and the whole page showed "Can't
+// reach the exchange" no matter which venue answered.
+const fs = require('node:fs'), path = require('node:path');
+const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+assert.ok(/<script src="engine\.js(\?[^"]*)?"><\/script>/.test(page), 'the page must load engine.js');
+assert.ok(!/const Engine = \(\(\) => \{/.test(page), 'the page must not keep its own copy of the engine');
+for (const m of page.matchAll(/Engine\.([A-Za-z_]+)/g))
+  assert.ok(m[1] in Engine, 'index.html calls Engine.' + m[1] + ', which engine.js does not export');
+console.log('engine.test.js: the page uses engine.js and every call it makes exists');

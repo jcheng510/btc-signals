@@ -1,12 +1,12 @@
-// Tests the stop-run check that ships inside index.html. The function is pulled
-// out of the page's own source, so this cannot drift from what runs.
+// Tests the stop-run check. The function is pulled out of engine.js, the one
+// copy the page loads, so this cannot drift from what runs.
 const fs = require('fs');
 const assert = require('assert');
-const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+const html = fs.readFileSync(__dirname + '/engine.js', 'utf8');
 
 function grab(name) {
   const at = html.indexOf('function ' + name + '(');
-  assert.ok(at > 0, name + ' is missing from index.html');
+  assert.ok(at > 0, name + ' is missing from engine.js');
   let depth = 0, i = html.indexOf('{', at);
   for (let j = i; j < html.length; j++) {
     if (html[j] === '{') depth++;
