@@ -305,6 +305,57 @@ const Engine = (() => {
     if (near) out.push('Nearest cluster ' + usd(near.usd) + ' at ' + fmt(near.px) + ' (' + (near.dist * 100).toFixed(2) + '% away)');
     return out;
   }
+  // A sweep, then a turn: price wicks through a swing, closes back inside, and
+  // the crowd that sold the break is the fuel for the move back. Read from the
+  // four things that leave a trace: the wick, open interest rising into it,
+  // funding paying the trapped side, and flow flipping after it.
+  function trap({ k, oi, cvd, funding = 0, up = [], dn = [], price, lookback = 12, win = 6 }) {
+    if (!k || k.length < lookback + 3) return null;
+    const i = k.length - 1;
+    let sw = null;
+    for (let j = i; j > Math.max(lookback, i - win); j--) {
+      const before = k.slice(j - lookback, j);
+      const lo = Math.min(...before.map(c => c.l)), hi = Math.max(...before.map(c => c.h));
+      // Wick under the swing low, close back inside: longs were stopped out and
+      // the sellers who took the other side are the ones now under water.
+      if (k[j].l < lo && k[j].c > lo) { sw = { side: 1, at: k[j].t, px: k[j].l, level: lo, j }; break; }
+      if (k[j].h > hi && k[j].c < hi) { sw = { side: -1, at: k[j].t, px: k[j].h, level: hi, j }; break; }
+    }
+    if (!sw) return null;
+    const atr = k.slice(i - 14, i + 1).reduce((a, c) => a + (c.h - c.l), 0) / Math.min(15, i + 1) || 1e-9;
+    // How deep the wick went, in ATRs. A poke is not a sweep.
+    const depth = Math.abs(sw.px - sw.level) / atr;
+    // Open interest over the sweep window: up means new positions were opened
+    // into the break, down means old ones were closed by force.
+    const near = (arr, t) => { let best = null; for (const x of arr || []) if (!best || Math.abs(x.t - t) < Math.abs(best.t - t)) best = x; return best; };
+    const oiNow = near(oi, k[i].t), oiThen = near(oi, k[Math.max(0, sw.j - lookback)].t);
+    const oiChg = oiNow && oiThen && oiThen.oi ? (oiNow.oi - oiThen.oi) / oiThen.oi : 0;
+    // Flow after the sweep, in the direction of the turn.
+    // Flow buckets can be finer than the candles (5m prints under 30m bars), so
+    // sum every bucket that falls inside the bar rather than matching timestamps.
+    const after = k.slice(sw.j, i + 1), step = i ? k[i].t - k[i - 1].t : 0;
+    let buy = 0, sell = 0;
+    for (const c of after) for (const b of cvd || []) if (b.t >= c.t && (!step || b.t < c.t + step)) { buy += b.buy || 0; sell += b.sell || 0; }
+    const flip = buy + sell > 0 ? (sw.side > 0 ? buy - sell : sell - buy) / (buy + sell) : 0;
+    // Funding paid by the trapped side: negative pays shorts, positive pays longs.
+    const paid = sw.side > 0 ? Math.max(0, -funding) : Math.max(0, funding);
+    const parts = {
+      wick: Math.min(1, Math.max(0, (depth - 0.15) / 0.85)),
+      oi: Math.min(1, Math.max(0, oiChg / 0.01)),
+      flip: Math.min(1, Math.max(0, flip)),
+      fund: Math.min(1, paid / 0.0005),
+    };
+    const score = 0.30 * parts.wick + 0.32 * parts.oi + 0.26 * parts.flip + 0.12 * parts.fund;
+    const targets = (sw.side > 0 ? up : dn).filter(z => z.usd >= 2e6 && sw.side * (z.px - price) > 0)
+      .sort((a, b) => Math.abs(a.px - price) - Math.abs(b.px - price));
+    const target = targets[0] || null;
+    return {
+      side: sw.side, score: Math.round(score * 100) / 100, sweep: sw, depth, oiChg, flip, funding,
+      target: target ? { px: target.px, usd: target.usd } : null,
+      why: (sw.side > 0 ? 'A wick under ' + sw.level.toFixed(0) + ' closed back above it' : 'A wick over ' + sw.level.toFixed(0) + ' closed back below it') +
+        ', open interest ' + (oiChg >= 0 ? '+' : '') + (oiChg * 100).toFixed(2) + '%, flow after it ' + (flip >= 0 ? '+' : '') + Math.round(flip * 100) + '%.',
+    };
+  }
   // Where the positions opened in the last minute would be liquidated. Buys open
   // longs, sells open shorts, and the tier is the middle of the usual range.
   function freshLevels(prints, { tier = 25, winMs = 6e4, now = Date.now() } = {}) {
@@ -322,6 +373,6 @@ const Engine = (() => {
       tier, winMs,
     };
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, pull, freshLevels, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, watchFlags, STYLES, zoneOdds, stopBeyond, pull, freshLevels, trap, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

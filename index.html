@@ -1794,6 +1794,31 @@ function runStyle(st) {
   }
   // Which way the liquidation fuel pulls, from the clusters and the prints.
   R.pull = Engine.pull({ price: R.price, atr: R.ind && R.ind.atr, longs: (R.map && R.map.longs) || [], shorts: (R.map && R.map.shorts) || [], prints: LQ });
+  // A sweep that closes back inside is a lure, and the side that sold the break
+  // becomes the fuel. It can veto a call, back one up, or be the call itself.
+  const trapK = st === 'day' ? C['30m'] || C['15m'] : st === 'trend' ? C['4h'] || C[s.tE] : C[s.tE];
+  R.trap = Engine.trap({ k: trapK || k, oi: series('oi', s.flowKey), cvd: series('cvd', s.flowKey),
+    funding: (D.ctx && D.ctx.funding) || 0, up: R.up, dn: R.dn, price: R.price });
+  const TR = R.trap;
+  if (TR && TR.score >= 0.5) {
+    const fuel = TR.side > 0 ? 'shorts' : 'longs', target = TR.target ? ' Target ' + f0(TR.target.px) + ' (' + usd(TR.target.usd) + ' of ' + fuel + ').' : '';
+    if (R.side && R.side !== TR.side && !(R.plan && R.plan.open)) {
+      R.factors = [{ name: 'Sweep against you', v: 0, pts: 0, text: TR.why + ' The ' + fuel + ' are the fuel now, so the ' + (R.side > 0 ? 'long' : 'short') + ' waits.' }].concat(R.factors);
+      R.hold = 'A wick swept the ' + (TR.side > 0 ? 'low' : 'high') + ' and closed back. The ' + fuel + ' are the fuel now, so the ' + (R.side > 0 ? 'long' : 'short') + ' waits';
+      R.side = 0; R.plan = null; R.score = 0;
+    } else if (!R.side && TR.score >= 0.6) {
+      const atr = (R.ind && R.ind.atr) || 0, entry = R.price;
+      const stop = TR.side > 0 ? Math.min(TR.sweep.px, entry - 2 * atr) : Math.max(TR.sweep.px, entry + 2 * atr);
+      R.side = TR.side; R.score = Math.round(TR.side * TR.score * 100);
+      R.plan = { side: TR.side, entry, stop, t1: null, t2: null, risk: Math.abs(entry - stop), trend: true, cross: false,
+        since: TR.sweep.at, crossPx: null, flipAt: null, late: false, open: false, trap: true,
+        exitText: 'Close back through ' + f0(TR.sweep.px) + (TR.target ? ', or at ' + f0(TR.target.px) : '') };
+      R.factors = [{ name: 'Sweep reversal', v: TR.side * 10, pts: R.score, text: TR.why + target }].concat(R.factors);
+      R.hold = null;
+    } else if (R.side === TR.side) {
+      R.factors = [{ name: 'Sweep behind you', v: TR.side * 5, pts: 0, text: TR.why + target }].concat(R.factors);
+    }
+  }
   RS[st] = R;
   RSat[st] = Date.now();
 }
@@ -1808,6 +1833,9 @@ function planTp(p) {
   const typed = parseFloat($('tp') ? $('tp').value : '');
   if (typed > 0 && p.side * (typed - p.entry) > 0) return { px: typed, from: 'you' };
   const risk = p.risk || 0, atr = (R.ind && R.ind.atr) || 0, min = Math.max(0.3 * risk, atr);
+  // A sweep names its own target: the cluster that the trapped side will feed.
+  if (p.trap && R.trap && R.trap.target && p.side === R.trap.side)
+    return { px: R.trap.target.px - p.side * Engine.TP_IN * atr, from: 'cluster', usd: R.trap.target.usd };
   const zs = (p.side < 0 ? R.dn : R.up) || [];
   // A cross trade can run for weeks, so its target is the nearest cluster to the
   // price, not one measured from an entry far behind.
@@ -1970,6 +1998,11 @@ function render() {
     levels.append(el('div', 'sub', 'Fuel pulls ' + word + ' to ' + f0(m.px) + ' — ' + (m.side > 0 ? 'shorts' : 'longs') + ' ' + usd(m.usd) + ' ' + (m.side > 0 ? 'above' : 'below') + '. ' +
       (Math.abs(PL.score) >= 0.5 ? 'Heavy' : Math.abs(PL.score) >= 0.25 ? 'Mild' : 'Thin') + ' pull ' + (PL.score > 0 ? '+' : '') + PL.score.toFixed(2) + '.'));
   } else if (PL) levels.append(el('div', 'sub', 'Fuel is balanced: no cluster within reach pulls either way.'));
+  if (R.trap && R.trap.score >= 0.5) {
+    const TR = R.trap, fuel = TR.side > 0 ? 'shorts' : 'longs';
+    levels.append(el('div', 'sub', (TR.score >= 0.6 ? 'Lure: ' : 'Possible lure: ') + TR.why +
+      (TR.target ? ' The ' + fuel + (TR.side > 0 ? ' above ' : ' below ') + f0(TR.target.px) + ' are the fuel (' + usd(TR.target.usd) + ').' : '')));
+  }
   const bn = BnBook.top(R.price);
   if (bn && (bn.bid || bn.ask)) {
     const near = (a, b) => a && b && Math.abs(a.px - b.px) / b.px < 0.001;

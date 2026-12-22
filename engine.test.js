@@ -141,3 +141,40 @@ assert.strictEqual(F.tier, 25);
 // Nothing in the window is nothing, not zero.
 assert.strictEqual(Engine.freshLevels(prints, { winMs: 1e3, now }).long, null);
 assert.strictEqual(Engine.freshLevels([], { now }).short, null);
+
+// Trap: a wick through a swing that closes back, with open interest rising into
+// it and flow turning after it, is a lure, not a break.
+const t0 = 1e12, bar = 3e5;
+const flat = Array.from({ length: 20 }, (_, i) => ({ t: t0 + i * bar, o: 101, h: 102, l: 100, c: 101, v: 10 }));
+const swept = flat.concat([
+  { t: t0 + 20 * bar, o: 101, h: 101.5, l: 97.5, c: 100.8, v: 40 },   // wick to 97.5, close back over 100
+  { t: t0 + 21 * bar, o: 100.8, h: 102.5, l: 100.6, c: 102.3, v: 40 },
+  { t: t0 + 22 * bar, o: 102.3, h: 103, l: 102, c: 102.9, v: 30 },
+]);
+const oiUp = swept.map(x => ({ t: x.t, oi: 1000 + (x.t - t0) / bar * 20 }));
+const oiDown = swept.map(x => ({ t: x.t, oi: 1000 - (x.t - t0) / bar * 20 }));
+const cvdBuy = swept.map((x, i) => ({ t: x.t, buy: i >= 20 ? 5e6 : 1e6, sell: i >= 20 ? 1e6 : 1e6 }));
+const ups = [{ px: 105, usd: 5e6 }, { px: 120, usd: 9e6 }];
+
+const T = Engine.trap({ k: swept, oi: oiUp, cvd: cvdBuy, funding: -0.0004, up: ups, dn: [], price: 102.9 });
+assert.strictEqual(T.side, 1, 'swept low turns up');
+assert.ok(T.score > 0.6, 'lure with OI up and flow turning scores high: ' + T.score);
+assert.strictEqual(T.target.px, 105, 'target is the nearest cluster above');
+assert.ok(T.why.includes('open interest'), 'says why');
+
+// Same wick, but open interest fell: old longs were liquidated, not a lure.
+const T2 = Engine.trap({ k: swept, oi: oiDown, cvd: cvdBuy, funding: 0, up: ups, dn: [], price: 102.9 });
+assert.ok(T2.score < T.score - 0.2, 'OI falling is not a lure: ' + T2.score);
+
+// A wick over a swing high turns down, and targets the cluster below.
+const sweptHigh = flat.concat([
+  { t: t0 + 20 * bar, o: 101, h: 104.5, l: 100.5, c: 101.2, v: 40 },
+  { t: t0 + 21 * bar, o: 101.2, h: 101.5, l: 99.5, c: 99.8, v: 40 },
+]);
+const TH = Engine.trap({ k: sweptHigh, oi: oiUp, cvd: sweptHigh.map(x => ({ t: x.t, buy: 1e6, sell: 2e6 })), funding: 0.0004, up: [], dn: [{ px: 95, usd: 4e6 }], price: 99.8 });
+assert.strictEqual(TH.side, -1, 'swept high turns down');
+assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
+
+// No sweep, no call.
+assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
+assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
