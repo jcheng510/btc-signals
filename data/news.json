@@ -1,8 +1,8 @@
 {
- "asOf": 1797934459250,
+ "asOf": 1797938010951,
  "window": {
-  "from": 1792750459250,
-  "to": 1797934459250
+  "from": 1792754010951,
+  "to": 1797938010951
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 73,
    "mean": [
     -0.113,
-    -0.004,
+    0.015,
     -0.373
    ],
    "median": [
@@ -28,20 +28,20 @@
    ],
    "up": [
     0.45,
-    0.5,
+    0.51,
     0.53
    ]
   },
   "bear": {
    "n": 118,
    "mean": [
-    0.026,
-    -0.098,
+    0.023,
+    -0.102,
     -0.746
    ],
    "median": [
     -0.027,
-    -0.052,
+    -0.071,
     -0.133
    ],
    "up": [
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797936973436,
+   "title": "eclipse wind down two years mainnet launch",
+   "url": "https://cointelegraph.com/news/eclipse-wind-down-two-years-mainnet-launch",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797934618922,
+   "title": "us congress passes bill to ban prediction market bets war death",
+   "url": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
+   "tone": "bear"
+  },
   {
    "t": 1797926867217,
    "title": "ondo founders mother seek new ceo court win",
@@ -119,12 +131,6 @@
    "tone": "neutral"
   },
   {
-   "t": 1797889370666,
-   "title": "us congress passes bill to ban prediction market bets war death",
-   "url": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
-   "tone": "bear"
-  },
-  {
    "t": 1797886858308,
    "title": "ai models cast doubt agentic payments traction 2027",
    "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
@@ -147,12 +153,6 @@
    "title": "tac bridge suffers 3rd security breach 2026 token plunges",
    "url": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
    "tone": "bear"
-  },
-  {
-   "t": 1797861281515,
-   "title": "aptos approves post quantum signatures 100 support",
-   "url": "https://cointelegraph.com/news/aptos-approves-post-quantum-signatures-100-support",
-   "tone": "bull"
   }
  ]
 }
