@@ -1,8 +1,8 @@
 {
- "asOf": 1797945323875,
+ "asOf": 1797948874875,
  "window": {
-  "from": 1792761323875,
-  "to": 1797945323875
+  "from": 1792764874875,
+  "to": 1797948874875
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -19,7 +19,7 @@
    "mean": [
     -0.119,
     -0.004,
-    -0.351
+    -0.352
    ],
    "median": [
     -0.119,
@@ -29,23 +29,23 @@
    "up": [
     0.44,
     0.51,
-    0.55
+    0.53
    ]
   },
   "bear": {
-   "n": 118,
+   "n": 117,
    "mean": [
-    0.016,
+    0.018,
     -0.102,
-    -0.746
+    -0.739
    ],
    "median": [
-    -0.031,
+    -0.029,
     -0.071,
     -0.133
    ],
    "up": [
-    0.43,
+    0.44,
     0.46,
     0.47
    ]
@@ -59,7 +59,7 @@
    ],
    "median": [
     -0.027,
-    -0.08,
+    -0.084,
     -0.59
    ],
    "up": [
@@ -70,6 +70,24 @@
   }
  },
  "now": [
+  {
+   "t": 1797948639386,
+   "title": "circle 300 million variational arc derivatives deal",
+   "url": "https://cointelegraph.com/news/circle-300-million-variational-arc-derivatives-deal",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797946664654,
+   "title": "stacks quantum resistant bitcoin transactions q1 2027",
+   "url": "https://cointelegraph.com/news/stacks-quantum-resistant-bitcoin-transactions-q1-2027",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797946629120,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797942326573,
    "title": "russia pass bill prison illegal crypto mining",
@@ -113,12 +131,6 @@
    "tone": "bull"
   },
   {
-   "t": 1797919388537,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
    "t": 1797910866601,
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
    "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
@@ -141,18 +153,6 @@
    "title": "bank cyber incidents double europe ecb flags ai crypto risks",
    "url": "https://cointelegraph.com/news/bank-cyber-incidents-double-europe-ecb-flags-ai-crypto-risks",
    "tone": "bear"
-  },
-  {
-   "t": 1797890574599,
-   "title": "jpmorgan extends blockchain deposit services japanese lenders",
-   "url": "https://cointelegraph.com/news/jpmorgan-extends-blockchain-deposit-services-japanese-lenders",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797886858308,
-   "title": "ai models cast doubt agentic payments traction 2027",
-   "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
-   "tone": "neutral"
   }
  ]
 }
