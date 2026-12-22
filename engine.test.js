@@ -179,6 +179,20 @@ assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
 assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
 assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
 
+// Wall trust: a big wall that has stood for a while scores higher than a small
+// one that keeps coming back and is being eaten.
+{
+  const strong = Engine.wallTrust({ usd: 6e6, floor: 1e6, ageMs: 2 * 36e5, flickers: 1, eatenFrac: 0, distPct: 0.001 });
+  const weak = Engine.wallTrust({ usd: 2.2e6, floor: 1e6, ageMs: 6e4, flickers: 3, eatenFrac: 0.6, distPct: 0.01 });
+  assert.ok(strong.score > 70, 'a big steady wall is strong, got ' + strong.score);
+  assert.strictEqual(strong.label, 'strong');
+  assert.ok(weak.score < 40, 'a small flickering eaten wall is weak, got ' + weak.score);
+  assert.strictEqual(weak.why, 'being eaten');
+  const mid = Engine.wallTrust({ usd: 3.5e6, floor: 1e6, ageMs: 0, flickers: 1, eatenFrac: 0, distPct: 0 });
+  assert.ok(mid.score >= 40 && mid.score < 70, 'a fresh mid-sized wall is watch, got ' + mid.score);
+  assert.ok(Engine.wallTrust().score >= 0, 'no data still gives a number');
+}
+
 // A wall ahead: the big cluster just beyond the entry is what the filter skips.
 {
   const now = 1e12, barMs = 144e5, atr = 100;

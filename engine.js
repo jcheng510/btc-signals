@@ -416,6 +416,24 @@ const Engine = (() => {
         ', open interest ' + (oiChg >= 0 ? '+' : '') + (oiChg * 100).toFixed(2) + '%, flow after it ' + (flip >= 0 ? '+' : '') + Math.round(flip * 100) + '%.',
     };
   }
+  // How much to trust a wall, from what can be measured about it: how big it is
+  // against the book's own median, how long it has stood, how many times it has
+  // been pulled and re-placed, how much of it has been eaten, and how far away it
+  // sits. Every term is a count or a ratio, so the score moves for a reason a
+  // person can check on the row it sits on.
+  function wallTrust({ usd = 0, floor = 0, ageMs = 0, flickers = 1, eatenFrac = 0, distPct = 0 } = {}) {
+    const ratio = floor > 0 ? usd / floor : 1;
+    let s = 50;
+    s += Math.max(-10, Math.min(25, (ratio - 2.2) * 8));
+    s += Math.max(0, Math.min(15, (ageMs / 18e5) * 15));
+    s -= Math.max(0, Math.min(24, (Math.max(1, flickers) - 1) * 12));
+    s -= Math.max(0, Math.min(30, eatenFrac * 30));
+    s -= Math.max(0, Math.min(10, (distPct - 0.005) * 400));
+    const score = Math.max(0, Math.min(100, Math.round(s)));
+    const why = eatenFrac >= 0.4 ? 'being eaten' : Math.max(1, flickers) > 1 ? 'pulled and re-placed ' + flickers + ' times' : ageMs >= 18e5 ? 'stood for ' + Math.round(ageMs / 6e4) + ' minutes' : 'new';
+    return { score, why, label: score >= 70 ? 'strong' : score >= 40 ? 'watch' : 'weak' };
+  }
+
   // A wall is a liquidation cluster in the top tenth by size, formed in the last
   // day and still standing. Entering into one is how a trade gets stopped by a
   // wick that never reaches the target.
@@ -451,6 +469,6 @@ const Engine = (() => {
       tier, winMs,
     };
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, wallTrust, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
