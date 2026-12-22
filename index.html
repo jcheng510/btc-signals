@@ -1699,6 +1699,13 @@ function render() {
   hedging(); track(); managePaper(); paper(); draw();
   if (FLASHING) { clearTimeout(FLASH_T); FLASH_T = setTimeout(draw, 120); }
   checkAlerts();
+  if ($('fresh')) {
+    const FR = freshLevels();
+    $('fresh').innerHTML = FR.long || FR.short
+      ? '<b style="color:#ff6b8a">New longs in the last minute</b> ' + (FR.long ? usd(FR.long.usd) + ' from ' + f0(FR.long.px) + ', liquidated at ' + f0(FR.long.liq) : 'none') +
+        ' · <b style="color:#3ddc97">New shorts</b> ' + (FR.short ? usd(FR.short.usd) + ' from ' + f0(FR.short.px) + ', liquidated at ' + f0(FR.short.liq) : 'none') + ' · ' + FRESH_TIER + '×'
+      : 'No prints in the last minute from the feeds this device can reach.';
+  }
 }
 
 function orders() {
@@ -2080,10 +2087,6 @@ function draw() {
   const tick = (px, col) => { if (!(px >= lo && px <= hi)) return; x.strokeStyle = col; x.lineWidth = 2; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(plotW - 54, y(px)); x.lineTo(plotW, y(px)); x.stroke(); x.setLineDash([]); };
   if (FR.long) tick(FR.long.liq, 'rgba(255,93,108,.85)');
   if (FR.short) tick(FR.short.liq, 'rgba(47,208,138,.85)');
-  if ($('fresh')) $('fresh').innerHTML = FR.long || FR.short
-    ? '<b style="color:#ff6b8a">New longs in the last minute</b> ' + (FR.long ? usd(FR.long.usd) + ' from ' + f0(FR.long.px) + ', liquidated at ' + f0(FR.long.liq) : 'none') +
-      ' · <b style="color:#3ddc97">New shorts</b> ' + (FR.short ? usd(FR.short.usd) + ' from ' + f0(FR.short.px) + ', liquidated at ' + f0(FR.short.liq) : 'none') + ' · ' + FRESH_TIER + '×'
-    : 'No prints in the last minute from the feeds this device can reach.';
   const uw = R.map && R.map.under;
   if ($('under') && uw) {
     const pc = v => Math.round(v * 100) + '%';
