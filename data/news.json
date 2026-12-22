@@ -1,8 +1,8 @@
 {
- "asOf": 1797941929194,
+ "asOf": 1797945323875,
  "window": {
-  "from": 1792757929194,
-  "to": 1797941929194
+  "from": 1792761323875,
+  "to": 1797945323875
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 73,
+   "n": 74,
    "mean": [
-    -0.113,
-    0.003,
-    -0.373
+    -0.119,
+    -0.004,
+    -0.351
    ],
    "median": [
     -0.119,
@@ -27,25 +27,25 @@
     0.07
    ],
    "up": [
-    0.45,
-    0.5,
-    0.53
+    0.44,
+    0.51,
+    0.55
    ]
   },
   "bear": {
    "n": 118,
    "mean": [
-    0.02,
+    0.016,
     -0.102,
     -0.746
    ],
    "median": [
-    -0.029,
+    -0.031,
     -0.071,
     -0.133
    ],
    "up": [
-    0.44,
+    0.43,
     0.46,
     0.47
    ]
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.039,
-    -0.155,
+    -0.154,
     -0.936
    ],
    "median": [
     -0.027,
-    -0.084,
+    -0.08,
     -0.59
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797942326573,
+   "title": "russia pass bill prison illegal crypto mining",
+   "url": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining",
+   "tone": "neutral"
+  },
   {
    "t": 1797941234848,
    "title": "banks vs crypto ai quantum threats",
@@ -147,12 +153,6 @@
    "title": "ai models cast doubt agentic payments traction 2027",
    "url": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
    "tone": "neutral"
-  },
-  {
-   "t": 1797881480125,
-   "title": "blackrock vaneck funds rank highest solana token risk assessment",
-   "url": "https://cointelegraph.com/news/blackrock-vaneck-funds-rank-highest-solana-token-risk-assessment",
-   "tone": "bear"
   }
  ]
 }
