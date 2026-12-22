@@ -1,8 +1,8 @@
 {
- "asOf": 1797938010951,
+ "asOf": 1797941929194,
  "window": {
-  "from": 1792754010951,
-  "to": 1797938010951
+  "from": 1792757929194,
+  "to": 1797941929194
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 73,
    "mean": [
     -0.113,
-    0.015,
+    0.003,
     -0.373
    ],
    "median": [
@@ -28,19 +28,19 @@
    ],
    "up": [
     0.45,
-    0.51,
+    0.5,
     0.53
    ]
   },
   "bear": {
    "n": 118,
    "mean": [
-    0.023,
+    0.02,
     -0.102,
     -0.746
    ],
    "median": [
-    -0.027,
+    -0.029,
     -0.071,
     -0.133
    ],
@@ -55,11 +55,11 @@
    "mean": [
     -0.039,
     -0.155,
-    -0.935
+    -0.936
    ],
    "median": [
     -0.027,
-    -0.085,
+    -0.084,
     -0.59
    ],
    "up": [
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1797941234848,
+   "title": "banks vs crypto ai quantum threats",
+   "url": "https://cointelegraph.com/news/banks-vs-crypto-ai-quantum-threats",
+   "tone": "neutral"
+  },
+  {
+   "t": 1797939837387,
+   "title": "south korea bitmax sell 551 5 btc",
+   "url": "https://cointelegraph.com/news/south-korea-bitmax-sell-551-5-btc",
+   "tone": "bear"
+  },
   {
    "t": 1797936973436,
    "title": "eclipse wind down two years mainnet launch",
@@ -140,18 +152,6 @@
    "t": 1797881480125,
    "title": "blackrock vaneck funds rank highest solana token risk assessment",
    "url": "https://cointelegraph.com/news/blackrock-vaneck-funds-rank-highest-solana-token-risk-assessment",
-   "tone": "bear"
-  },
-  {
-   "t": 1797877631506,
-   "title": "bitmine reaches 5 ether supply despite 11b paper losses",
-   "url": "https://cointelegraph.com/news/bitmine-reaches-5-ether-supply-despite-11b-paper-losses",
-   "tone": "bear"
-  },
-  {
-   "t": 1797871905564,
-   "title": "tac bridge suffers 3rd security breach 2026 token plunges",
-   "url": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
    "tone": "bear"
   }
  ]
