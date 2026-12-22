@@ -1,8 +1,8 @@
 {
- "asOf": 1797959545459,
+ "asOf": 1797963399485,
  "window": {
-  "from": 1792775545459,
-  "to": 1797959545459
+  "from": 1792779399485,
+  "to": 1797963399485
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,11 +33,11 @@
    ]
   },
   "bear": {
-   "n": 118,
+   "n": 119,
    "mean": [
-    0.018,
+    0.017,
     -0.094,
-    -0.73
+    -0.72
    ],
    "median": [
     -0.029,
@@ -45,9 +45,9 @@
     -0.123
    ],
    "up": [
-    0.44,
+    0.43,
     0.46,
-    0.47
+    0.48
    ]
   },
   "base": {
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797960218211,
+   "title": "bitcoin holds 45k chip stocks fall investors us inflation data",
+   "url": "https://cointelegraph.com/news/bitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data",
+   "tone": "bear"
+  },
   {
    "t": 1797951838310,
    "title": "banks vs crypto ai quantum threats",
@@ -147,12 +153,6 @@
    "title": "bangladesh banks begin restoring online services after cyberattack fears",
    "url": "https://cointelegraph.com/news/bangladesh-banks-begin-restoring-online-services-after-cyberattack-fears",
    "tone": "neutral"
-  },
-  {
-   "t": 1797894797297,
-   "title": "bank cyber incidents double europe ecb flags ai crypto risks",
-   "url": "https://cointelegraph.com/news/bank-cyber-incidents-double-europe-ecb-flags-ai-crypto-risks",
-   "tone": "bear"
   }
  ]
 }
