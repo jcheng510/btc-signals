@@ -1,8 +1,8 @@
 {
- "asOf": 1797909364317,
+ "asOf": 1797912942286,
  "window": {
-  "from": 1792725364317,
-  "to": 1797909364317
+  "from": 1792728942286,
+  "to": 1797912942286
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 73,
    "mean": [
-    -0.121,
+    -0.119,
     0.02,
     -0.373
    ],
@@ -27,7 +27,7 @@
     0.07
    ],
    "up": [
-    0.46,
+    0.47,
     0.5,
     0.53
    ]
@@ -36,7 +36,7 @@
    "n": 119,
    "mean": [
     0.023,
-    -0.112,
+    -0.094,
     -0.751
    ],
    "median": [
@@ -46,7 +46,7 @@
    ],
    "up": [
     0.44,
-    0.45,
+    0.46,
     0.46
    ]
   },
@@ -55,7 +55,7 @@
    "mean": [
     -0.038,
     -0.15,
-    -0.921
+    -0.922
    ],
    "median": [
     -0.027,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797910866601,
+   "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
+   "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
+   "tone": "bull"
+  },
   {
    "t": 1797899473748,
    "title": "bitcoin wallet provider casa warns of phishing after customer data breach",
@@ -146,12 +152,6 @@
    "t": 1797858463366,
    "title": "tokenized stocks find unlikely growth engine memecoins",
    "url": "https://cointelegraph.com/news/tokenized-stocks-find-unlikely-growth-engine-memecoins",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797858008700,
-   "title": "crypto advocacy groups seek to depoliticize industry after us midterms",
-   "url": "https://cointelegraph.com/news/crypto-advocacy-groups-seek-to-depoliticize-industry-after-us-midterms",
    "tone": "neutral"
   }
  ]
