@@ -1,8 +1,8 @@
 {
- "asOf": 1797970484331,
+ "asOf": 1797973908741,
  "window": {
-  "from": 1792786484331,
-  "to": 1797970484331
+  "from": 1792789908741,
+  "to": 1797973908741
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.117,
+    -0.072,
     -0.004,
     -0.352
    ],
@@ -53,12 +53,12 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.04,
-    -0.158,
-    -0.931
+    -0.039,
+    -0.157,
+    -0.927
    ],
    "median": [
-    -0.029,
+    -0.028,
     -0.089,
     -0.583
    ],
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797971399082,
+   "title": "gemini expands prediction market business crypto trading slows",
+   "url": "https://cointelegraph.com/news/gemini-expands-prediction-market-business-crypto-trading-slows",
+   "tone": "neutral"
+  },
   {
    "t": 1797968875117,
    "title": "nomuras crypto trading freeze sends staff padel courts report",
@@ -146,12 +152,6 @@
    "t": 1797924397422,
    "title": "ondo founder mother win battle control",
    "url": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
-   "tone": "bull"
-  },
-  {
-   "t": 1797910866601,
-   "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
-   "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
    "tone": "bull"
   }
  ]
