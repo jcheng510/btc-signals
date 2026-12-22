@@ -1,30 +1,30 @@
 {
-  "asOf": "2026-12-22T18:25:34.446Z",
+  "asOf": "2026-12-22T18:37:07.868Z",
   "windowSec": 61,
   "venue": "hyperliquid",
   "price": {
-    "last": 45098,
-    "chgPct": 0.033
+    "last": 45207,
+    "chgPct": -0.009
   },
-  "trades": 267,
-  "notionalUsd": 873203,
+  "trades": 254,
+  "notionalUsd": 1499957,
   "tiers": {
-    "retail": 270492,
-    "mid": 551661,
-    "block": 0,
+    "retail": -227486,
+    "mid": -322561,
+    "block": -690623,
     "counts": {
-      "retail": 249,
+      "retail": 231,
       "mid": 18,
-      "block": 0
+      "block": 5
     }
   },
   "clusters": [],
   "openInterest": {
-    "usd": 2115236338,
-    "chgPct": -0.03
+    "usd": 2122060251,
+    "chgPct": -0.069
   },
-  "basisPct": -0.051,
-  "fundingPct": 0,
+  "basisPct": -0.0464,
+  "fundingPct": 0.0003,
   "whales": null,
   "cftc": {
     "date": "2026-12-16",
@@ -41,9 +41,9 @@
     "label": "No clear side",
     "confidence": 0.2,
     "why": [
-      "block up 0k",
-      "retail up 270k",
-      "open interest -0.0%"
+      "block down 691k",
+      "retail down 227k",
+      "open interest -0.1%"
     ]
   }
 }
