@@ -1,8 +1,8 @@
 {
- "asOf": 1797981185041,
+ "asOf": 1797985878457,
  "window": {
-  "from": 1792797185041,
-  "to": 1797981185041
+  "from": 1792801878457,
+  "to": 1797985878457
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,8 +17,8 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.072,
-    0.081,
+    -0.076,
+    0.096,
     -0.352
    ],
    "median": [
@@ -28,16 +28,16 @@
    ],
    "up": [
     0.45,
-    0.51,
+    0.52,
     0.53
    ]
   },
   "bear": {
-   "n": 118,
+   "n": 119,
    "mean": [
     0.024,
     -0.085,
-    -0.617
+    -0.571
    ],
    "median": [
     -0.029,
@@ -53,25 +53,31 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
+    -0.04,
     -0.158,
-    -0.914
+    -0.908
    ],
    "median": [
     -0.029,
     -0.089,
-    -0.574
+    -0.571
    ],
    "up": [
     0.47,
     0.45,
-    0.38
+    0.39
    ]
   }
  },
  "now": [
   {
-   "t": 1797981089607,
+   "t": 1797983230175,
+   "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
+   "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
+   "tone": "bull"
+  },
+  {
+   "t": 1797982910757,
    "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
    "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
    "tone": "neutral"
@@ -147,12 +153,6 @@
    "title": "us congress passes bill to ban prediction market bets war death",
    "url": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
    "tone": "bear"
-  },
-  {
-   "t": 1797926867217,
-   "title": "ondo founders mother seek new ceo court win",
-   "url": "https://cointelegraph.com/news/ondo-founders-mother-seek-new-ceo-court-win",
-   "tone": "bull"
   }
  ]
 }
