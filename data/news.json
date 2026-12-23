@@ -1,8 +1,8 @@
 {
- "asOf": 1798024408747,
+ "asOf": 1798028382912,
  "window": {
-  "from": 1792840408747,
-  "to": 1798024408747
+  "from": 1792844382912,
+  "to": 1798028382912
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.04,
-    -0.155,
-    -0.849
+    -0.039,
+    -0.154,
+    -0.844
    ],
    "median": [
     -0.029,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798026384895,
+   "title": "paribu 13 6 million hot wallet theft withdrawals",
+   "url": "https://cointelegraph.com/news/paribu-13-6-million-hot-wallet-theft-withdrawals",
+   "tone": "neutral"
+  },
   {
    "t": 1798023222915,
    "title": "paris tokenized stock hub 2030 working group",
@@ -146,12 +152,6 @@
    "t": 1797948639386,
    "title": "circle 300 million variational arc derivatives deal",
    "url": "https://cointelegraph.com/news/circle-300-million-variational-arc-derivatives-deal",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797946664654,
-   "title": "stacks quantum resistant bitcoin transactions q1 2027",
-   "url": "https://cointelegraph.com/news/stacks-quantum-resistant-bitcoin-transactions-q1-2027",
    "tone": "neutral"
   }
  ]
