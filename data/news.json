@@ -1,8 +1,8 @@
 {
- "asOf": 1798046019021,
+ "asOf": 1798049784572,
  "window": {
-  "from": 1792862019021,
-  "to": 1798046019021
+  "from": 1792865784572,
+  "to": 1798049784572
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
-    -0.149,
-    -0.828
+    -0.038,
+    -0.144,
+    -0.824
    ],
    "median": [
     -0.029,
-    -0.085,
-    -0.486
+    -0.084,
+    -0.48
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798049347550,
+   "title": "zelenskyy signs ukraines crypto regulation taxation bill law",
+   "url": "https://cointelegraph.com/news/zelenskyy-signs-ukraines-crypto-regulation-taxation-bill-law",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798046416467,
+   "title": "occ weighs easing stablecoin requirements genius act rollout",
+   "url": "https://cointelegraph.com/news/occ-weighs-easing-stablecoin-requirements-genius-act-rollout",
+   "tone": "neutral"
+  },
   {
    "t": 1798033879410,
    "title": "governments take services offline as ai hackers threaten christmas",
@@ -141,18 +153,6 @@
    "title": "gemini expands prediction market business crypto trading slows",
    "url": "https://cointelegraph.com/news/gemini-expands-prediction-market-business-crypto-trading-slows",
    "tone": "neutral"
-  },
-  {
-   "t": 1797968875117,
-   "title": "nomuras crypto trading freeze sends staff padel courts report",
-   "url": "https://cointelegraph.com/news/nomuras-crypto-trading-freeze-sends-staff-padel-courts-report",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797968813135,
-   "title": "coindesk sale talk surfaces 3 years after bullish takeover",
-   "url": "https://cointelegraph.com/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover",
-   "tone": "bull"
   }
  ]
 }
