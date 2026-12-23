@@ -1,8 +1,8 @@
 {
- "asOf": 1798031657410,
+ "asOf": 1798035298586,
  "window": {
-  "from": 1792847657410,
-  "to": 1798031657410
+  "from": 1792851298586,
+  "to": 1798035298586
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 76,
    "mean": [
-    -0.078,
+    -0.088,
     0.068,
     -0.22
    ],
@@ -27,7 +27,7 @@
     0.075
    ],
    "up": [
-    0.46,
+    0.44,
     0.51,
     0.54
    ]
@@ -36,31 +36,31 @@
    "n": 121,
    "mean": [
     0.025,
-    -0.082,
+    -0.089,
     -0.5
    ],
    "median": [
     -0.027,
-    -0.032,
+    -0.045,
     0.066
    ],
    "up": [
     0.44,
-    0.48,
+    0.47,
     0.51
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
+    -0.038,
     -0.153,
-    -0.839
+    -0.836
    ],
    "median": [
     -0.029,
     -0.087,
-    -0.513
+    -0.511
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798033879410,
+   "title": "governments take services offline as ai hackers threaten christmas",
+   "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798032903746,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798030742167,
    "title": "uae investor exit world liberty stake us probes",
@@ -104,18 +116,6 @@
    "t": 1798009253172,
    "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
    "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798005442503,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797999001890,
-   "title": "governments take services offline as ai hackers threaten christmas",
-   "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
    "tone": "neutral"
   },
   {
