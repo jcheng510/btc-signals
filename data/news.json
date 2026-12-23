@@ -1,8 +1,8 @@
 {
- "asOf": 1797985878457,
+ "asOf": 1797988485791,
  "window": {
-  "from": 1792801878457,
-  "to": 1797985878457
+  "from": 1792804485791,
+  "to": 1797988485791
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 74,
    "mean": [
-    -0.076,
+    -0.08,
     0.096,
     -0.352
    ],
@@ -37,7 +37,7 @@
    "mean": [
     0.024,
     -0.085,
-    -0.571
+    -0.574
    ],
    "median": [
     -0.029,
@@ -55,12 +55,12 @@
    "mean": [
     -0.04,
     -0.158,
-    -0.908
+    -0.903
    ],
    "median": [
     -0.029,
     -0.089,
-    -0.571
+    -0.568
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797987557331,
+   "title": "us lawmakers urge crypto banks to go post quantum in no fail mission",
+   "url": "https://cointelegraph.com/news/us-lawmakers-urge-crypto-banks-to-go-post-quantum-in-no-fail-mission",
+   "tone": "neutral"
+  },
   {
    "t": 1797983230175,
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
@@ -147,12 +153,6 @@
    "title": "eclipse wind down two years mainnet launch",
    "url": "https://cointelegraph.com/news/eclipse-wind-down-two-years-mainnet-launch",
    "tone": "neutral"
-  },
-  {
-   "t": 1797934618922,
-   "title": "us congress passes bill to ban prediction market bets war death",
-   "url": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
-   "tone": "bear"
   }
  ]
 }
