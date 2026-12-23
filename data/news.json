@@ -1,8 +1,8 @@
 {
- "asOf": 1798049784572,
+ "asOf": 1798053137851,
  "window": {
-  "from": 1792865784572,
-  "to": 1798049784572
+  "from": 1792869137851,
+  "to": 1798053137851
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 76,
+   "n": 77,
    "mean": [
     -0.088,
     0.055,
-    -0.22
+    -0.172
    ],
    "median": [
     -0.119,
@@ -29,7 +29,7 @@
    "up": [
     0.44,
     0.51,
-    0.54
+    0.55
    ]
   },
   "bear": {
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.038,
-    -0.144,
-    -0.824
+    -0.037,
+    -0.138,
+    -0.821
    ],
    "median": [
-    -0.029,
-    -0.084,
-    -0.48
+    -0.028,
+    -0.08,
+    -0.477
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798052675319,
+   "title": "crypto wallet cielo shut down months after trading bot acquisition",
+   "url": "https://cointelegraph.com/news/crypto-wallet-cielo-shut-down-months-after-trading-bot-acquisition",
+   "tone": "neutral"
+  },
   {
    "t": 1798049347550,
    "title": "zelenskyy signs ukraines crypto regulation taxation bill law",
@@ -86,12 +92,6 @@
    "t": 1798033879410,
    "title": "governments take services offline as ai hackers threaten christmas",
    "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798032903746,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
   },
   {
