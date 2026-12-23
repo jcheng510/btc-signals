@@ -541,6 +541,10 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
               <option value="5000000">$5M+</option>
             </select>
           </div>
+          <div class="whead"><label class="check"><input type="checkbox" id="whaleSound" checked> Whale sound</label>
+            <span><button class="btn sm" id="whaleSoundBuy" type="button">Buy ♪</button>
+            <button class="btn sm" id="whaleSoundSell" type="button">Sell ♪</button></span></div>
+          <p class="sub" id="whaleSoundState">Tap anywhere once to enable sound. Buy = rising chime, sell = falling, 3 whales = triple.</p>
           <div id="whaleBox" class="whales"></div>
           <h2>Headlines</h2>
           <div id="newsBox"></div>
@@ -655,6 +659,8 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
 
 <!-- ?v= busts the 10-minute Pages cache: an old engine.js lacks functions this page calls -->
 <script src="engine.js?v=20261222a"></script>
+<script src="whales.js"></script>
+<script src="whale-sound.js"></script>
 <script>
 // Backtest: replay the same rules on past candles, one trade at a time.
 const Backtest = (() => {
@@ -1211,6 +1217,21 @@ const Whales = (() => {
   // the panel reports.
   const WIN = 60e3, BIG = 1e6, FLOOR = 1e5;
   let recent = [], bursts = [];
+  const sound = typeof WhaleSound !== 'undefined' ? WhaleSound.create({ store }) : null;
+  const cluster = typeof WhaleCluster !== 'undefined' ? WhaleCluster.createDetector() : null;
+  if (sound) {
+    sound.seed(list.map(x => x.id));   // stored prints never replay
+    const state = () => { const el = $('whaleSoundState'); if (el) el.textContent = !sound.enabled ? 'Whale sound off.' : sound.unlocked ? 'Sound on · buy = rising chime · sell = falling · 3 whales = triple.' : 'Tap anywhere once to enable sound. Buy = rising chime, sell = falling, 3 whales = triple.'; };
+    const unlock = () => { sound.unlock(); state(); };
+    addEventListener('pointerdown', unlock, { once: true });
+    addEventListener('keydown', unlock, { once: true });
+    const tog = $('whaleSound');
+    if (tog) { tog.checked = sound.enabled; tog.addEventListener('change', () => { sound.setEnabled(tog.checked); state(); }); }
+    const tb = $('whaleSoundBuy'), ts2 = $('whaleSoundSell');
+    if (tb) tb.addEventListener('click', () => { sound.play('buy', 2e6); state(); });
+    if (ts2) ts2.addEventListener('click', () => { sound.play('sell', 2e6); state(); });
+    state();
+  }
   const min = () => +store.get(MIN, 250000);
   const usdTxt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : '$' + Math.round(v / 1e3) + 'k');
   const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1250,6 +1271,9 @@ const Whales = (() => {
   }
 
   function add(instId, px, usdv, side, ts, tradeId) {
+    // 3x$1M same-direction cluster (whales.js) -> triple chime below.
+    const clusterHit = !!(cluster && usdv >= 1e6 &&
+      cluster.add({ t: ts, usd: usdv, side, px, venue: instId, id: tradeId }).trigger);
     if (usdv >= FLOOR && px > 0) {
       recent.push({ t: ts, buy: side === 'buy', usd: usdv, px });
       recent = recent.filter(x => x.t >= ts - WIN);
@@ -1271,6 +1295,7 @@ const Whales = (() => {
     list = list.slice(0, 40);
     store.set(KEY, list);
     draw(id);
+    if (sound && sound.fresh(id, ts)) sound.play(side, usdv, clusterHit);
     const now = Date.now();
     if (store.get('btcsig.whalePush', false) && now - ts < 60e3 && usdv >= Math.max(min(), 5e5) && now - lastPush > 20e3) {
       lastPush = now;
