@@ -1,8 +1,8 @@
 {
- "asOf": 1798028382912,
+ "asOf": 1798031657410,
  "window": {
-  "from": 1792844382912,
-  "to": 1798028382912
+  "from": 1792847657410,
+  "to": 1798031657410
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 76,
    "mean": [
-    -0.08,
+    -0.078,
     0.068,
     -0.22
    ],
@@ -27,7 +27,7 @@
     0.075
    ],
    "up": [
-    0.45,
+    0.46,
     0.51,
     0.54
    ]
@@ -36,17 +36,17 @@
    "n": 121,
    "mean": [
     0.025,
-    -0.085,
+    -0.082,
     -0.5
    ],
    "median": [
     -0.027,
-    -0.045,
+    -0.032,
     0.066
    ],
    "up": [
     0.44,
-    0.47,
+    0.48,
     0.51
    ]
   },
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.039,
-    -0.154,
-    -0.844
+    -0.153,
+    -0.839
    ],
    "median": [
     -0.029,
-    -0.089,
-    -0.515
+    -0.087,
+    -0.513
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798030742167,
+   "title": "uae investor exit world liberty stake us probes",
+   "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798029292292,
+   "title": "ethereum devs pq orbit post quantum consensus upgrade",
+   "url": "https://cointelegraph.com/news/ethereum-devs-pq-orbit-post-quantum-consensus-upgrade",
+   "tone": "bull"
+  },
   {
    "t": 1798026384895,
    "title": "paribu 13 6 million hot wallet theft withdrawals",
@@ -141,18 +153,6 @@
    "title": "coindesk sale talk surfaces 3 years after bullish takeover",
    "url": "https://cointelegraph.com/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover",
    "tone": "bull"
-  },
-  {
-   "t": 1797951838310,
-   "title": "banks vs crypto ai quantum threats",
-   "url": "https://cointelegraph.com/news/banks-vs-crypto-ai-quantum-threats",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797948639386,
-   "title": "circle 300 million variational arc derivatives deal",
-   "url": "https://cointelegraph.com/news/circle-300-million-variational-arc-derivatives-deal",
-   "tone": "neutral"
   }
  ]
 }
