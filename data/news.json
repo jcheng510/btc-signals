@@ -1,8 +1,8 @@
 {
- "asOf": 1798006962271,
+ "asOf": 1798010127186,
  "window": {
-  "from": 1792822962271,
-  "to": 1798006962271
+  "from": 1792826127186,
+  "to": 1798010127186
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 74,
+   "n": 75,
    "mean": [
     -0.08,
     0.068,
-    -0.352
+    -0.276
    ],
    "median": [
     -0.119,
@@ -54,8 +54,8 @@
    "n": 1475,
    "mean": [
     -0.04,
-    -0.16,
-    -0.876
+    -0.158,
+    -0.87
    ],
    "median": [
     -0.029,
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798005978063,
+   "t": 1798009253172,
    "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
    "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
    "tone": "neutral"
