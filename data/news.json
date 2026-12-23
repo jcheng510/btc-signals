@@ -1,8 +1,8 @@
 {
- "asOf": 1798002884079,
+ "asOf": 1798006962271,
  "window": {
-  "from": 1792818884079,
-  "to": 1798002884079
+  "from": 1792822962271,
+  "to": 1798006962271
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.04,
-    -0.161,
-    -0.882
+    -0.16,
+    -0.876
    ],
    "median": [
     -0.029,
     -0.092,
-    -0.548
+    -0.544
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798005978063,
+   "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
+   "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798005442503,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1797999001890,
    "title": "governments take services offline as ai hackers threaten christmas",
@@ -87,18 +99,6 @@
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
    "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
    "tone": "bull"
-  },
-  {
-   "t": 1797982910757,
-   "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
-   "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797979282437,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1797975291757,
