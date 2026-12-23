@@ -1,8 +1,8 @@
 {
- "asOf": 1798020902420,
+ "asOf": 1798024408747,
  "window": {
-  "from": 1792836902420,
-  "to": 1798020902420
+  "from": 1792840408747,
+  "to": 1798024408747
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,11 +33,11 @@
    ]
   },
   "bear": {
-   "n": 120,
+   "n": 121,
    "mean": [
-    0.027,
+    0.025,
     -0.085,
-    -0.537
+    -0.5
    ],
    "median": [
     -0.027,
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.039,
-    -0.156,
-    -0.853
+    -0.04,
+    -0.155,
+    -0.849
    ],
    "median": [
     -0.029,
     -0.089,
-    -0.534
+    -0.515
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798023222915,
+   "title": "paris tokenized stock hub 2030 working group",
+   "url": "https://cointelegraph.com/news/paris-tokenized-stock-hub-2030-working-group",
+   "tone": "neutral"
+  },
   {
    "t": 1798017053646,
    "title": "china hardware sales crypto mining ban",
@@ -146,12 +152,6 @@
    "t": 1797946664654,
    "title": "stacks quantum resistant bitcoin transactions q1 2027",
    "url": "https://cointelegraph.com/news/stacks-quantum-resistant-bitcoin-transactions-q1-2027",
-   "tone": "neutral"
-  },
-  {
-   "t": 1797942326573,
-   "title": "russia pass bill prison illegal crypto mining",
-   "url": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining",
    "tone": "neutral"
   }
  ]
