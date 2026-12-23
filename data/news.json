@@ -1,8 +1,8 @@
 {
- "asOf": 1798013883792,
+ "asOf": 1798017356682,
  "window": {
-  "from": 1792829883792,
-  "to": 1798013883792
+  "from": 1792833356682,
+  "to": 1798017356682
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.04,
-    -0.158,
-    -0.864
+    -0.157,
+    -0.859
    ],
    "median": [
     -0.029,
     -0.089,
-    -0.541
+    -0.537
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798017053646,
+   "title": "china hardware sales crypto mining ban",
+   "url": "https://cointelegraph.com/news/china-hardware-sales-crypto-mining-ban",
+   "tone": "bear"
+  },
   {
    "t": 1798009253172,
    "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
@@ -147,12 +153,6 @@
    "title": "russia pass bill prison illegal crypto mining",
    "url": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining",
    "tone": "neutral"
-  },
-  {
-   "t": 1797939837387,
-   "title": "south korea bitmax sell 551 5 btc",
-   "url": "https://cointelegraph.com/news/south-korea-bitmax-sell-551-5-btc",
-   "tone": "bear"
   }
  ]
 }
