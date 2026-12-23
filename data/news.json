@@ -1,8 +1,8 @@
 {
- "asOf": 1797995770753,
+ "asOf": 1797999376248,
  "window": {
-  "from": 1792811770753,
-  "to": 1797995770753
+  "from": 1792815376248,
+  "to": 1797999376248
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 74,
    "mean": [
     -0.08,
-    0.074,
+    0.068,
     -0.352
    ],
    "median": [
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.039,
-    -0.159,
-    -0.892
+    -0.161,
+    -0.888
    ],
    "median": [
     -0.029,
-    -0.089,
+    -0.092,
     -0.554
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1797999001890,
+   "title": "governments take services offline as ai hackers threaten christmas",
+   "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
+   "tone": "neutral"
+  },
   {
    "t": 1797987557331,
    "title": "us lawmakers urge crypto banks to go post quantum in no fail mission",
@@ -147,12 +153,6 @@
    "title": "south korea bitmax sell 551 5 btc",
    "url": "https://cointelegraph.com/news/south-korea-bitmax-sell-551-5-btc",
    "tone": "bear"
-  },
-  {
-   "t": 1797936973436,
-   "title": "eclipse wind down two years mainnet launch",
-   "url": "https://cointelegraph.com/news/eclipse-wind-down-two-years-mainnet-launch",
-   "tone": "neutral"
   }
  ]
 }
