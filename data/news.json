@@ -1,8 +1,8 @@
 {
- "asOf": 1798107247116,
+ "asOf": 1798110808052,
  "window": {
-  "from": 1792923247116,
-  "to": 1798107247116
+  "from": 1792926808052,
+  "to": 1798110808052
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.034,
-    -0.138,
-    -0.82
+    -0.139,
+    -0.818
    ],
    "median": [
     -0.028,
-    -0.08,
+    -0.084,
     -0.5
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798110073469,
+   "title": "treasurys genius act rule stablecoin issuers 10b state oversight",
+   "url": "https://cointelegraph.com/news/treasurys-genius-act-rule-stablecoin-issuers-10b-state-oversight",
+   "tone": "neutral"
+  },
   {
    "t": 1798092121757,
    "title": "what happened in crypto today",
@@ -147,12 +153,6 @@
    "title": "paris tokenized stock hub 2030 working group",
    "url": "https://cointelegraph.com/news/paris-tokenized-stock-hub-2030-working-group",
    "tone": "neutral"
-  },
-  {
-   "t": 1798017053646,
-   "title": "china hardware sales crypto mining ban",
-   "url": "https://cointelegraph.com/news/china-hardware-sales-crypto-mining-ban",
-   "tone": "bear"
   }
  ]
 }
