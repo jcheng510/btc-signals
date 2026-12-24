@@ -1,8 +1,8 @@
 {
- "asOf": 1798132393799,
+ "asOf": 1798136160109,
  "window": {
-  "from": 1792948393799,
-  "to": 1798132393799
+  "from": 1792952160109,
+  "to": 1798136160109
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.035,
     -0.139,
-    -0.797
+    -0.792
    ],
    "median": [
     -0.027,
     -0.08,
-    -0.469
+    -0.468
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798135927169,
+   "title": "butter network urges users to revoke token approvals as exploit losses top 3 million",
+   "url": "https://cointelegraph.com/news/butter-network-urges-users-to-revoke-token-approvals-as-exploit-losses-top-3-million",
+   "tone": "bear"
+  },
   {
    "t": 1798118701727,
    "title": "what happened in crypto today",
@@ -147,12 +153,6 @@
    "title": "ethereum devs pq orbit post quantum consensus upgrade",
    "url": "https://cointelegraph.com/news/ethereum-devs-pq-orbit-post-quantum-consensus-upgrade",
    "tone": "bull"
-  },
-  {
-   "t": 1798026384895,
-   "title": "paribu 13 6 million hot wallet theft withdrawals",
-   "url": "https://cointelegraph.com/news/paribu-13-6-million-hot-wallet-theft-withdrawals",
-   "tone": "neutral"
   }
  ]
 }
