@@ -1,8 +1,8 @@
 {
- "asOf": 1798089300999,
+ "asOf": 1798093354942,
  "window": {
-  "from": 1792905300999,
-  "to": 1798089300999
+  "from": 1792909354942,
+  "to": 1798093354942
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,7 +36,7 @@
    "n": 121,
    "mean": [
     0.026,
-    -0.086,
+    -0.077,
     -0.5
    ],
    "median": [
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.035,
+    -0.034,
     -0.137,
-    -0.825
+    -0.824
    ],
    "median": [
     -0.028,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798092121757,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798088818732,
    "title": "over 70 of surveyed korean banks brokers eye stablecoin deals",
@@ -147,12 +153,6 @@
    "title": "china hardware sales crypto mining ban",
    "url": "https://cointelegraph.com/news/china-hardware-sales-crypto-mining-ban",
    "tone": "bear"
-  },
-  {
-   "t": 1798009253172,
-   "title": "crypto exchange paribu halts withdrawals after hot wallet incident",
-   "url": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
-   "tone": "neutral"
   }
  ]
 }
