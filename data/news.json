@@ -1,8 +1,8 @@
 {
- "asOf": 1798114768516,
+ "asOf": 1798118072059,
  "window": {
-  "from": 1792930768516,
-  "to": 1798114768516
+  "from": 1792934072059,
+  "to": 1798118072059
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -19,7 +19,7 @@
    "mean": [
     -0.088,
     0.055,
-    -0.165
+    -0.158
    ],
    "median": [
     -0.119,
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.034,
-    -0.14,
-    -0.816
+    -0.035,
+    -0.141,
+    -0.814
    ],
    "median": [
-    -0.027,
-    -0.085,
-    -0.493
+    -0.028,
+    -0.087,
+    -0.486
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798115835883,
+   "title": "russia sberbank bitcoin trading live",
+   "url": "https://cointelegraph.com/news/russia-sberbank-bitcoin-trading-live",
+   "tone": "neutral"
+  },
   {
    "t": 1798110073469,
    "title": "treasurys genius act rule stablecoin issuers 10b state oversight",
@@ -146,12 +152,6 @@
    "t": 1798026384895,
    "title": "paribu 13 6 million hot wallet theft withdrawals",
    "url": "https://cointelegraph.com/news/paribu-13-6-million-hot-wallet-theft-withdrawals",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798023222915,
-   "title": "paris tokenized stock hub 2030 working group",
-   "url": "https://cointelegraph.com/news/paris-tokenized-stock-hub-2030-working-group",
    "tone": "neutral"
   }
  ]
