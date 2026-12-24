@@ -1,8 +1,8 @@
 {
- "asOf": 1798072299430,
+ "asOf": 1798074909362,
  "window": {
-  "from": 1792888299430,
-  "to": 1798072299430
+  "from": 1792890909362,
+  "to": 1798074909362
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.034,
+    -0.035,
     -0.137,
-    -0.823
+    -0.824
    ],
    "median": [
-    -0.028,
+    -0.029,
     -0.077,
-    -0.493
+    -0.5
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798073668873,
+   "title": "megaport confirms 5 latitudesh servers compromised amid crypto theft reports",
+   "url": "https://cointelegraph.com/news/megaport-confirms-5-latitudesh-servers-compromised-amid-crypto-theft-reports",
+   "tone": "neutral"
+  },
   {
    "t": 1798060948314,
    "title": "what happened in crypto today",
@@ -147,12 +153,6 @@
    "title": "bitgo wins 100m ruling against galaxy digital over failed merger",
    "url": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
    "tone": "bull"
-  },
-  {
-   "t": 1797975291757,
-   "title": "vaneck tokenized money market fund stablecoin genius act",
-   "url": "https://cointelegraph.com/news/vaneck-tokenized-money-market-fund-stablecoin-genius-act",
-   "tone": "neutral"
   }
  ]
 }
