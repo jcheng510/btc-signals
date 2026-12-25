@@ -1,8 +1,8 @@
 {
- "asOf": 1798190110374,
+ "asOf": 1798193637075,
  "window": {
-  "from": 1793006110374,
-  "to": 1798190110374
+  "from": 1793009637075,
+  "to": 1798193637075
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 121,
    "mean": [
-    0.016,
+    0.017,
     -0.079,
     -0.437
    ],
@@ -45,7 +45,7 @@
     0.088
    ],
    "up": [
-    0.44,
+    0.45,
     0.47,
     0.52
    ]
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
+    -0.033,
     -0.129,
-    -0.735
+    -0.732
    ],
    "median": [
     -0.025,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798193354436,
+   "title": "uae investor exit world liberty stake us probes",
+   "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
+   "tone": "neutral"
+  },
   {
    "t": 1798189261919,
    "title": "bitcoin etfs 281m christmas reverse weekly losses",
