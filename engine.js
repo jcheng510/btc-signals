@@ -416,6 +416,24 @@ const Engine = (() => {
         ', open interest ' + (oiChg >= 0 ? '+' : '') + (oiChg * 100).toFixed(2) + '%, flow after it ' + (flip >= 0 ? '+' : '') + Math.round(flip * 100) + '%.',
     };
   }
+  // Score the calls the page has made, at the horizon each call was given. A call
+  // is right when the close at that horizon is on its side of the entry by more
+  // than the round trip costs, so a flat market does not count as a win.
+  function callScore({ calls = [], series = [], horizonMs = 864e5, thresh = 0.001 } = {}) {
+    const scored = [];
+    for (const c of calls) {
+      if (!c || !(c.px > 0) || !(c.side > 0 || c.side < 0)) continue;
+      const at = c.t + (c.horizonMs || horizonMs);
+      let px = null;
+      for (const x of series) if (x.t >= at) { px = x.c; break; }
+      if (!(px > 0)) continue;
+      const move = (px - c.px) / c.px * c.side;
+      scored.push({ ...c, px2: px, move, win: move >= thresh });
+    }
+    const n = scored.length;
+    return { n, wins: scored.filter(x => x.win).length, avg: n ? scored.reduce((a, x) => a + x.move, 0) / n : 0, scored };
+  }
+
   // How much to trust a wall, from what can be measured about it: how big it is
   // against the book's own median, how long it has stood, how many times it has
   // been pulled and re-placed, how much of it has been eaten, and how far away it
@@ -469,6 +487,6 @@ const Engine = (() => {
       tier, winMs,
     };
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, wallTrust, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, wallTrust, callScore, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
