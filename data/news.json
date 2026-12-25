@@ -1,8 +1,8 @@
 {
- "asOf": 1798193637075,
+ "asOf": 1798197168932,
  "window": {
-  "from": 1793009637075,
-  "to": 1798193637075
+  "from": 1793013168932,
+  "to": 1798197168932
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,25 +53,25 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.033,
-    -0.129,
-    -0.732
+    -0.032,
+    -0.127,
+    -0.729
    ],
    "median": [
     -0.025,
-    -0.068,
+    -0.065,
     -0.4
    ],
    "up": [
     0.47,
     0.46,
-    0.41
+    0.42
    ]
   }
  },
  "now": [
   {
-   "t": 1798193354436,
+   "t": 1798195354013,
    "title": "uae investor exit world liberty stake us probes",
    "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
    "tone": "neutral"
