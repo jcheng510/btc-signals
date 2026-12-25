@@ -1,8 +1,8 @@
 {
- "asOf": 1798179769083,
+ "asOf": 1798182921873,
  "window": {
-  "from": 1792995769083,
-  "to": 1798179769083
+  "from": 1792998921873,
+  "to": 1798182921873
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.034,
-    -0.132,
-    -0.746
+    -0.131,
+    -0.742
    ],
    "median": [
     -0.027,
-    -0.072,
-    -0.412
+    -0.071,
+    -0.405
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798181609013,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798135927169,
    "title": "butter network urges users to revoke token approvals as exploit losses top 3 million",
@@ -110,12 +116,6 @@
    "t": 1798073668873,
    "title": "megaport confirms 5 latitudesh servers compromised amid crypto theft reports",
    "url": "https://cointelegraph.com/news/megaport-confirms-5-latitudesh-servers-compromised-amid-crypto-theft-reports",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798052675319,
-   "title": "crypto wallet cielo shut down months after trading bot acquisition",
-   "url": "https://cointelegraph.com/news/crypto-wallet-cielo-shut-down-months-after-trading-bot-acquisition",
    "tone": "neutral"
   }
  ]
