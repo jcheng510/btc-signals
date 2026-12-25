@@ -1,8 +1,8 @@
 {
- "asOf": 1798204420731,
+ "asOf": 1798208041429,
  "window": {
-  "from": 1793020420731,
-  "to": 1798204420731
+  "from": 1793024041429,
+  "to": 1798208041429
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 79,
+   "n": 78,
    "mean": [
-    -0.088,
-    0.055,
-    -0.158
+    -0.101,
+    0.045,
+    -0.165
    ],
    "median": [
     -0.119,
@@ -28,16 +28,16 @@
    ],
    "up": [
     0.44,
-    0.51,
+    0.5,
     0.54
    ]
   },
   "bear": {
-   "n": 121,
+   "n": 120,
    "mean": [
-    0.017,
-    -0.091,
-    -0.437
+    0.01,
+    -0.096,
+    -0.445
    ],
    "median": [
     -0.027,
@@ -45,7 +45,7 @@
     0.088
    ],
    "up": [
-    0.45,
+    0.44,
     0.46,
     0.52
    ]
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
-    -0.124,
-    -0.724
+    -0.031,
+    -0.122,
+    -0.722
    ],
    "median": [
-    -0.025,
-    -0.064,
+    -0.024,
+    -0.063,
     -0.4
    ],
    "up": [
@@ -71,6 +71,18 @@
  },
  "now": [
   {
+   "t": 1798207245840,
+   "title": "coinbase christmas day exploit user funds safe",
+   "url": "https://cointelegraph.com/news/coinbase-christmas-day-exploit-user-funds-safe",
+   "tone": "bear"
+  },
+  {
+   "t": 1798205618869,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
    "t": 1798195354013,
    "title": "uae investor exit world liberty stake us probes",
    "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
@@ -81,12 +93,6 @@
    "title": "bitcoin etfs 281m christmas reverse weekly losses",
    "url": "https://cointelegraph.com/news/bitcoin-etfs-281m-christmas-reverse-weekly-losses",
    "tone": "bear"
-  },
-  {
-   "t": 1798181609013,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1798135927169,
@@ -117,12 +123,6 @@
    "title": "singapore police tether recover 38m in stolen crypto in 6 hours",
    "url": "https://cointelegraph.com/news/singapore-police-tether-recover-38m-in-stolen-crypto-in-6-hours",
    "tone": "neutral"
-  },
-  {
-   "t": 1798076420813,
-   "title": "evernode to shut down and relaunch after hack warns against buying evr",
-   "url": "https://cointelegraph.com/news/evernode-to-shut-down-and-relaunch-after-hack-warns-against-buying-evr",
-   "tone": "bear"
   }
  ]
 }
