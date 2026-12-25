@@ -1,8 +1,8 @@
 {
- "asOf": 1798236773022,
+ "asOf": 1798240326131,
  "window": {
-  "from": 1793052773022,
-  "to": 1798236773022
+  "from": 1793056326131,
+  "to": 1798240326131
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 121,
    "mean": [
-    0.013,
+    0.011,
     -0.095,
     -0.427
    ],
@@ -54,8 +54,8 @@
    "n": 1475,
    "mean": [
     -0.031,
-    -0.122,
-    -0.715
+    -0.121,
+    -0.714
    ],
    "median": [
     -0.023,
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798235549456,
+   "t": 1798237692379,
    "title": "lido operator launchnodes exit ethereum validators security breach",
    "url": "https://cointelegraph.com/news/lido-operator-launchnodes-exit-ethereum-validators-security-breach",
    "tone": "bear"
@@ -110,12 +110,6 @@
    "t": 1798115835883,
    "title": "russia sberbank bitcoin trading live",
    "url": "https://cointelegraph.com/news/russia-sberbank-bitcoin-trading-live",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798110073469,
-   "title": "treasurys genius act rule stablecoin issuers 10b state oversight",
-   "url": "https://cointelegraph.com/news/treasurys-genius-act-rule-stablecoin-issuers-10b-state-oversight",
    "tone": "neutral"
   }
  ]
