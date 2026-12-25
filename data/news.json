@@ -1,8 +1,8 @@
 {
- "asOf": 1798161309539,
+ "asOf": 1798165155288,
  "window": {
-  "from": 1792977309539,
-  "to": 1798161309539
+  "from": 1792981155288,
+  "to": 1798165155288
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -37,7 +37,7 @@
    "mean": [
     0.02,
     -0.071,
-    -0.432
+    -0.431
    ],
    "median": [
     -0.027,
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.035,
-    -0.138,
-    -0.768
+    -0.137,
+    -0.763
    ],
    "median": [
     -0.027,
-    -0.08,
+    -0.077,
     -0.435
    ],
    "up": [
@@ -134,12 +134,6 @@
    "t": 1798046416467,
    "title": "occ weighs easing stablecoin requirements genius act rollout",
    "url": "https://cointelegraph.com/news/occ-weighs-easing-stablecoin-requirements-genius-act-rollout",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798033879410,
-   "title": "governments take services offline as ai hackers threaten christmas",
-   "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
    "tone": "neutral"
   }
  ]
