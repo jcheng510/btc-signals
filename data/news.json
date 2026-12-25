@@ -1,8 +1,8 @@
 {
- "asOf": 1798233152231,
+ "asOf": 1798236773022,
  "window": {
-  "from": 1793049152231,
-  "to": 1798233152231
+  "from": 1793052773022,
+  "to": 1798236773022
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,12 +35,12 @@
   "bear": {
    "n": 121,
    "mean": [
-    0.009,
+    0.013,
     -0.095,
     -0.427
    ],
    "median": [
-    -0.029,
+    -0.027,
     -0.052,
     0.088
    ],
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
-    -0.124,
-    -0.717
+    -0.031,
+    -0.122,
+    -0.715
    ],
    "median": [
     -0.023,
-    -0.063,
-    -0.404
+    -0.062,
+    -0.402
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798235549456,
+   "title": "lido operator launchnodes exit ethereum validators security breach",
+   "url": "https://cointelegraph.com/news/lido-operator-launchnodes-exit-ethereum-validators-security-breach",
+   "tone": "bear"
+  },
   {
    "t": 1798207245840,
    "title": "coinbase christmas day exploit user funds safe",
