@@ -1007,6 +1007,19 @@ const store = {
 const HL = body => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const K = a => a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).filter(x => isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c));
 let R = null, D = null, lastSide = null, whyOpen = false, watchOpen = false;
+// The page's own calls, kept so it can say how they went instead of asking for
+// trust. A call is logged when the side changes, never on every tick.
+const CALLS = store.get('btcsig.calls', []);
+const CALL_H = { day: 4, swing: 24, long: 72, trend: 48 };
+function logCall() {
+  if (!R || !(R.side > 0 || R.side < 0) || !(R.price > 0)) return false;
+  if (R.side === lastSide) return false;
+  lastSide = R.side;
+  CALLS.push({ t: Date.now(), side: R.side, px: R.price, style: STYLE, horizonMs: (CALL_H[STYLE] || 24) * 36e5 });
+  if (CALLS.length > 300) CALLS.splice(0, CALLS.length - 300);
+  store.set('btcsig.calls', CALLS);
+  return true;
+}
 
 const TF = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5, '1mo': 2592e6 };
 // The venue names the month bar "1M" and the minute bar "1m", so a month gets its own key.
@@ -1736,6 +1749,16 @@ function render() {
       ? '<b style="color:#ff6b8a">New longs in the last minute</b> ' + (FR.long ? usd(FR.long.usd) + ' from ' + f0(FR.long.px) + ', liquidated at ' + f0(FR.long.liq) : 'none') +
         ' · <b style="color:#3ddc97">New shorts</b> ' + (FR.short ? usd(FR.short.usd) + ' from ' + f0(FR.short.px) + ', liquidated at ' + f0(FR.short.liq) : 'none') + ' · ' + FRESH_TIER + '×'
       : 'No prints in the last minute from the feeds this device can reach.';
+  }
+  // What the calls kept on this device did at the horizon each one was given.
+  const planBox = $('plan');
+  if (planBox && CALLS.length) {
+    const sc = Engine.callScore({ calls: CALLS, series: C['1h'] || [] });
+    const hrs = sc.n ? Math.round(sc.scored.reduce((a, c) => a + (c.horizonMs || 864e5), 0) / sc.n / 36e5) : 0;
+    planBox.append(el('div', 'sub', sc.n
+      ? 'Last ' + sc.n + ' calls on this device · ' + sc.wins + ' right (' + Math.round(sc.wins / sc.n * 100) + '%) · average ' +
+        (sc.avg >= 0 ? '+' : '') + (sc.avg * 100).toFixed(2) + '% after ' + hrs + 'h, fees included'
+      : CALLS.length + (CALLS.length === 1 ? ' call kept · not old enough' : ' calls kept · none old enough') + ' to score yet'));
   }
 }
 
@@ -2892,7 +2915,7 @@ let btAuto = setInterval(() => {
 
 let deepAsked = false;
 async function tick() {
-  try { await load(); BnBook.load(); render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
+  try { await load(); BnBook.load(); render(); if (logCall()) render(); if (!deepAsked) { deepAsked = true; setTimeout(loadDeepMap, 2500); }
     // Nothing saved yet? Run one in the background so the card is never blank.
  $('dot').className = 'live on'; $('status').textContent = 'Live · ' + (VENUE[SRC] || 'Hyperliquid') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   catch (e) { $('dot').className = 'live err'; $('status').textContent = D && R ? 'Reconnecting…' : "Can't reach the exchange. Trying again in 15 seconds."; }

@@ -179,6 +179,24 @@ assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
 assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
 assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
 
+// Call history: a call is scored at its own horizon against the candle that
+// closes there, and a flat move is not a win.
+{
+  const h = 4 * 36e5;
+  const series = [{ t: 0, c: 100 }, { t: h, c: 103 }, { t: 2 * h, c: 99 }, { t: 3 * h, c: 99 }];
+  const sc = Engine.callScore({ calls: [
+    { t: 0, side: 1, px: 100, horizonMs: h },
+    { t: 0, side: -1, px: 100, horizonMs: h },
+    { t: 2 * h, side: 1, px: 99, horizonMs: h },
+    { t: 9 * h, side: 1, px: 99, horizonMs: h },
+  ], series, horizonMs: h });
+  assert.strictEqual(sc.n, 3, 'the call with no candle at its horizon is not scored');
+  assert.strictEqual(sc.wins, 1, 'only the long into 103 wins');
+  assert.ok(sc.avg < 0.02 && sc.avg > -0.03, 'average is the mean of the scored moves');
+  assert.ok(!sc.scored[2].win, 'a flat close is not a win');
+  assert.strictEqual(Engine.callScore({ calls: [], series }).n, 0);
+}
+
 // Wall trust: a big wall that has stood for a while scores higher than a small
 // one that keeps coming back and is being eaten.
 {
