@@ -1,8 +1,8 @@
 {
- "asOf": 1798201129980,
+ "asOf": 1798204420731,
  "window": {
-  "from": 1793017129980,
-  "to": 1798201129980
+  "from": 1793020420731,
+  "to": 1798204420731
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,17 +36,17 @@
    "n": 121,
    "mean": [
     0.017,
-    -0.079,
+    -0.091,
     -0.437
    ],
    "median": [
     -0.027,
-    -0.045,
+    -0.052,
     0.088
    ],
    "up": [
     0.45,
-    0.47,
+    0.46,
     0.52
    ]
   },
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.126,
-    -0.726
+    -0.124,
+    -0.724
    ],
    "median": [
     -0.025,
-    -0.065,
+    -0.064,
     -0.4
    ],
    "up": [
@@ -123,12 +123,6 @@
    "title": "evernode to shut down and relaunch after hack warns against buying evr",
    "url": "https://cointelegraph.com/news/evernode-to-shut-down-and-relaunch-after-hack-warns-against-buying-evr",
    "tone": "bear"
-  },
-  {
-   "t": 1798073668873,
-   "title": "megaport confirms 5 latitudesh servers compromised amid crypto theft reports",
-   "url": "https://cointelegraph.com/news/megaport-confirms-5-latitudesh-servers-compromised-amid-crypto-theft-reports",
-   "tone": "neutral"
   }
  ]
 }
