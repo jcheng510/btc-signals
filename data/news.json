@@ -1,8 +1,8 @@
 {
- "asOf": 1798208041429,
+ "asOf": 1798211623715,
  "window": {
-  "from": 1793024041429,
-  "to": 1798208041429
+  "from": 1793027623715,
+  "to": 1798211623715
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,12 +35,12 @@
   "bear": {
    "n": 120,
    "mean": [
-    0.01,
+    0.007,
     -0.096,
     -0.445
    ],
    "median": [
-    -0.027,
+    -0.029,
     -0.052,
     0.088
    ],
@@ -54,11 +54,11 @@
    "n": 1475,
    "mean": [
     -0.031,
-    -0.122,
-    -0.722
+    -0.123,
+    -0.721
    ],
    "median": [
-    -0.024,
+    -0.023,
     -0.063,
     -0.4
    ],
@@ -116,12 +116,6 @@
    "t": 1798088818732,
    "title": "over 70 of surveyed korean banks brokers eye stablecoin deals",
    "url": "https://cointelegraph.com/news/over-70-of-surveyed-korean-banks-brokers-eye-stablecoin-deals",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798081049847,
-   "title": "singapore police tether recover 38m in stolen crypto in 6 hours",
-   "url": "https://cointelegraph.com/news/singapore-police-tether-recover-38m-in-stolen-crypto-in-6-hours",
    "tone": "neutral"
   }
  ]
