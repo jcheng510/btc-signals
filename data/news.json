@@ -1,8 +1,8 @@
 {
- "asOf": 1798158728253,
+ "asOf": 1798161309539,
  "window": {
-  "from": 1792974728253,
-  "to": 1798158728253
+  "from": 1792977309539,
+  "to": 1798161309539
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,11 +33,11 @@
    ]
   },
   "bear": {
-   "n": 122,
+   "n": 123,
    "mean": [
     0.02,
     -0.071,
-    -0.477
+    -0.432
    ],
    "median": [
     -0.027,
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.035,
-    -0.139,
-    -0.772
+    -0.138,
+    -0.768
    ],
    "median": [
-    -0.028,
+    -0.027,
     -0.08,
-    -0.445
+    -0.435
    ],
    "up": [
     0.47,
@@ -141,18 +141,6 @@
    "title": "governments take services offline as ai hackers threaten christmas",
    "url": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
    "tone": "neutral"
-  },
-  {
-   "t": 1798030742167,
-   "title": "uae investor exit world liberty stake us probes",
-   "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798029292292,
-   "title": "ethereum devs pq orbit post quantum consensus upgrade",
-   "url": "https://cointelegraph.com/news/ethereum-devs-pq-orbit-post-quantum-consensus-upgrade",
-   "tone": "bull"
   }
  ]
 }
