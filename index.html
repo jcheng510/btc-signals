@@ -1546,6 +1546,13 @@ function planTp(p) {
   return p.flipAt ? { px: p.flipAt, from: 'flip' } : null;
 }
 
+// A saved call was written before the ladder existed, so it is built here too.
+function ladderRow(plan) {
+  const l = plan.ladder || Engine.ladderFor(plan);
+  if (!l || l.length < 2) return;
+  $('plan').append(el('div', 'sub', 'Thirds: ' + l.map(f0).join(' · ') + ' · stop stays at ' + f0(plan.stop)));
+}
+
 function render() {
   const { price, score, side, plan, factors, up, dn, ind, hedge } = R;
   $('price').textContent = '$' + Engine.fmt(price, 0);
@@ -1576,6 +1583,7 @@ function render() {
       cell('tgt', 'Take profit', tp ? f0(tp.px) : '—',
         tp ? tpPct + ' · ' + (tp.from === 'you' ? 'yours' : tp.from === 'cluster' ? usd(tp.usd) + ' cluster' : tp.from === 'wall' ? usd(tp.usd) + ' wall' : plan.cross ? 'the 20 cross' : 'the score flip') : 'no cluster on the way');
       cell('', 'Move so far', ((R.price - plan.crossPx) / plan.crossPx * 100).toFixed(1) + '%', 'from ' + f0(plan.crossPx));
+      if (!plan.open) ladderRow(plan);
     }
     const past = pastCalls();
     {
@@ -1601,6 +1609,7 @@ function render() {
     cell('stop', 'Stop', f0(plan.stop), pct(plan.stop));
     cell('tgt', 'Exit 1', f0(plan.t1), plan.rr1.toFixed(1) + 'R · ' + pct(plan.t1));
     cell('tgt', 'Exit 2', f0(plan.t2), plan.rr2.toFixed(1) + 'R · ' + pct(plan.t2));
+    ladderRow(plan);
   } else {
     const d = el('div', 'wait');
     d.append(el('b', '', 'No trade'), el('span', '', (R.hold || 'The signals disagree') + '.'), el('small', '', 'A call shows up here the moment they line up.'));
