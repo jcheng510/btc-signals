@@ -269,7 +269,8 @@ const Engine = (() => {
       const z2 = big.find(px => s * (px - t1) > a && Math.abs(px - entry) <= 10 * risk);
       const t2 = z2 != null ? z2 - s * TP_IN * a : t1 + s * 1.5 * risk;
       const better = e20;
-      return { side: s, entry, stop, t1, t2, risk, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
+      const ladder = ladderFor({ side: s, entry, risk });
+      return { side: s, entry, stop, t1, t2, risk, ladder, rr1: Math.abs(t1 - entry) / risk, rr2: Math.abs(t2 - entry) / risk,
         better: s * (entry - better) > 0.2 * a ? better : null, t1FromZone: zs[0] != null, t1FromWall };
     };
     let plan = side ? mkPlan(side) : null;
@@ -277,7 +278,9 @@ const Engine = (() => {
       const sm = D.stopMult || cfg.stopMult, from = trend.crossPx, stop = from - side * sm * a;
       const late = Math.abs(price - from) > sm * a, live = late || side * (price - stop) <= 0 ? price - side * sm * a : stop;
       const sb = stopBeyond({ side, price, stop: live, up, dn, atr: a });
-      plan = { side, entry: price, stop: sb.stop, t1: null, t2: null, risk: Math.abs(price - sb.stop), trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late, stopMoved: sb.level };
+      const risk = Math.abs(price - sb.stop);
+      const ladder = ladderFor({ side, entry: price, risk });
+      plan = { side, entry: price, stop: sb.stop, t1: null, t2: null, risk, ladder, trend: true, since: trend.since, crossPx: from, flipAt: trend.flipAt, late, stopMoved: sb.level };
     }
     const nearUp = up.slice().sort((x, y) => Math.abs(x.px - price) - Math.abs(y.px - price))[0];
     const nearDn = dn.slice().sort((x, y) => Math.abs(x.px - price) - Math.abs(y.px - price))[0];
@@ -439,6 +442,12 @@ const Engine = (() => {
   // been pulled and re-placed, how much of it has been eaten, and how far away it
   // sits. Every term is a count or a ratio, so the score moves for a reason a
   // person can check on the row it sits on.
+  // Three fills instead of one: the full size is only reached if price comes back
+  // to you, and the stop stays where it was.
+  function ladderFor({ side = 0, entry = 0, risk = 0 } = {}) {
+    return risk > 0 ? [entry, entry - side * 0.4 * risk, entry - side * 0.8 * risk] : [entry];
+  }
+
   function wallTrust({ usd = 0, floor = 0, ageMs = 0, flickers = 1, eatenFrac = 0, distPct = 0 } = {}) {
     const ratio = floor > 0 ? usd / floor : 1;
     let s = 50;
@@ -487,6 +496,6 @@ const Engine = (() => {
       tier, winMs,
     };
   }
-  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, wallTrust, callScore, planFor: (R, s) => R.planFor(s) };
+  return { analyze, grade, fmt, ema, liqItems, walls, STYLES, watchFlags, zoneOdds, stopBeyond, sweepAt, TP_IN, pull, freshLevels, trap, wallAhead, wallTrust, callScore, ladderFor, planFor: (R, s) => R.planFor(s) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

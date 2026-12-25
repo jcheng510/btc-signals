@@ -179,6 +179,13 @@ assert.strictEqual(TH.target.px, 95, 'target is the cluster below');
 assert.strictEqual(Engine.trap({ k: flat, oi: oiUp, cvd: cvdBuy, up: ups, dn: [], price: 101 }), null);
 assert.strictEqual(Engine.trap({ k: flat.slice(0, 5) }), null);
 
+// The entry ladder: three fills, the last two better, mirrored for a short.
+{
+  assert.deepStrictEqual(Engine.ladderFor({ side: 1, entry: 100, risk: 10 }), [100, 96, 92]);
+  assert.deepStrictEqual(Engine.ladderFor({ side: -1, entry: 100, risk: 10 }), [100, 104, 108]);
+  assert.deepStrictEqual(Engine.ladderFor({ side: 1, entry: 100, risk: 0 }), [100]);
+}
+
 // Call history: a call is scored at its own horizon against the candle that
 // closes there, and a flat move is not a win.
 {
