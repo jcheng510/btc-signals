@@ -1,8 +1,8 @@
 {
- "asOf": 1798323120851,
+ "asOf": 1798326701143,
  "window": {
-  "from": 1793139120851,
-  "to": 1798323120851
+  "from": 1793142701143,
+  "to": 1798326701143
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,16 +55,16 @@
    "mean": [
     -0.03,
     -0.119,
-    -0.719
+    -0.72
    ],
    "median": [
     -0.02,
-    -0.059,
-    -0.412
+    -0.061,
+    -0.421
    ],
    "up": [
     0.47,
-    0.47,
+    0.46,
     0.42
    ]
   }
@@ -86,12 +86,6 @@
    "t": 1798205618869,
    "title": "what happened in crypto today",
    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798195354013,
-   "title": "uae investor exit world liberty stake us probes",
-   "url": "https://cointelegraph.com/news/uae-investor-exit-world-liberty-stake-us-probes",
    "tone": "neutral"
   }
  ]
