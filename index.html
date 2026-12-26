@@ -186,6 +186,15 @@ h1{margin:0;font-size:18px;font-weight:700}
 .wburst.buy b{color:var(--up)} .wburst.sell b{color:var(--down)}
 .wburst span{color:var(--text)}
 .wburst i{font-style:normal;color:var(--muted);flex-basis:100%;font-size:12px}
+.wdots{letter-spacing:2px;font-size:10px}
+.frtrack{display:flex;align-items:center;gap:7px;padding:3px 2px;font-size:12.5px}
+.frtrack .arr{font-size:11px}
+.frtrack .lane{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.05)}
+.frtrack .zone{position:absolute;top:0;height:8px;border-radius:4px}
+.frtrack .dot{position:absolute;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%)}
+.frtrack .x{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#ff5d6c;line-height:1}
+.frtrack .cur{position:absolute;top:-2px;width:2px;height:12px;background:var(--text);transform:translateX(-50%)}
+.frtrack .usd{font-weight:600;min-width:52px;text-align:right}
 #book .leg{font-size:12.5px}
 #book .bwarn{font-size:12.5px}
 .chartcard{grid-column:1;grid-row:1;min-height:320px}
@@ -1208,6 +1217,15 @@ function liveCvdTrade(ts, usdv, buy, px) { const b = Math.floor(ts / 3e5) * 3e5,
   if (px > 0) { LIVE.fresh.push({ t: ts, px, usd: usdv, buy }); if (LIVE.fresh.length > 4000) LIVE.fresh.splice(0, LIVE.fresh.length - 4000); } }
 const FRESH_TIER = 25;
 const freshLevels = (winMs = 6e4) => Engine.freshLevels(LIVE.fresh, { tier: FRESH_TIER, winMs, now: Date.now() });
+// How a fresh position is drawn on the chart, as pure numbers so the tests can
+// pin them: the band between entry and liquidation fills harder the bigger the
+// position is next to the other side, and the glow around the entry line grows
+// with the leverage tier, so 25x reads as danger without a word on the chart.
+function freshMarkGeom(s, tier, maxUsd) {
+  if (!s || !(s.usd > 0) || !(s.px > 0) || !(s.liq > 0)) return null;
+  const f = Math.min(1, s.usd / (maxUsd || s.usd));
+  return { f, zoneAlpha: 0.05 + 0.09 * f, glow: 4 + (tier / 25) * 8, distPct: Math.abs(s.liq - s.px) / s.px * 100 };
+}
 // Merge the saved history with what this page collected live
 function series(kind, key) {
   const hist = (DJ && DJ[kind] && DJ[kind][key]) || [];
@@ -1258,6 +1276,7 @@ const Whales = (() => {
     const verdict = withIt ? 'Price is going with it.' : Math.abs(move) < 0.0005 ? 'Absorbed: someone is on the other side.' : 'Only partly absorbed.';
     return '<div class="wburst ' + (b.buy ? 'buy' : 'sell') + '">' +
       '<b>Whales ' + (b.buy ? 'buying' : 'selling') + ' ' + usdTxt(b.usd) + '</b>' +
+      '<span class="wdots" aria-hidden="true" style="color:' + (b.buy ? '#3ddc97' : '#ff6b8a') + '">' + '●'.repeat(Math.max(1, Math.min(8, b.n))) + '</span>' +
       '<span>' + b.n + ' prints in ' + Math.max(1, Math.round(b.span / 1000)) + 's · price ' + pct + '</span>' +
       '<i>' + verdict + '</i></div>';
   }
@@ -1760,11 +1779,27 @@ function render() {
   if (FLASHING) { clearTimeout(FLASH_T); FLASH_T = setTimeout(draw, 120); }
   checkAlerts();
   if ($('fresh')) {
+    // The same positions as the chart markers, as two visual tracks on one
+    // shared price scale: ▲/▼ entry dot, shaded run to the ✕ liquidation, a
+    // white tick for the live price, and the size as the only number. The full
+    // prices are one hover away on the chart itself.
     const FR = freshLevels();
-    $('fresh').innerHTML = FR.long || FR.short
-      ? '<b style="color:#ff6b8a">New longs in the last minute</b> ' + (FR.long ? usd(FR.long.usd) + ' from ' + f0(FR.long.px) + ', liquidated at ' + f0(FR.long.liq) : 'none') +
-        ' · <b style="color:#3ddc97">New shorts</b> ' + (FR.short ? usd(FR.short.usd) + ' from ' + f0(FR.short.px) + ', liquidated at ' + f0(FR.short.liq) : 'none') + ' · ' + FRESH_TIER + '×'
-      : 'No prints in the last minute from the feeds this device can reach.';
+    if (FR.long || FR.short) {
+      const vs = [R.price]; for (const s of [FR.long, FR.short]) if (s) vs.push(s.px, s.liq);
+      const d0 = Math.min(...vs), d1 = Math.max(...vs), P = v => ((v - d0) / ((d1 - d0) || 1) * 100).toFixed(1) + '%';
+      const mx = Math.max((FR.long && FR.long.usd) || 0, (FR.short && FR.short.usd) || 0) || 1;
+      const lane = (s, up) => {
+        if (!s) return '';
+        const g = freshMarkGeom(s, FR.tier, mx), col = up ? '#3ddc97' : '#ff6b8a';
+        return '<div class="frtrack"><span class="arr" style="color:' + col + '">' + (up ? '▲' : '▼') + '</span>' +
+          '<span class="lane"><span class="zone" style="left:' + P(Math.min(s.px, s.liq)) + ';width:' + Math.abs((s.liq - s.px) / ((d1 - d0) || 1) * 100).toFixed(1) + '%;background:' + (up ? 'rgba(61,220,151,' : 'rgba(255,107,138,') + g.zoneAlpha * 3 + ');box-shadow:0 0 ' + g.glow + 'px ' + (up ? 'rgba(61,220,151,.45)' : 'rgba(255,107,138,.45)') + '"></span>' +
+          '<span class="dot" style="left:' + P(s.px) + ';background:' + col + '"></span>' +
+          '<span class="x" style="left:' + P(s.liq) + '">✕</span>' +
+          '<span class="cur" style="left:' + P(R.price) + '"></span></span>' +
+          '<span class="usd num">' + usd(s.usd) + '</span></div>';
+      };
+      $('fresh').innerHTML = lane(FR.long, true) + lane(FR.short, false);
+    } else $('fresh').textContent = 'No prints in the last minute from the feeds this device can reach.';
   }
   // What the calls kept on this device did at the horizon each one was given.
   const planBox = $('plan');
@@ -1925,6 +1960,11 @@ function draw() {
     lo = Math.min(...vis.map(c => c.l), R.price); hi = Math.max(...vis.map(c => c.h), R.price);
     const p = R.plan, tp = p ? planTp(p) : null;
     if (p) for (const v of [p.stop, tp && tp.px, p.t1, p.flipAt, p.entry]) if (v && Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    // Fresh-position entries and liquidations join the fit too, so their chart
+    // markers are on screen instead of clipped when a 25x liquidation level
+    // sits past the visible candles.
+    const FRfit = freshLevels();
+    for (const s of [FRfit.long, FRfit.short]) if (s) for (const v of [s.px, s.liq]) if (Math.abs(v - R.price) < (hi - lo) * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   } else { lo = V.lo; hi = V.hi; }
   V.cur = { lo, hi, cw, plotW, axisX, ax, w, h, top, bot };
@@ -2151,12 +2191,41 @@ function draw() {
   const lbStep = Math.max(1, Math.ceil((long ? 90 : 75) / cw));
   for (let i = Math.ceil(start / lbStep) * lbStep; i < Math.min(k.length, start + V.n); i += lbStep) if (i >= 0 && X(i) > 25 && X(i) < plotW - 25) x.fillText(fmtT(k[i].t), X(i), h - 8);
   $('range').textContent = f0(lo) + ' – ' + f0(hi);
-  // The newest positions, and where they get liquidated. Ticks sit on the right
-  // edge so they never cover a candle.
+  // The newest positions, drawn not written. Each one is a solid entry line
+  // with a ▲/▼ dot at the right edge (green for a long, rose for a short), a
+  // dashed liquidation line with a ✕ where the position dies, and the band
+  // between them shaded. The band fills harder the bigger the position is,
+  // and the glow around the entry line scales with the leverage tier, so the
+  // 25x danger reads without a word on the chart. The numbers live in the
+  // hover box (showInfo) and in the tracks under the Watch heading.
   const FR = freshLevels();
-  const tick = (px, col) => { if (!(px >= lo && px <= hi)) return; x.strokeStyle = col; x.lineWidth = 2; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(plotW - 54, y(px)); x.lineTo(plotW, y(px)); x.stroke(); x.setLineDash([]); };
-  if (FR.long) tick(FR.long.liq, 'rgba(255,93,108,.85)');
-  if (FR.short) tick(FR.short.liq, 'rgba(47,208,138,.85)');
+  const fmax = Math.max((FR.long && FR.long.usd) || 0, (FR.short && FR.short.usd) || 0) || 1;
+  const freshMark = (s, up) => {
+    const g = freshMarkGeom(s, FR.tier, fmax); if (!g) return;
+    const col = up ? '#3ddc97' : '#ff6b8a', yE = y(s.px), yL = y(s.liq);
+    if (s.px >= lo && s.px <= hi && s.liq >= lo && s.liq <= hi) {
+      x.fillStyle = up ? `rgba(61,220,151,${g.zoneAlpha})` : `rgba(255,107,138,${g.zoneAlpha})`;
+      x.fillRect(0, Math.min(yE, yL), plotW, Math.abs(yL - yE));
+    }
+    if (s.px >= lo && s.px <= hi) {
+      x.save(); x.shadowColor = col; x.shadowBlur = g.glow;
+      x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.moveTo(0, yE); x.lineTo(plotW, yE); x.stroke();
+      x.restore();
+      x.fillStyle = col; x.beginPath(); x.arc(plotW - 16, yE, 7, 0, 7); x.fill();
+      x.fillStyle = '#0b0818'; x.font = '700 8px ' + css('--sans'); x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(up ? '▲' : '▼', plotW - 16, yE + 0.5);
+      x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    }
+    if (s.liq >= lo && s.liq <= hi) {
+      x.strokeStyle = 'rgba(255,93,108,.9)'; x.lineWidth = 1.6; x.setLineDash([5, 4]);
+      x.beginPath(); x.moveTo(0, yL); x.lineTo(plotW, yL); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = '#ff5d6c'; x.lineWidth = 2;
+      const r = 5, cxp = plotW - 16;
+      x.beginPath(); x.moveTo(cxp - r, yL - r); x.lineTo(cxp + r, yL + r); x.moveTo(cxp + r, yL - r); x.lineTo(cxp - r, yL + r); x.stroke();
+    }
+  };
+  freshMark(FR.long, true);
+  freshMark(FR.short, false);
   const uw = R.map && R.map.under;
   if ($('under') && uw) {
     const pc = v => Math.round(v * 100) + '%';
@@ -2253,6 +2322,14 @@ function showInfo(S, span) {
   row(up ? 'All shorts wiped from here to there' : 'All longs wiped from here to there', usd(cum), 'big');
   if (lev.some(([, v]) => v > 0)) box.append(el('hr'));
   for (const [l, v] of lev) if (v > 0) row(l + 'x at this level', usd(v));
+  // The fresh positions are drawn on the chart without words, so their numbers
+  // live here: hovering their entry or liquidation line names the position.
+  const FRh = freshLevels(), fTol = Math.max(span, R.map.bin) / 2, fhit = [];
+  if (FRh.long && Math.abs(FRh.long.px - S) <= fTol) fhit.push(['New longs opened here', FRh.long]);
+  if (FRh.long && Math.abs(FRh.long.liq - S) <= fTol) fhit.push(['New longs liquidate here', FRh.long]);
+  if (FRh.short && Math.abs(FRh.short.px - S) <= fTol) fhit.push(['New shorts opened here', FRh.short]);
+  if (FRh.short && Math.abs(FRh.short.liq - S) <= fTol) fhit.push(['New shorts liquidate here', FRh.short]);
+  if (fhit.length) { box.append(el('hr')); for (const [lab, s] of fhit) row(lab, usd(s.usd) + ' · ' + FRh.tier + '×'); }
   box.classList.toggle('low', V.cur && S > (V.cur.lo + V.cur.hi) / 2); box.hidden = false;
 }
 // Zoom and move
