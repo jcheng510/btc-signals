@@ -252,6 +252,15 @@ canvas{touch-action:none;cursor:grab}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .legend .lgroup{color:var(--violet);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;align-self:center}
 .legend .lbr{flex-basis:100%;height:0}
+.posbars{display:inline-flex;gap:14px;align-items:center}
+.posbar{display:inline-flex;gap:5px;align-items:center}
+.posbar .ptrack{display:inline-flex;height:9px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.06)}
+.posbar .pwin,.posbar .punder{display:block;height:100%}
+.posbar.dom .ptrack{box-shadow:0 0 7px currentColor}
+.posbar .ppct{font-weight:700}
+#pQr{display:flex;align-items:center;gap:8px;margin:6px 0}
+#pQr .pQrPhone{font-size:16px}
+#pQrCode svg{display:block}
 .row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .chip{flex:none;width:44px;text-align:center;font:600 12px var(--mono);padding:2px 0;border-radius:6px;background:rgba(255,255,255,.04);color:var(--muted)}
@@ -521,10 +530,7 @@ header{gap:6px}.price{font-size:18px}h1{font-size:16px}
             <button class="btn sell" id="pSell">Sell</button>
           </div>
           <p class="out" id="pmsg"></p>
-          <p class="out" id="psync"></p>
-          <div class="fields"><label for="pSyncUrl">Sync address<input id="pSyncUrl" placeholder="https://…"></label><label for="pSyncCode">Code<input id="pSyncCode" placeholder="same on both"></label><button class="btn" id="pSyncSave">Save</button></div>
-          <div id="pQr"><div id="pQrCode"></div><p class="out" id="pQrNote"></p></div>
-          <div class="fields"><button class="btn" id="pSend">Copy the link</button></div>
+          <div id="pQr"><span class="pQrPhone" aria-hidden="true">📱</span><div id="pQrCode"></div><p class="out" id="pQrNote"></p></div>
           <h3>Open trades</h3>
           <div id="popen" class="sub">No open trades.</div>
           <div class="gap"></div>
@@ -1225,6 +1231,24 @@ function freshMarkGeom(s, tier, maxUsd) {
   if (!s || !(s.usd > 0) || !(s.px > 0) || !(s.liq > 0)) return null;
   const f = Math.min(1, s.usd / (maxUsd || s.usd));
   return { f, zoneAlpha: 0.05 + 0.09 * f, glow: 4 + (tier / 25) * 8, distPct: Math.abs(s.liq - s.px) / s.px * 100 };
+}
+// Who is winning, as pure numbers so the tests can pin them: each side splits
+// into the share in profit and the share under water, and each bar's length is
+// its side's total next to the bigger side, so a crowd that is bigger and
+// winning reads at a glance - long bar short, short bar long - with no words.
+function posBarGeom(uw) {
+  if (!uw) return null;
+  const side = o => {
+    if (!o || !(o.usd > 0)) return null;
+    const total = o.usd, under = Math.min(Math.max(o.under || 0, 0), total);
+    return { total, under, profit: total - under, profitPct: (total - under) / total, underPct: under / total };
+  };
+  const long = side(uw.long), short = side(uw.short);
+  if (!long && !short) return null;
+  const max = Math.max(long ? long.total : 0, short ? short.total : 0);
+  if (long) long.lenFrac = long.total / max;
+  if (short) short.lenFrac = short.total / max;
+  return { long, short, max, ratio: long && short ? short.total / long.total : null, dominant: long && short ? (short.total >= long.total ? 'short' : 'long') : (short ? 'short' : 'long') };
 }
 // Merge the saved history with what this page collected live
 function series(kind, key) {
@@ -2226,15 +2250,28 @@ function draw() {
   };
   freshMark(FR.long, true);
   freshMark(FR.short, false);
-  const uw = R.map && R.map.under;
-  if ($('under') && uw) {
-    const pc = v => Math.round(v * 100) + '%';
-    // Both sides of the book, not just the losing half: what is under water and
-    // what is sitting on a profit, because a profitable crowd takes its exits.
-    const row = (lab, col, o) => '<span style="color:' + col + '">' + lab + ' ' + pc(1 - o.pct) + ' in profit (' + usd(o.usd - o.under) + ') · ' + pc(o.pct) + ' under (' + usd(o.under) + ')</span>';
-    $('under').innerHTML = uw.long.usd || uw.short.usd
-      ? row('Longs', '#ff6b8a', uw.long) + ' · ' + row('Shorts', '#3ddc97', uw.short)
-      : '';
+  // Both sides of the book as two bars under the chart, not a sentence: the
+  // bright run is the share in profit, the hatched tail the share under water,
+  // and the bar's length is the side's size next to the other side - so the
+  // bigger, winning crowd is the long bright bar. The $ split rides in the
+  // title, there when a finger or a mouse asks, never written on the page.
+  const uwEl = $('under');
+  if (uwEl) {
+    const g = posBarGeom(R.map && R.map.under);
+    let h = '';
+    if (g) {
+      const bar = (s, glyph, col, lab, key) => {
+        if (!s) return '';
+        const w = Math.max(14, Math.round(170 * s.lenFrac));
+        const hatch = 'repeating-linear-gradient(45deg,' + col + '59 0 3px,transparent 3px 6px)';
+        return '<span class="posbar' + (g.dominant === key ? ' dom' : '') + '" style="color:' + col + '" title="' + lab + ' ' + usd(s.profit) + ' in profit (' + Math.round(s.profitPct * 100) + '%) · ' + usd(s.under) + ' under (' + Math.round(s.underPct * 100) + '%) · ' + usd(s.total) + ' total">' +
+          '<span>' + glyph + '</span>' +
+          '<span class="ptrack" style="width:' + w + 'px"><span class="pwin" style="width:' + (s.profitPct * 100).toFixed(1) + '%;background:' + col + '"></span><span class="punder" style="width:' + (s.underPct * 100).toFixed(1) + '%;background:' + hatch + '"></span></span>' +
+          '<span class="ppct">' + Math.round(s.profitPct * 100) + '%</span></span>';
+      };
+      h = '<span class="posbars">' + bar(g.long, '▲', '#3ddc97', 'Longs', 'long') + bar(g.short, '▼', '#ff6b8a', 'Shorts', 'short') + '</span>';
+    }
+    if (uwEl._h !== h) { uwEl._h = h; uwEl.innerHTML = h; }
   }
   renderState();
 }
@@ -2416,209 +2453,35 @@ const pSave = () => {
   const old = store.get('btcsig.paper', null);
   if (old && (old.hist || []).length && !(PS.hist || []).length && !PS.cleared) { PS = old; return; }
   if (!store.set('btcsig.paper', PS)) pMsg('This browser is full, so trades cannot be saved. Clear site data and try again.');
-  syncPush();
   paintQr();
 };
-// Sync: one code and one server hold the same book on every device.
-let SYNC = store.get('btcsig.sync', null);
-// Two ways to reach the same book from a phone: a sync server of your own, or
-// the Google Sheet link the journal already uses. A static page cannot write to
-// a sheet by itself, so the sheet route goes through the Apps Script web app.
-const isSheet = u => /^https:\/\/script\.google\.com\//i.test(String(u || '')) || /\/exec$/i.test(String(u || '').trim());
-// The sheet is the home of the book: it is the one place that is yours and
-// keeps. Google answers one of its two link forms once the deployment is open
-// to anyone, so the page asks both and remembers which one answered.
-const SHEET_ID = 'AKfycbxE5602uo8hTGI9cGL0wd39_y6OtpBNhV4x-uGYmKtMbj47S67pP4KtVpfAdFiqbVRo_g';
-const SHEET_URLS = [
-  'https://script.google.com/macros/s/' + SHEET_ID + '/exec',
-  'https://script.google.com/a/macros/superhumn.co/s/' + SHEET_ID + '/exec',
-];
-const SHEET_KEY = 'btcsig.sheet';
-const sheetAsk = url => new Promise(res => {
-  const name = 'sheetAsk' + Math.floor(Math.random() * 1e9);
-  const tag = document.createElement('script');
-  let done = false;
-  const end = v => {
-    if (done) return; done = true;
-    clearTimeout(timer); delete window[name]; tag.remove(); res(v);
-  };
-  const timer = setTimeout(() => end(false), 2500);
-  window[name] = j => end(!!j && 'book' in j);
-  tag.onerror = () => end(false);
-  tag.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + name + '&t=' + Date.now();
-  document.head.appendChild(tag);
-});
-// A yes holds for six hours; a no is retried after five minutes, so opening the
-// deployment's access takes effect without waiting for a new day.
-const sheetProbe = async () => {
-  const seen = store.get(SHEET_KEY, null);
-  if (seen && Date.now() - seen.at < (seen.url ? 21600000 : 300000)) return seen.url || '';
-  for (const url of SHEET_URLS) if (await sheetAsk(url)) { store.set(SHEET_KEY, { url, at: Date.now() }); return url; }
-  store.set(SHEET_KEY, { url: '', at: Date.now() });
-  return '';
-};
-const syncOn = () => !!(SYNC && SYNC.url && (SYNC.code || isSheet(SYNC.url)));
-const syncUrl = (p) => SYNC.url.replace(/\/$/, '') + '/book/' + SYNC.code + p;
-// Sync says what it did, in the card, every time. A silent failure here is what
-// leaves one device showing an old book and nobody knowing why.
-const pSync = s => { const el = $('psync'); if (el) el.textContent = s; };
-const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// Phone: the book travels as a code, not an address to copy. The code is
+// this page's link with the whole book packed into its hash (the same
+// #trades- payload the import box below reads), drawn by the vendored
+// vendor/qrcode.js - no server, no account, nothing leaves the two devices.
+// It redraws after every trade, so it always carries the book as it stands
+// now. It is a one-way snapshot, not a live sync, and a book with a long
+// history can outgrow one code; then the card shows a cross instead of
+// pretending, and the history stays on this device.
 const nTrades = b => ((b && b.hist) || []).length;
-// The book with more trades wins. A device that loaded while the page was
-// broken, or one that never got a first paint, cannot erase the other one.
-async function applyRemote(j, where) {
-  if (!j || !j.book) { pSync('Nothing in ' + where + ' yet. Sending this device\'s book up.'); await syncPush(); return; }
-  const newer = (j.updatedAt || 0) > (PS.savedAt || 0);
-  if (nTrades(j.book) > nTrades(PS) || (newer && nTrades(j.book) >= nTrades(PS))) {
-    PS = j.book; PS.savedAt = j.updatedAt || Date.now();
-    store.set('btcsig.paper', PS);
-    if (R) paper();
-    pSync('From ' + where + ' · ' + nTrades(PS) + ' trades · ' + clock());
-  } else if (nTrades(PS) > nTrades(j.book)) {
-    await syncPush();
-  } else {
-    pSync('In step · ' + nTrades(PS) + ' trades · ' + clock());
-  }
-}
-// A script tag, not fetch: Google answers the sheet link on a redirect that
-// script tags follow and fetch does not.
-function sheetPull() {
-  return new Promise(ok => {
-    const name = 'bookcb' + Math.floor(Math.random() * 1e9);
-    const s = document.createElement('script');
-    let done = false;
-    const finish = fn => { if (done) return; done = true; clearTimeout(to); delete window[name]; s.remove(); fn(); };
-    const to = setTimeout(() => { pSync('The sheet did not answer in time. Check the link is the /exec one, deployed for anyone.'); finish(() => ok(false)); }, 15000);
-    window[name] = j => {
-      finish(() => {
-        // The old script answers with its tab name and no book at all, so a
-        // write would be refused and the page would say it saved. Say so instead.
-        if (!j || !('book' in j)) { pSync('That link still has the old script. Paste sync/journal-sheet.gs into Apps Script, deploy again, then Save.'); return ok(false); }
-        applyRemote(j, 'the journal sheet').then(() => ok(true));
-      });
-    };
-    s.onerror = () => { pSync('Could not reach the sheet link. Check it is the /exec link, deployed for anyone.'); finish(() => ok(false)); };
-    s.src = SYNC.url + (SYNC.url.includes('?') ? '&' : '?') + 'callback=' + name + '&t=' + Date.now();
-    document.head.appendChild(s);
-  });
-}
-async function syncPull(quiet) {
-  if (!syncOn()) return;
-  if (isSheet(SYNC.url)) return sheetPull();
-  if (location.protocol === 'https:' && /^http:\/\//i.test(SYNC.url)) {
-    pSync('Blocked: this page is https and the sync address is http. Use an https address, or the browser will not send it.');
-    return;
-  }
-  try {
-    const r = await fetch(syncUrl(''));
-    if (r.status === 404) { pSync('Nothing on the server yet. Sending this device\'s book up.'); await syncPush(); return; }
-    if (!r.ok) { pSync('The sync server answered ' + r.status + ' for ' + SYNC.url + '.'); return; }
-    await applyRemote(await r.json(), 'your other device');
-  } catch {
-    pSync('Could not reach ' + SYNC.url + '. The phone and the laptop must both be able to open that address.');
-  }
-}
-async function syncPush() {
-  if (!syncOn()) return;
-  PS.savedAt = Date.now();
-  if (isSheet(SYNC.url)) {
-    // text/plain keeps it a simple request, so Google needs no CORS preflight.
-    try {
-      await fetch(SYNC.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ op: 'book', book: PS }) });
-      pSync('To the sheet · ' + nTrades(PS) + ' trades · ' + clock());
-    } catch { pSync('Could not reach the sheet link when saving. This device keeps its own book.'); }
-    return;
-  }
-  try {
-    const r = await fetch(syncUrl(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book: PS }) });
-    pSync(r.ok ? 'To your other device · ' + nTrades(PS) + ' trades · ' + clock()
-      : 'The sync server answered ' + r.status + ' when saving. This device keeps its own book.');
-  } catch { pSync('Could not reach ' + SYNC.url + ' when saving. This device keeps its own book.'); }
-}
-// Two fields and a Save: without them no device could ever be pointed at a
-// server, which is why the book never reached the phone.
-function paintSync() {
-  const el = $('pSyncUrl'), co = $('pSyncCode');
-  if (el) el.value = (SYNC && SYNC.url) || '';
-  if (co) co.value = (SYNC && SYNC.code) || '';
-  // The journal's sheet link already works on both devices, so it is the one
-  // to try first. Saving it here points the book at the same sheet.
-  const j = store.get('btcsig.journal.sync', '');
-  if (el && !el.value && !syncOn() && isSheet(j)) el.value = j;
-  syncLine();
-}
-function saveSync() {
-  const url = $('pSyncUrl').value.trim().replace(/\/$/, ''), code = $('pSyncCode').value.trim().toLowerCase();
-  if (!url && !code) { SYNC = null; store.set('btcsig.sync', null); pSync('Sync off. This device keeps its own book.'); return; }
-  if (!/^https?:\/\//i.test(url)) return pSync('The address starts with https://, like https://my-book.onrender.com');
-  // The sheet link needs no code: the link is the secret, and it is the same
-  // one the journal already uses on both devices.
-  if (!isSheet(url) && !/^[a-z0-9]{6,40}$/.test(code)) return pSync('The code is 6 to 40 letters or numbers, the same on both devices.');
-  SYNC = { url, code: isSheet(url) ? '' : code }; store.set('btcsig.sync', SYNC);
-  pSync('Connected. Reading the book…');
-  syncPull();
-}
-if ($('pSyncSave')) $('pSyncSave').addEventListener('click', saveSync);
-
-// The code is part of the card, not a button: it redraws after every trade, so
-// it always carries the book as it stands now. The link is the same #trades-
-// form the import box reads, so a phone that scans it lands on one code path.
-let qrLink = '', qrOk = false;
-// The line above the card promises a code only when a code is there. A book
-// with a long history does not fit one, and the link is the way out.
-const syncLine = () => {
-  if (syncOn()) return;
-  pSync('This device keeps the book. The link below copies it to your phone.');
-};
 async function paintQr() {
   const code = $('pQrCode'), note = $('pQrNote');
   if (!code) return;
-  if (!nTrades(PS) && !(PS.pos || []).length) {
-    qrOk = false; code.innerHTML = '';
-    note.textContent = 'Add a trade and the code for your phone shows up here.';
-    syncLine(); return;
-  }
+  if (!nTrades(PS) && !(PS.pos || []).length) { code.innerHTML = ''; if (note) note.textContent = ''; return; }
   const link = location.origin + location.pathname + '#trades-' + await pack(PS);
-  qrLink = link; code.innerHTML = '';
+  code.innerHTML = '';
   if (link.length <= 1400 && typeof qrcode === 'function') {
     try {
       const qr = qrcode(0, 'L');
       qr.addData(link); qr.make();
       const cell = Math.max(3, Math.floor(240 / (qr.getModuleCount() + 4)));
-      code.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, alt: 'Practice book link' });
-      qrOk = true;
-      note.textContent = 'Scan this with your phone camera. It opens the page and asks to add these trades.';
-      syncLine(); return;
-    } catch { /* fall through to the link */ }
+      code.innerHTML = qr.createSvgTag({ cellSize: cell, margin: 2, alt: 'Phone code' });
+      if (note) note.textContent = '';
+      return;
+    } catch { /* too much for one code: fall through to the cross */ }
   }
-  qrOk = false;
-  note.textContent = 'Too much history for one code. Copy the link below instead.';
-  syncLine();
+  if (note) note.textContent = '\u2715 too much history for one code';
 }
-if ($('pSend')) $('pSend').addEventListener('click', async () => {
-  const note = $('pQrNote');
-  try { await navigator.clipboard.writeText(qrLink || (location.origin + location.pathname + '#trades-' + await pack(PS))); note.textContent = 'Copied. Paste it into a message to yourself and open it on the phone.'; }
-  catch { note.textContent = 'This browser will not copy for you. Scan the code instead.'; }
-});
-// A link with #book= carries the whole book. Take it, then drop it from the
-// address bar so a refresh does not re-import an old copy.
-if (location.hash.startsWith('#book=')) {
-  const carried = location.hash.slice(6);
-  history.replaceState(null, '', location.pathname + location.search);
-  unpackBook(carried).then(b => {
-    if (!b || nTrades(b) < nTrades(PS)) { pSync('That link carried an older book, so this device kept its own.'); return; }
-    PS = b; PS.savedAt = Date.now(); store.set('btcsig.paper', PS);
-    if (R) paper();
-    pSync('Book from your other device · ' + nTrades(PS) + ' trades');
-    paintQr();
-  }).catch(() => pSync('That link did not carry a book.'));
-}
-paintSync();
-paintQr();
-sheetProbe().then(url => {
-  if (url && !syncOn()) { SYNC = { url, code: '' }; store.set('btcsig.sync', SYNC); paintSync(); }
-  if (syncOn()) { syncPull(true); setInterval(() => syncPull(true), 60000); }
-});
 const storageOk = () => { try { localStorage.setItem('btcsig.t', '1'); localStorage.removeItem('btcsig.t'); return true; } catch { return false; } };
 if (!storageOk()) pMsg('This browser blocks storage, so practice trades reset on reload. Open the page in Safari or Chrome.');
 // Phones kill a background tab without firing unload, so save on both signals.
@@ -2830,16 +2693,34 @@ const b64u = buf => {
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pack(obj) { const s = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64u(await new Response(s).arrayBuffer()); }
 async function unpack(str) { const s = new Blob([unb64u(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(s).text()); }
+// What a scanned book adds to this one: closed trades are the same trade when
+// id and open time match, open ones when the id matches, so scanning the same
+// code twice - or rescanning after a refresh - adds nothing the second time.
+function mergeBook(local, inc) {
+  const seen = new Set((local.hist || []).map(h => h.id + '-' + h.tOpen));
+  const hist = (local.hist || []).slice();
+  let added = 0;
+  for (const h of (inc && inc.hist) || []) { const k = h.id + '-' + h.tOpen; if (seen.has(k)) continue; seen.add(k); hist.push(h); added++; }
+  const pseen = new Set((local.pos || []).map(p => p.id));
+  const pos = (local.pos || []).slice();
+  let addedPos = 0;
+  for (const p of (inc && inc.pos) || []) { if (pseen.has(p.id)) continue; pseen.add(p.id); pos.push(p); addedPos++; }
+  hist.sort((a, b) => (a.tClose || 0) - (b.tClose || 0));
+  return { hist, pos, added, addedPos };
+}
 (async () => {
   if (!location.hash.startsWith('#trades-')) return;
   let inc; try { inc = await unpack(location.hash.slice(8)); } catch { return; }
   history.replaceState(null, '', location.pathname);
-  const ids = new Set(PS.hist.map(h => h.id + '-' + h.tOpen)), newH = (inc.hist || []).filter(h => !ids.has(h.id + '-' + h.tOpen));
-  $('importText').textContent = `This link has ${newH.length} closed and ${(inc.pos || []).length} open practice trades. Add them to this device? Your balance will match the other device.`;
+  const merged = mergeBook(PS, inc);
+  $('importText').textContent = `This link has ${merged.added} closed and ${merged.addedPos} open practice trades. Add them to this device? Your balance will match the other device.`;
   $('importBox').hidden = false;
   $('importNo').onclick = () => { $('importBox').hidden = true; };
-  $('importYes').onclick = () => { PS.hist = PS.hist.concat(newH).sort((a, b) => a.tClose - b.tClose); PS.pos = PS.pos.concat(inc.pos || []); PS.bal = inc.bal; PS.start = inc.start; PS.seq = Math.max(PS.seq, inc.seq || 1); pSave(); $('importBox').hidden = true; if (R) paper(); };
+  $('importYes').onclick = () => { PS.hist = merged.hist; PS.pos = merged.pos; PS.bal = inc.bal; PS.start = inc.start; PS.seq = Math.max(PS.seq, inc.seq || 1); pSave(); $('importBox').hidden = true; if (R) paper(); };
 })();
+// First code paint waits until pack() exists: it is defined just above here,
+// and the card's own pSave repaints it after every trade from then on.
+paintQr();
 
 // Backtest
 const HC = {};
