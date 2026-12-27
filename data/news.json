@@ -1,8 +1,8 @@
 {
- "asOf": 1798366368907,
+ "asOf": 1798370057172,
  "window": {
-  "from": 1793182368907,
-  "to": 1798366368907
+  "from": 1793186057172,
+  "to": 1798370057172
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -54,11 +54,11 @@
    "n": 1475,
    "mean": [
     -0.03,
-    -0.12,
-    -0.715
+    -0.119,
+    -0.714
    ],
    "median": [
-    -0.02,
+    -0.023,
     -0.059,
     -0.404
    ],
@@ -69,12 +69,5 @@
    ]
   }
  },
- "now": [
-  {
-   "t": 1798237692379,
-   "title": "lido operator launchnodes exit ethereum validators security breach",
-   "url": "https://cointelegraph.com/news/lido-operator-launchnodes-exit-ethereum-validators-security-breach",
-   "tone": "bear"
-  }
- ]
+ "now": []
 }
