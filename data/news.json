@@ -1,8 +1,8 @@
 {
- "asOf": 1798435028246,
+ "asOf": 1798439448682,
  "window": {
-  "from": 1793251028246,
-  "to": 1798435028246
+  "from": 1793255448682,
+  "to": 1798439448682
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 73,
    "mean": [
-    -0.108,
+    -0.107,
     0.054,
     -0.185
    ],
@@ -55,12 +55,12 @@
    "mean": [
     -0.03,
     -0.119,
-    -0.709
+    -0.71
    ],
    "median": [
     -0.023,
     -0.061,
-    -0.39
+    -0.4
    ],
    "up": [
     0.48,
@@ -71,7 +71,13 @@
  },
  "now": [
   {
-   "t": 1798433875554,
+   "t": 1798439213143,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798435421826,
    "title": "no merry christmas for crypto as holiday hacks hit record high",
    "url": "https://cointelegraph.com/news/no-merry-christmas-for-crypto-as-holiday-hacks-hit-record-high",
    "tone": "bull"
