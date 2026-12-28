@@ -1,8 +1,8 @@
 {
- "asOf": 1798449548022,
+ "asOf": 1798452890305,
  "window": {
-  "from": 1793265548022,
-  "to": 1798449548022
+  "from": 1793268890305,
+  "to": 1798452890305
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 73,
    "mean": [
     -0.108,
-    0.049,
+    0.051,
     -0.185
    ],
    "median": [
@@ -55,23 +55,29 @@
    "mean": [
     -0.03,
     -0.118,
-    -0.718
+    -0.721
    ],
    "median": [
     -0.02,
     -0.061,
-    -0.412
+    -0.421
    ],
    "up": [
     0.48,
     0.47,
-    0.43
+    0.42
    ]
   }
  },
  "now": [
   {
-   "t": 1798446832435,
+   "t": 1798452139731,
+   "title": "gopax resumes crypto deposits withdrawals 52 day",
+   "url": "https://cointelegraph.com/news/gopax-resumes-crypto-deposits-withdrawals-52-day",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798450586233,
    "title": "china ai malware mine 30 cryptocurrencies",
    "url": "https://cointelegraph.com/news/china-ai-malware-mine-30-cryptocurrencies",
    "tone": "neutral"
