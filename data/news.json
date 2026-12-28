@@ -1,8 +1,8 @@
 {
- "asOf": 1798496033545,
+ "asOf": 1798499609569,
  "window": {
-  "from": 1793312033545,
-  "to": 1798496033545
+  "from": 1793315609569,
+  "to": 1798499609569
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,34 +53,34 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.03,
-    -0.121,
-    -0.756
+    -0.031,
+    -0.123,
+    -0.758
    ],
    "median": [
-    -0.02,
+    -0.023,
     -0.062,
-    -0.493
+    -0.511
    ],
    "up": [
     0.48,
-    0.47,
+    0.46,
     0.42
    ]
   }
  },
  "now": [
   {
+   "t": 1798496276410,
+   "title": "bitget wallet denies breach discovery fake ai agent tools",
+   "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
+   "tone": "bear"
+  },
+  {
    "t": 1798495147556,
    "title": "what happened in crypto today",
    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
-  },
-  {
-   "t": 1798492502388,
-   "title": "bitget wallet denies breach discovery fake ai agent tools",
-   "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
-   "tone": "bear"
   },
   {
    "t": 1798492461807,
