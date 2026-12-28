@@ -1,8 +1,8 @@
 {
- "asOf": 1798456428548,
+ "asOf": 1798460381148,
  "window": {
-  "from": 1793272428548,
-  "to": 1798456428548
+  "from": 1793276381148,
+  "to": 1798460381148
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,17 +35,17 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.007,
+    0.006,
     -0.114,
     -0.477
    ],
    "median": [
-    -0.032,
+    -0.031,
     -0.071,
     0.066
    ],
    "up": [
-    0.44,
+    0.43,
     0.45,
     0.5
    ]
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.029,
+    -0.03,
     -0.117,
-    -0.723
+    -0.726
    ],
    "median": [
     -0.02,
     -0.059,
-    -0.424
+    -0.431
    ],
    "up": [
     0.48,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798458996155,
+   "title": "uk tokenized fund tax rules 05 transfer tax",
+   "url": "https://cointelegraph.com/news/uk-tokenized-fund-tax-rules-05-transfer-tax",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798458215271,
+   "title": "nomura sell crypto subsidiary laser digital 2027",
+   "url": "https://cointelegraph.com/news/nomura-sell-crypto-subsidiary-laser-digital-2027",
+   "tone": "bear"
+  },
   {
    "t": 1798454409436,
    "title": "gopax resumes crypto deposits withdrawals 52 day",
