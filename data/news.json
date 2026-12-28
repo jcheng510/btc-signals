@@ -1,8 +1,8 @@
 {
- "asOf": 1798452890305,
+ "asOf": 1798456428548,
  "window": {
-  "from": 1793268890305,
-  "to": 1798452890305
+  "from": 1793272428548,
+  "to": 1798456428548
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.03,
-    -0.118,
-    -0.721
+    -0.029,
+    -0.117,
+    -0.723
    ],
    "median": [
     -0.02,
-    -0.061,
-    -0.421
+    -0.059,
+    -0.424
    ],
    "up": [
     0.48,
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798452139731,
+   "t": 1798454409436,
    "title": "gopax resumes crypto deposits withdrawals 52 day",
    "url": "https://cointelegraph.com/news/gopax-resumes-crypto-deposits-withdrawals-52-day",
    "tone": "neutral"
