@@ -1,8 +1,8 @@
 {
- "asOf": 1798492391156,
+ "asOf": 1798496033545,
  "window": {
-  "from": 1793308391156,
-  "to": 1798492391156
+  "from": 1793312033545,
+  "to": 1798496033545
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,12 +35,12 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.013,
+    0.014,
     -0.099,
     -0.477
    ],
    "median": [
-    -0.029,
+    -0.031,
     -0.045,
     0.066
    ],
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.03,
-    -0.12,
-    -0.753
+    -0.121,
+    -0.756
    ],
    "median": [
     -0.02,
     -0.062,
-    -0.486
+    -0.493
    ],
    "up": [
     0.48,
@@ -71,7 +71,19 @@
  },
  "now": [
   {
-   "t": 1798491395033,
+   "t": 1798495147556,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798492502388,
+   "title": "bitget wallet denies breach discovery fake ai agent tools",
+   "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
+   "tone": "bear"
+  },
+  {
+   "t": 1798492461807,
    "title": "aave approves up to 63m settle kelp exploit debt ethereum",
    "url": "https://cointelegraph.com/news/aave-approves-up-to-63m-settle-kelp-exploit-debt-ethereum",
    "tone": "bear"
@@ -105,12 +117,6 @@
    "title": "south korea quantum risk checks crypto listings 2027",
    "url": "https://cointelegraph.com/news/south-korea-quantum-risk-checks-crypto-listings-2027",
    "tone": "bear"
-  },
-  {
-   "t": 1798464605836,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1798462024390,
