@@ -1,8 +1,8 @@
 {
- "asOf": 1798521816713,
+ "asOf": 1798525366355,
  "window": {
-  "from": 1793337816713,
-  "to": 1798521816713
+  "from": 1793341366355,
+  "to": 1798525366355
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -19,7 +19,7 @@
    "mean": [
     -0.111,
     0.028,
-    -0.119
+    -0.123
    ],
    "median": [
     -0.119,
@@ -58,8 +58,8 @@
     -0.757
    ],
    "median": [
-    -0.023,
-    -0.069,
+    -0.024,
+    -0.07,
     -0.515
    ],
    "up": [
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798520272022,
+   "t": 1798522811668,
    "title": "coinbase hacker probed crypto exchanges for 19 months before attack",
    "url": "https://cointelegraph.com/news/coinbase-hacker-probed-crypto-exchanges-for-19-months-before-attack",
    "tone": "neutral"
