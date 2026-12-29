@@ -1,8 +1,8 @@
 {
- "asOf": 1798499609569,
+ "asOf": 1798504598055,
  "window": {
-  "from": 1793315609569,
-  "to": 1798499609569
+  "from": 1793320598055,
+  "to": 1798504598055
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,8 +35,8 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.014,
-    -0.099,
+    0.019,
+    -0.091,
     -0.477
    ],
    "median": [
@@ -53,23 +53,29 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.031,
-    -0.123,
-    -0.758
+    -0.03,
+    -0.124,
+    -0.759
    ],
    "median": [
     -0.023,
-    -0.062,
-    -0.511
+    -0.063,
+    -0.513
    ],
    "up": [
     0.48,
     0.46,
-    0.42
+    0.41
    ]
   }
  },
  "now": [
+  {
+   "t": 1798503876778,
+   "title": "aave proposal seeks to accelerate 477m leveraged eth unwind",
+   "url": "https://cointelegraph.com/news/aave-proposal-seeks-to-accelerate-477m-leveraged-eth-unwind",
+   "tone": "neutral"
+  },
   {
    "t": 1798496276410,
    "title": "bitget wallet denies breach discovery fake ai agent tools",
@@ -147,12 +153,6 @@
    "title": "china ai malware mine 30 cryptocurrencies",
    "url": "https://cointelegraph.com/news/china-ai-malware-mine-30-cryptocurrencies",
    "tone": "neutral"
-  },
-  {
-   "t": 1798435421826,
-   "title": "no merry christmas for crypto as holiday hacks hit record high",
-   "url": "https://cointelegraph.com/news/no-merry-christmas-for-crypto-as-holiday-hacks-hit-record-high",
-   "tone": "bull"
   }
  ]
 }
