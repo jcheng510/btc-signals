@@ -1,8 +1,8 @@
 {
- "asOf": 1798571571456,
+ "asOf": 1798575291524,
  "window": {
-  "from": 1793387571456,
-  "to": 1798571571456
+  "from": 1793391291524,
+  "to": 1798575291524
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,16 +33,16 @@
    ]
   },
   "bear": {
-   "n": 116,
+   "n": 117,
    "mean": [
     0.001,
     -0.053,
-    -0.502
+    -0.511
    ],
    "median": [
     -0.033,
     -0.01,
-    -0.085
+    -0.123
    ],
    "up": [
     0.42,
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.129,
+    -0.127,
     -0.754
    ],
    "median": [
     -0.025,
-    -0.07,
+    -0.069,
     -0.511
    ],
    "up": [
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798571238495,
+   "t": 1798574203420,
    "title": "argentina rules out crypto payments citizenship economic recession",
    "url": "https://cointelegraph.com/news/argentina-rules-out-crypto-payments-citizenship-economic-recession",
    "tone": "neutral"
