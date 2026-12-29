@@ -1,8 +1,8 @@
 {
- "asOf": 1798582361619,
+ "asOf": 1798585990872,
  "window": {
-  "from": 1793398361619,
-  "to": 1798582361619
+  "from": 1793401990872,
+  "to": 1798585990872
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -40,12 +40,12 @@
     -0.531
    ],
    "median": [
-    -0.033,
+    -0.032,
     -0.01,
     -0.133
    ],
    "up": [
-    0.43,
+    0.42,
     0.5,
     0.47
    ]
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
-    -0.125,
+    -0.031,
+    -0.124,
     -0.753
    ],
    "median": [
-    -0.025,
-    -0.065,
+    -0.024,
+    -0.064,
     -0.511
    ],
    "up": [
@@ -70,6 +70,30 @@
   }
  },
  "now": [
+  {
+   "t": 1798585646405,
+   "title": "21shares to shutter 9 us crypto etfs in january",
+   "url": "https://cointelegraph.com/news/21shares-to-shutter-9-us-crypto-etfs-in-january",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798585646405,
+   "title": "strategy bought 2500 bitcoin but btc per share fell 5",
+   "url": "https://cointelegraph.com/news/strategy-bought-2500-bitcoin-but-btc-per-share-fell-5",
+   "tone": "bull"
+  },
+  {
+   "t": 1798585646405,
+   "title": "polygons 1 trillion stablecoin year follows shift toward payments",
+   "url": "https://cointelegraph.com/news/polygons-1-trillion-stablecoin-year-follows-shift-toward-payments",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798582786084,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798581825215,
    "title": "solana lender save shut down exploit ai security risks",
@@ -107,12 +131,6 @@
    "tone": "neutral"
   },
   {
-   "t": 1798550908830,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
-  },
-  {
    "t": 1798549492924,
    "title": "south koreas ftc plan crypto exchanges hire market makers",
    "url": "https://cointelegraph.com/news/south-koreas-ftc-plan-crypto-exchanges-hire-market-makers",
@@ -135,24 +153,6 @@
    "title": "lido january vote post quantum staking transition",
    "url": "https://cointelegraph.com/news/lido-january-vote-post-quantum-staking-transition",
    "tone": "neutral"
-  },
-  {
-   "t": 1798527222250,
-   "title": "coinbase hacker probed crypto exchanges for 19 months before attack",
-   "url": "https://cointelegraph.com/news/coinbase-hacker-probed-crypto-exchanges-for-19-months-before-attack",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798503876778,
-   "title": "aave proposal seeks to accelerate 477m leveraged eth unwind",
-   "url": "https://cointelegraph.com/news/aave-proposal-seeks-to-accelerate-477m-leveraged-eth-unwind",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798496276410,
-   "title": "bitget wallet denies breach discovery fake ai agent tools",
-   "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
-   "tone": "bear"
   }
  ]
 }
