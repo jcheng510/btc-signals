@@ -1,8 +1,8 @@
 {
- "asOf": 1798564376180,
+ "asOf": 1798568250814,
  "window": {
-  "from": 1793380376180,
-  "to": 1798564376180
+  "from": 1793384250814,
+  "to": 1798568250814
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 72,
    "mean": [
     -0.104,
-    0.038,
+    0.037,
     -0.113
    ],
    "median": [
@@ -35,7 +35,7 @@
   "bear": {
    "n": 116,
    "mean": [
-    0.002,
+    0,
     -0.053,
     -0.502
    ],
@@ -45,7 +45,7 @@
     -0.085
    ],
    "up": [
-    0.43,
+    0.42,
     0.5,
     0.48
    ]
@@ -54,7 +54,7 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.128,
+    -0.129,
     -0.754
    ],
    "median": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798566582863,
+   "title": "crypto exchange brasil bitcoin halts operations after suspected 67m hack",
+   "url": "https://cointelegraph.com/news/crypto-exchange-brasil-bitcoin-halts-operations-after-suspected-67m-hack",
+   "tone": "bear"
+  },
   {
    "t": 1798553320983,
    "title": "metaplanet invests fintech nudge bitcoin rewards card",
@@ -147,12 +153,6 @@
    "title": "strategy skips bitcoin buy 243m strc repurchase",
    "url": "https://cointelegraph.com/news/strategy-skips-bitcoin-buy-243m-strc-repurchase",
    "tone": "bull"
-  },
-  {
-   "t": 1798465845596,
-   "title": "vietnam first crypto exchange license scex",
-   "url": "https://cointelegraph.com/news/vietnam-first-crypto-exchange-license-scex",
-   "tone": "neutral"
   }
  ]
 }
