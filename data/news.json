@@ -1,8 +1,8 @@
 {
- "asOf": 1798568250814,
+ "asOf": 1798571571456,
  "window": {
-  "from": 1793384250814,
-  "to": 1798568250814
+  "from": 1793387571456,
+  "to": 1798571571456
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 116,
    "mean": [
-    0,
+    0.001,
     -0.053,
     -0.502
    ],
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798571238495,
+   "title": "argentina rules out crypto payments citizenship economic recession",
+   "url": "https://cointelegraph.com/news/argentina-rules-out-crypto-payments-citizenship-economic-recession",
+   "tone": "neutral"
+  },
   {
    "t": 1798566582863,
    "title": "crypto exchange brasil bitcoin halts operations after suspected 67m hack",
@@ -147,12 +153,6 @@
    "title": "gold worst year since 2013 bitcoin braces back to back annual losses",
    "url": "https://cointelegraph.com/news/gold-worst-year-since-2013-bitcoin-braces-back-to-back-annual-losses",
    "tone": "bear"
-  },
-  {
-   "t": 1798469659111,
-   "title": "strategy skips bitcoin buy 243m strc repurchase",
-   "url": "https://cointelegraph.com/news/strategy-skips-bitcoin-buy-243m-strc-repurchase",
-   "tone": "bull"
   }
  ]
 }
