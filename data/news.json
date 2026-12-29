@@ -1,8 +1,8 @@
 {
- "asOf": 1798546764993,
+ "asOf": 1798550075572,
  "window": {
-  "from": 1793362764993,
-  "to": 1798546764993
+  "from": 1793366075572,
+  "to": 1798550075572
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,11 +33,11 @@
    ]
   },
   "bear": {
-   "n": 120,
+   "n": 121,
    "mean": [
     0.022,
     -0.082,
-    -0.47
+    -0.472
    ],
    "median": [
     -0.029,
@@ -47,20 +47,20 @@
    "up": [
     0.45,
     0.48,
-    0.51
+    0.5
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
     -0.032,
-    -0.128,
-    -0.756
+    -0.127,
+    -0.755
    ],
    "median": [
     -0.025,
     -0.071,
-    -0.515
+    -0.513
    ],
    "up": [
     0.47,
@@ -71,7 +71,13 @@
  },
  "now": [
   {
-   "t": 1798546338607,
+   "t": 1798549492924,
+   "title": "south koreas ftc plan crypto exchanges hire market makers",
+   "url": "https://cointelegraph.com/news/south-koreas-ftc-plan-crypto-exchanges-hire-market-makers",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798549492924,
    "title": "kazakhstan mined bitcoin state crypto reserve",
    "url": "https://cointelegraph.com/news/kazakhstan-mined-bitcoin-state-crypto-reserve",
    "tone": "bull"
@@ -146,12 +152,6 @@
    "t": 1798465845596,
    "title": "south korea quantum risk checks crypto listings 2027",
    "url": "https://cointelegraph.com/news/south-korea-quantum-risk-checks-crypto-listings-2027",
-   "tone": "bear"
-  },
-  {
-   "t": 1798462024390,
-   "title": "ecash warns malicious wallet exposed users seed phrases",
-   "url": "https://cointelegraph.com/news/ecash-warns-malicious-wallet-exposed-users-seed-phrases",
    "tone": "bear"
   }
  ]
