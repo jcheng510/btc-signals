@@ -1,8 +1,8 @@
 {
- "asOf": 1798518392258,
+ "asOf": 1798521816713,
  "window": {
-  "from": 1793334392258,
-  "to": 1798518392258
+  "from": 1793337816713,
+  "to": 1798521816713
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 72,
+   "n": 73,
    "mean": [
     -0.111,
     0.028,
-    -0.143
+    -0.119
    ],
    "median": [
     -0.119,
@@ -29,7 +29,7 @@
    "up": [
     0.42,
     0.49,
-    0.54
+    0.55
    ]
   },
   "bear": {
@@ -54,12 +54,12 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.128,
-    -0.758
+    -0.129,
+    -0.757
    ],
    "median": [
     -0.023,
-    -0.068,
+    -0.069,
     -0.515
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798520272022,
+   "title": "coinbase hacker probed crypto exchanges for 19 months before attack",
+   "url": "https://cointelegraph.com/news/coinbase-hacker-probed-crypto-exchanges-for-19-months-before-attack",
+   "tone": "neutral"
+  },
   {
    "t": 1798503876778,
    "title": "aave proposal seeks to accelerate 477m leveraged eth unwind",
@@ -146,12 +152,6 @@
    "t": 1798454409436,
    "title": "gopax resumes crypto deposits withdrawals 52 day",
    "url": "https://cointelegraph.com/news/gopax-resumes-crypto-deposits-withdrawals-52-day",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798450586233,
-   "title": "china ai malware mine 30 cryptocurrencies",
-   "url": "https://cointelegraph.com/news/china-ai-malware-mine-30-cryptocurrencies",
    "tone": "neutral"
   }
  ]
