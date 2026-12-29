@@ -1,8 +1,8 @@
 {
- "asOf": 1798539268079,
+ "asOf": 1798542855400,
  "window": {
-  "from": 1793355268079,
-  "to": 1798539268079
+  "from": 1793358855400,
+  "to": 1798542855400
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,28 +33,28 @@
    ]
   },
   "bear": {
-   "n": 119,
+   "n": 120,
    "mean": [
     0.019,
     -0.083,
-    -0.477
+    -0.471
    ],
    "median": [
     -0.031,
     -0.032,
-    0.066
+    0.088
    ],
    "up": [
     0.45,
     0.47,
-    0.5
+    0.51
    ]
   },
   "base": {
    "n": 1475,
    "mean": [
-    -0.033,
-    -0.129,
+    -0.032,
+    -0.128,
     -0.756
    ],
    "median": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798541833402,
+   "title": "putin law require exchanges withhold taxes",
+   "url": "https://cointelegraph.com/news/putin-law-require-exchanges-withhold-taxes",
+   "tone": "neutral"
+  },
   {
    "t": 1798538007461,
    "title": "lido january vote post quantum staking transition",
@@ -147,12 +153,6 @@
    "title": "uk tokenized fund tax rules 05 transfer tax",
    "url": "https://cointelegraph.com/news/uk-tokenized-fund-tax-rules-05-transfer-tax",
    "tone": "neutral"
-  },
-  {
-   "t": 1798458215271,
-   "title": "nomura sell crypto subsidiary laser digital 2027",
-   "url": "https://cointelegraph.com/news/nomura-sell-crypto-subsidiary-laser-digital-2027",
-   "tone": "bear"
   }
  ]
 }
