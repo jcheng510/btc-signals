@@ -1,8 +1,8 @@
 {
- "asOf": 1798535781811,
+ "asOf": 1798539268079,
  "window": {
-  "from": 1793351781811,
-  "to": 1798535781811
+  "from": 1793355268079,
+  "to": 1798539268079
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,7 +53,7 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
+    -0.033,
     -0.129,
     -0.756
    ],
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798538007461,
+   "title": "lido january vote post quantum staking transition",
+   "url": "https://cointelegraph.com/news/lido-january-vote-post-quantum-staking-transition",
+   "tone": "neutral"
+  },
   {
    "t": 1798527222250,
    "title": "coinbase hacker probed crypto exchanges for 19 months before attack",
@@ -147,12 +153,6 @@
    "title": "nomura sell crypto subsidiary laser digital 2027",
    "url": "https://cointelegraph.com/news/nomura-sell-crypto-subsidiary-laser-digital-2027",
    "tone": "bear"
-  },
-  {
-   "t": 1798454409436,
-   "title": "gopax resumes crypto deposits withdrawals 52 day",
-   "url": "https://cointelegraph.com/news/gopax-resumes-crypto-deposits-withdrawals-52-day",
-   "tone": "neutral"
   }
  ]
 }
