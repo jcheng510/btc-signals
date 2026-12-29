@@ -1,8 +1,8 @@
 {
- "asOf": 1798542855400,
+ "asOf": 1798546764993,
  "window": {
-  "from": 1793358855400,
-  "to": 1798542855400
+  "from": 1793362764993,
+  "to": 1798546764993
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,18 +35,18 @@
   "bear": {
    "n": 120,
    "mean": [
-    0.019,
-    -0.083,
-    -0.471
+    0.022,
+    -0.082,
+    -0.47
    ],
    "median": [
-    -0.031,
+    -0.029,
     -0.032,
     0.088
    ],
    "up": [
     0.45,
-    0.47,
+    0.48,
     0.51
    ]
   },
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798546338607,
+   "title": "kazakhstan mined bitcoin state crypto reserve",
+   "url": "https://cointelegraph.com/news/kazakhstan-mined-bitcoin-state-crypto-reserve",
+   "tone": "bull"
+  },
   {
    "t": 1798541833402,
    "title": "putin law require exchanges withhold taxes",
@@ -147,12 +153,6 @@
    "title": "ecash warns malicious wallet exposed users seed phrases",
    "url": "https://cointelegraph.com/news/ecash-warns-malicious-wallet-exposed-users-seed-phrases",
    "tone": "bear"
-  },
-  {
-   "t": 1798462024390,
-   "title": "uk tokenized fund tax rules 05 transfer tax",
-   "url": "https://cointelegraph.com/news/uk-tokenized-fund-tax-rules-05-transfer-tax",
-   "tone": "neutral"
   }
  ]
 }
