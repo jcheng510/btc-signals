@@ -1,8 +1,8 @@
 {
- "asOf": 1798532294940,
+ "asOf": 1798535781811,
  "window": {
-  "from": 1793348294940,
-  "to": 1798532294940
+  "from": 1793351781811,
+  "to": 1798535781811
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
