@@ -1,8 +1,8 @@
 {
- "asOf": 1798629203203,
+ "asOf": 1798633167353,
  "window": {
-  "from": 1793445203203,
-  "to": 1798629203203
+  "from": 1793449167353,
+  "to": 1798633167353
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 118,
    "mean": [
-    0.007,
+    0.006,
     -0.033,
     -0.531
    ],
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.033,
+    -0.032,
     -0.126,
-    -0.753
+    -0.749
    ],
    "median": [
-    -0.027,
-    -0.065,
-    -0.513
+    -0.025,
+    -0.064,
+    -0.511
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798631332780,
+   "title": "satoshi nakamoto extra 20800 bitcoin",
+   "url": "https://cointelegraph.com/news/satoshi-nakamoto-extra-20800-bitcoin",
+   "tone": "neutral"
+  },
   {
    "t": 1798627520878,
    "title": "bittensor halts block production suspected 12m exploit",
@@ -147,12 +153,6 @@
    "title": "argentina rules out crypto payments citizenship economic recession",
    "url": "https://cointelegraph.com/news/argentina-rules-out-crypto-payments-citizenship-economic-recession",
    "tone": "neutral"
-  },
-  {
-   "t": 1798566582863,
-   "title": "crypto exchange brasil bitcoin halts operations after suspected 67m hack",
-   "url": "https://cointelegraph.com/news/crypto-exchange-brasil-bitcoin-halts-operations-after-suspected-67m-hack",
-   "tone": "bear"
   }
  ]
 }
