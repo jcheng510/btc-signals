@@ -1,8 +1,8 @@
 {
- "asOf": 1798600597104,
+ "asOf": 1798604205379,
  "window": {
-  "from": 1793416597104,
-  "to": 1798600597104
+  "from": 1793420205379,
+  "to": 1798604205379
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 72,
    "mean": [
     -0.099,
-    0.042,
+    0.032,
     -0.113
    ],
    "median": [
@@ -28,14 +28,14 @@
    ],
    "up": [
     0.43,
-    0.49,
+    0.47,
     0.54
    ]
   },
   "bear": {
    "n": 118,
    "mean": [
-    0.003,
+    -0.003,
     -0.057,
     -0.531
    ],
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.031,
-    -0.125,
-    -0.758
+    -0.126,
+    -0.76
    ],
    "median": [
     -0.024,
-    -0.063,
-    -0.515
+    -0.064,
+    -0.517
    ],
    "up": [
     0.48,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798603102798,
+   "title": "coinbase confirms 875m loss from christmas day exploit",
+   "url": "https://cointelegraph.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit",
+   "tone": "bear"
+  },
   {
    "t": 1798597090254,
    "title": "microsoft ai ceo calls for outright ban on self sustaining ai agents",
@@ -147,12 +153,6 @@
    "title": "kazakhstan mined bitcoin state crypto reserve",
    "url": "https://cointelegraph.com/news/kazakhstan-mined-bitcoin-state-crypto-reserve",
    "tone": "bull"
-  },
-  {
-   "t": 1798541833402,
-   "title": "putin law require exchanges withhold taxes",
-   "url": "https://cointelegraph.com/news/putin-law-require-exchanges-withhold-taxes",
-   "tone": "neutral"
   }
  ]
 }
