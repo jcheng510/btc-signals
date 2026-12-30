@@ -1,8 +1,8 @@
 {
- "asOf": 1798657954888,
+ "asOf": 1798661668057,
  "window": {
-  "from": 1793473954888,
-  "to": 1798657954888
+  "from": 1793477668057,
+  "to": 1798661668057
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 118,
    "mean": [
-    0.005,
+    0.006,
     -0.028,
     -0.531
    ],
@@ -45,7 +45,7 @@
     -0.133
    ],
    "up": [
-    0.41,
+    0.42,
     0.52,
     0.47
    ]
@@ -55,12 +55,12 @@
    "mean": [
     -0.032,
     -0.128,
-    -0.732
+    -0.73
    ],
    "median": [
     -0.027,
     -0.07,
-    -0.464
+    -0.449
    ],
    "up": [
     0.47,
@@ -71,13 +71,25 @@
  },
  "now": [
   {
-   "t": 1798657793321,
+   "t": 1798661458786,
+   "title": "zcash nears 1k back to back annual gains despite crypto downturn",
+   "url": "https://cointelegraph.com/news/zcash-nears-1k-back-to-back-annual-gains-despite-crypto-downturn",
+   "tone": "bull"
+  },
+  {
+   "t": 1798659528069,
+   "title": "new york overhauls stablecoin rules genius act rollout",
+   "url": "https://cointelegraph.com/news/new-york-overhauls-stablecoin-rules-genius-act-rollout",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798658025921,
    "title": "ethereum foundation researcher claims unverified advance in elliptic curve cryptography",
    "url": "https://cointelegraph.com/news/ethereum-foundation-researcher-claims-unverified-advance-in-elliptic-curve-cryptography",
    "tone": "neutral"
   },
   {
-   "t": 1798655272808,
+   "t": 1798658025921,
    "title": "bittensor co founder pledges reimburse users following 39m hack",
    "url": "https://cointelegraph.com/news/bittensor-co-founder-pledges-reimburse-users-following-39m-hack",
    "tone": "bear"
@@ -141,18 +153,6 @@
    "title": "microsoft ai ceo calls for outright ban on self sustaining ai agents",
    "url": "https://cointelegraph.com/news/microsoft-ai-ceo-calls-for-outright-ban-on-self-sustaining-ai-agents",
    "tone": "bear"
-  },
-  {
-   "t": 1798587877582,
-   "title": "21shares to shutter 9 us crypto etfs in january",
-   "url": "https://cointelegraph.com/news/21shares-to-shutter-9-us-crypto-etfs-in-january",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798585646405,
-   "title": "strategy bought 2500 bitcoin but btc per share fell 5",
-   "url": "https://cointelegraph.com/news/strategy-bought-2500-bitcoin-but-btc-per-share-fell-5",
-   "tone": "bull"
   }
  ]
 }
