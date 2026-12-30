@@ -1,8 +1,8 @@
 {
- "asOf": 1798625627649,
+ "asOf": 1798629203203,
  "window": {
-  "from": 1793441627649,
-  "to": 1798625627649
+  "from": 1793445203203,
+  "to": 1798629203203
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,17 +35,17 @@
   "bear": {
    "n": 118,
    "mean": [
-    0.009,
+    0.007,
     -0.033,
     -0.531
    ],
    "median": [
-    -0.033,
+    -0.046,
     0.012,
     -0.133
    ],
    "up": [
-    0.43,
+    0.42,
     0.51,
     0.47
    ]
@@ -54,24 +54,24 @@
    "n": 1475,
    "mean": [
     -0.033,
-    -0.128,
-    -0.756
+    -0.126,
+    -0.753
    ],
    "median": [
     -0.027,
-    -0.068,
-    -0.515
+    -0.065,
+    -0.513
    ],
    "up": [
     0.47,
     0.46,
-    0.41
+    0.42
    ]
   }
  },
  "now": [
   {
-   "t": 1798624874123,
+   "t": 1798627520878,
    "title": "bittensor halts block production suspected 12m exploit",
    "url": "https://cointelegraph.com/news/bittensor-halts-block-production-suspected-12m-exploit",
    "tone": "bear"
