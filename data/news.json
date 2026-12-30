@@ -1,8 +1,8 @@
 {
- "asOf": 1798618715976,
+ "asOf": 1798622116269,
  "window": {
-  "from": 1793434715976,
-  "to": 1798618715976
+  "from": 1793438116269,
+  "to": 1798622116269
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,7 +36,7 @@
    "n": 118,
    "mean": [
     0.009,
-    -0.036,
+    -0.033,
     -0.531
    ],
    "median": [
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.129,
-    -0.76
+    -0.128,
+    -0.758
    ],
    "median": [
     -0.025,
     -0.068,
-    -0.522
+    -0.517
    ],
    "up": [
     0.47,
@@ -71,13 +71,13 @@
  },
  "now": [
   {
-   "t": 1798618179298,
+   "t": 1798619878854,
    "title": "eu crypto user jan 1 dac8 tax deadline",
    "url": "https://cointelegraph.com/news/eu-crypto-user-jan-1-dac8-tax-deadline",
    "tone": "neutral"
   },
   {
-   "t": 1798616665229,
+   "t": 1798619878854,
    "title": "south koreas ftc blocks naver acquisition upbit dunamu",
    "url": "https://cointelegraph.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu",
    "tone": "neutral"
