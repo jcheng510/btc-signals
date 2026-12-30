@@ -1,8 +1,8 @@
 {
- "asOf": 1798654582017,
+ "asOf": 1798657954888,
  "window": {
-  "from": 1793470582017,
-  "to": 1798654582017
+  "from": 1793473954888,
+  "to": 1798657954888
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -45,7 +45,7 @@
     -0.133
    ],
    "up": [
-    0.42,
+    0.41,
     0.52,
     0.47
    ]
@@ -55,10 +55,10 @@
    "mean": [
     -0.032,
     -0.128,
-    -0.734
+    -0.732
    ],
    "median": [
-    -0.025,
+    -0.027,
     -0.07,
     -0.464
    ],
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798657793321,
+   "title": "ethereum foundation researcher claims unverified advance in elliptic curve cryptography",
+   "url": "https://cointelegraph.com/news/ethereum-foundation-researcher-claims-unverified-advance-in-elliptic-curve-cryptography",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798655272808,
+   "title": "bittensor co founder pledges reimburse users following 39m hack",
+   "url": "https://cointelegraph.com/news/bittensor-co-founder-pledges-reimburse-users-following-39m-hack",
+   "tone": "bear"
+  },
   {
    "t": 1798650403674,
    "title": "why coinbase may need new clearinghouse bitcoin perpetuals",
@@ -141,18 +153,6 @@
    "title": "strategy bought 2500 bitcoin but btc per share fell 5",
    "url": "https://cointelegraph.com/news/strategy-bought-2500-bitcoin-but-btc-per-share-fell-5",
    "tone": "bull"
-  },
-  {
-   "t": 1798585646405,
-   "title": "polygons 1 trillion stablecoin year follows shift toward payments",
-   "url": "https://cointelegraph.com/news/polygons-1-trillion-stablecoin-year-follows-shift-toward-payments",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798581825215,
-   "title": "solana lender save shut down exploit ai security risks",
-   "url": "https://cointelegraph.com/news/solana-lender-save-shut-down-exploit-ai-security-risks",
-   "tone": "bear"
   }
  ]
 }
