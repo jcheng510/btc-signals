@@ -1,8 +1,8 @@
 {
- "asOf": 1798611750969,
+ "asOf": 1798614906707,
  "window": {
-  "from": 1793427750969,
-  "to": 1798611750969
+  "from": 1793430906707,
+  "to": 1798614906707
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,7 +36,7 @@
    "n": 118,
    "mean": [
     0.009,
-    -0.047,
+    -0.049,
     -0.531
    ],
    "median": [
@@ -54,7 +54,7 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.128,
+    -0.129,
     -0.762
    ],
    "median": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798612288060,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798604861389,
    "title": "coinbase confirms 875m loss from christmas day exploit",
@@ -147,12 +153,6 @@
    "title": "kazakhstan mined bitcoin state crypto reserve",
    "url": "https://cointelegraph.com/news/kazakhstan-mined-bitcoin-state-crypto-reserve",
    "tone": "bull"
-  },
-  {
-   "t": 1798541833402,
-   "title": "putin law require exchanges withhold taxes",
-   "url": "https://cointelegraph.com/news/putin-law-require-exchanges-withhold-taxes",
-   "tone": "neutral"
   }
  ]
 }
