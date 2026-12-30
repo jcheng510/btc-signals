@@ -1,8 +1,8 @@
 {
- "asOf": 1798622116269,
+ "asOf": 1798625627649,
  "window": {
-  "from": 1793438116269,
-  "to": 1798622116269
+  "from": 1793441627649,
+  "to": 1798625627649
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
+    -0.033,
     -0.128,
-    -0.758
+    -0.756
    ],
    "median": [
-    -0.025,
+    -0.027,
     -0.068,
-    -0.517
+    -0.515
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798624874123,
+   "title": "bittensor halts block production suspected 12m exploit",
+   "url": "https://cointelegraph.com/news/bittensor-halts-block-production-suspected-12m-exploit",
+   "tone": "bear"
+  },
   {
    "t": 1798619878854,
    "title": "eu crypto user jan 1 dac8 tax deadline",
@@ -147,12 +153,6 @@
    "title": "crypto exchange brasil bitcoin halts operations after suspected 67m hack",
    "url": "https://cointelegraph.com/news/crypto-exchange-brasil-bitcoin-halts-operations-after-suspected-67m-hack",
    "tone": "bear"
-  },
-  {
-   "t": 1798553320983,
-   "title": "metaplanet invests fintech nudge bitcoin rewards card",
-   "url": "https://cointelegraph.com/news/metaplanet-invests-fintech-nudge-bitcoin-rewards-card",
-   "tone": "neutral"
   }
  ]
 }
