@@ -1,8 +1,8 @@
 {
- "asOf": 1798585990872,
+ "asOf": 1798590730788,
  "window": {
-  "from": 1793401990872,
-  "to": 1798585990872
+  "from": 1793406730788,
+  "to": 1798590730788
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 72,
    "mean": [
-    -0.104,
+    -0.102,
     0.037,
     -0.113
    ],
@@ -27,7 +27,7 @@
     0.075
    ],
    "up": [
-    0.42,
+    0.43,
     0.48,
     0.54
    ]
@@ -35,12 +35,12 @@
   "bear": {
    "n": 118,
    "mean": [
-    0.003,
+    0.002,
     -0.058,
     -0.531
    ],
    "median": [
-    -0.032,
+    -0.033,
     -0.01,
     -0.133
    ],
@@ -55,11 +55,11 @@
    "mean": [
     -0.031,
     -0.124,
-    -0.753
+    -0.754
    ],
    "median": [
-    -0.024,
-    -0.064,
+    -0.025,
+    -0.063,
     -0.511
    ],
    "up": [
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798585646405,
+   "t": 1798587877582,
    "title": "21shares to shutter 9 us crypto etfs in january",
    "url": "https://cointelegraph.com/news/21shares-to-shutter-9-us-crypto-etfs-in-january",
    "tone": "neutral"
