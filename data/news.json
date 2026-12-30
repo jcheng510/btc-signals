@@ -1,8 +1,8 @@
 {
- "asOf": 1798614906707,
+ "asOf": 1798618715976,
  "window": {
-  "from": 1793430906707,
-  "to": 1798614906707
+  "from": 1793434715976,
+  "to": 1798618715976
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,17 +36,17 @@
    "n": 118,
    "mean": [
     0.009,
-    -0.049,
+    -0.036,
     -0.531
    ],
    "median": [
     -0.033,
-    0.009,
+    0.012,
     -0.133
    ],
    "up": [
     0.43,
-    0.5,
+    0.51,
     0.47
    ]
   },
@@ -55,12 +55,12 @@
    "mean": [
     -0.032,
     -0.129,
-    -0.762
+    -0.76
    ],
    "median": [
     -0.025,
     -0.068,
-    -0.534
+    -0.522
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798618179298,
+   "title": "eu crypto user jan 1 dac8 tax deadline",
+   "url": "https://cointelegraph.com/news/eu-crypto-user-jan-1-dac8-tax-deadline",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798616665229,
+   "title": "south koreas ftc blocks naver acquisition upbit dunamu",
+   "url": "https://cointelegraph.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu",
+   "tone": "neutral"
+  },
   {
    "t": 1798612288060,
    "title": "what happened in crypto today",
@@ -141,18 +153,6 @@
    "title": "metaplanet invests fintech nudge bitcoin rewards card",
    "url": "https://cointelegraph.com/news/metaplanet-invests-fintech-nudge-bitcoin-rewards-card",
    "tone": "neutral"
-  },
-  {
-   "t": 1798549492924,
-   "title": "south koreas ftc plan crypto exchanges hire market makers",
-   "url": "https://cointelegraph.com/news/south-koreas-ftc-plan-crypto-exchanges-hire-market-makers",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798549492924,
-   "title": "kazakhstan mined bitcoin state crypto reserve",
-   "url": "https://cointelegraph.com/news/kazakhstan-mined-bitcoin-state-crypto-reserve",
-   "tone": "bull"
   }
  ]
 }
