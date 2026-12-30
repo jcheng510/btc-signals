@@ -1,8 +1,8 @@
 {
- "asOf": 1798647318904,
+ "asOf": 1798650795112,
  "window": {
-  "from": 1793463318904,
-  "to": 1798647318904
+  "from": 1793466795112,
+  "to": 1798650795112
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,18 +35,18 @@
   "bear": {
    "n": 118,
    "mean": [
-    0.006,
+    0.005,
     -0.028,
-    -0.531
+    -0.526
    ],
    "median": [
     -0.046,
-    0.012,
+    0.025,
     -0.133
    ],
    "up": [
     0.42,
-    0.51,
+    0.52,
     0.47
    ]
   },
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.127,
-    -0.738
+    -0.128,
+    -0.736
    ],
    "median": [
     -0.025,
-    -0.069,
-    -0.471
+    -0.07,
+    -0.466
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798650403674,
+   "title": "why coinbase may need new clearinghouse bitcoin perpetuals",
+   "url": "https://cointelegraph.com/news/why-coinbase-may-need-new-clearinghouse-bitcoin-perpetuals",
+   "tone": "neutral"
+  },
   {
    "t": 1798638972974,
    "title": "zcash co founder quantum proof private transactions weeks",
@@ -147,12 +153,6 @@
    "title": "solana lender save shut down exploit ai security risks",
    "url": "https://cointelegraph.com/news/solana-lender-save-shut-down-exploit-ai-security-risks",
    "tone": "bear"
-  },
-  {
-   "t": 1798581825215,
-   "title": "bitmart linked assets moved after liquidators flag unauthorized transfers",
-   "url": "https://cointelegraph.com/news/bitmart-linked-assets-moved-after-liquidators-flag-unauthorized-transfers",
-   "tone": "neutral"
   }
  ]
 }
