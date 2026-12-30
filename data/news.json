@@ -1,8 +1,8 @@
 {
- "asOf": 1798665188376,
+ "asOf": 1798668823289,
  "window": {
-  "from": 1793481188376,
-  "to": 1798665188376
+  "from": 1793484823289,
+  "to": 1798668823289
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -17,7 +17,7 @@
   "bull": {
    "n": 73,
    "mean": [
-    -0.097,
+    -0.081,
     0.032,
     -0.096
    ],
@@ -33,11 +33,11 @@
    ]
   },
   "bear": {
-   "n": 118,
+   "n": 119,
    "mean": [
     0.003,
     -0.028,
-    -0.531
+    -0.498
    ],
    "median": [
     -0.047,
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.127,
-    -0.727
+    -0.128,
+    -0.724
    ],
    "median": [
-    -0.027,
+    -0.025,
     -0.07,
-    -0.445
+    -0.435
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798667193203,
+   "title": "fed officials float larger rate hikes asinflation progress stalls",
+   "url": "https://cointelegraph.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls",
+   "tone": "neutral"
+  },
   {
    "t": 1798661828793,
    "title": "zcash nears 1k back to back annual gains despite crypto downturn",
@@ -146,12 +152,6 @@
    "t": 1798604861389,
    "title": "coinbase confirms 875m loss from christmas day exploit",
    "url": "https://cointelegraph.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit",
-   "tone": "bear"
-  },
-  {
-   "t": 1798597090254,
-   "title": "microsoft ai ceo calls for outright ban on self sustaining ai agents",
-   "url": "https://cointelegraph.com/news/microsoft-ai-ceo-calls-for-outright-ban-on-self-sustaining-ai-agents",
    "tone": "bear"
   }
  ]
