@@ -1,8 +1,8 @@
 {
- "asOf": 1798633167353,
+ "asOf": 1798636416921,
  "window": {
-  "from": 1793449167353,
-  "to": 1798633167353
+  "from": 1793452416921,
+  "to": 1798636416921
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 72,
+   "n": 73,
    "mean": [
     -0.099,
     0.032,
-    -0.113
+    -0.101
    ],
    "median": [
     -0.119,
@@ -29,7 +29,7 @@
    "up": [
     0.43,
     0.47,
-    0.54
+    0.55
    ]
   },
   "bear": {
@@ -55,12 +55,12 @@
    "mean": [
     -0.032,
     -0.126,
-    -0.749
+    -0.746
    ],
    "median": [
     -0.025,
-    -0.064,
-    -0.511
+    -0.065,
+    -0.493
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798636075242,
+   "title": "us judge cftc stock perpetual coinbase bitnomial kalshi",
+   "url": "https://cointelegraph.com/news/us-judge-cftc-stock-perpetual-coinbase-bitnomial-kalshi",
+   "tone": "neutral"
+  },
   {
    "t": 1798631332780,
    "title": "satoshi nakamoto extra 20800 bitcoin",
@@ -146,12 +152,6 @@
    "t": 1798578009016,
    "title": "ethereum to pause attester slashing over ai security concerns",
    "url": "https://cointelegraph.com/news/ethereum-to-pause-attester-slashing-over-ai-security-concerns",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798574203420,
-   "title": "argentina rules out crypto payments citizenship economic recession",
-   "url": "https://cointelegraph.com/news/argentina-rules-out-crypto-payments-citizenship-economic-recession",
    "tone": "neutral"
   }
  ]
