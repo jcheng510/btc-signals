@@ -1,8 +1,8 @@
 {
- "asOf": 1798593313501,
+ "asOf": 1798597108009,
  "window": {
-  "from": 1793409313501,
-  "to": 1798593313501
+  "from": 1793413108009,
+  "to": 1798597108009
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,16 +36,16 @@
    "n": 118,
    "mean": [
     0.002,
-    -0.058,
+    -0.057,
     -0.531
    ],
    "median": [
     -0.033,
-    -0.01,
+    0.009,
     -0.133
    ],
    "up": [
-    0.42,
+    0.43,
     0.5,
     0.47
    ]
@@ -55,12 +55,12 @@
    "mean": [
     -0.031,
     -0.124,
-    -0.754
+    -0.756
    ],
    "median": [
     -0.024,
     -0.063,
-    -0.511
+    -0.513
    ],
    "up": [
     0.48,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798595666037,
+   "title": "microsoft ai ceo calls for outright ban on self sustaining ai agents",
+   "url": "https://cointelegraph.com/news/microsoft-ai-ceo-calls-for-outright-ban-on-self-sustaining-ai-agents",
+   "tone": "bear"
+  },
   {
    "t": 1798587877582,
    "title": "21shares to shutter 9 us crypto etfs in january",
@@ -146,12 +152,6 @@
    "t": 1798541833402,
    "title": "putin law require exchanges withhold taxes",
    "url": "https://cointelegraph.com/news/putin-law-require-exchanges-withhold-taxes",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798538007461,
-   "title": "lido january vote post quantum staking transition",
-   "url": "https://cointelegraph.com/news/lido-january-vote-post-quantum-staking-transition",
    "tone": "neutral"
   }
  ]
