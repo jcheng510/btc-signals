@@ -1,8 +1,8 @@
 {
- "asOf": 1798677075109,
+ "asOf": 1798679708020,
  "window": {
-  "from": 1793493075109,
-  "to": 1798677075109
+  "from": 1793495708020,
+  "to": 1798679708020
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,7 +18,7 @@
    "n": 74,
    "mean": [
     -0.081,
-    0.099,
+    0.107,
     -0.041
    ],
    "median": [
@@ -35,17 +35,17 @@
   "bear": {
    "n": 119,
    "mean": [
-    0.003,
+    0.01,
     -0.001,
     -0.501
    ],
    "median": [
-    -0.047,
+    -0.046,
     0.025,
     -0.133
    ],
    "up": [
-    0.41,
+    0.42,
     0.52,
     0.47
    ]
@@ -53,25 +53,25 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
+    -0.033,
     -0.131,
-    -0.714
+    -0.708
    ],
    "median": [
-    -0.025,
-    -0.071,
-    -0.424
+    -0.026,
+    -0.072,
+    -0.421
    ],
    "up": [
     0.47,
     0.46,
-    0.42
+    0.43
    ]
   }
  },
  "now": [
   {
-   "t": 1798676925684,
+   "t": 1798678377797,
    "title": "us agencies identify cryptography at risk from ai advances",
    "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
    "tone": "bear"
