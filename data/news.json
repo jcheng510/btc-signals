@@ -1,8 +1,8 @@
 {
- "asOf": 1798672374038,
+ "asOf": 1798677075109,
  "window": {
-  "from": 1793488374038,
-  "to": 1798672374038
+  "from": 1793493075109,
+  "to": 1798677075109
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -18,8 +18,8 @@
    "n": 74,
    "mean": [
     -0.081,
-    0.032,
-    -0.046
+    0.099,
+    -0.041
    ],
    "median": [
     -0.119,
@@ -28,7 +28,7 @@
    ],
    "up": [
     0.44,
-    0.47,
+    0.48,
     0.55
    ]
   },
@@ -36,7 +36,7 @@
    "n": 119,
    "mean": [
     0.003,
-    -0.004,
+    -0.001,
     -0.501
    ],
    "median": [
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.129,
-    -0.719
+    -0.131,
+    -0.714
    ],
    "median": [
     -0.025,
-    -0.07,
-    -0.431
+    -0.071,
+    -0.424
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798676925684,
+   "title": "us agencies identify cryptography at risk from ai advances",
+   "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
+   "tone": "bear"
+  },
   {
    "t": 1798669472953,
    "title": "trump signs law banning war death bets on us prediction markets report",
@@ -146,12 +152,6 @@
    "t": 1798619878854,
    "title": "eu crypto user jan 1 dac8 tax deadline",
    "url": "https://cointelegraph.com/news/eu-crypto-user-jan-1-dac8-tax-deadline",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798619878854,
-   "title": "south koreas ftc blocks naver acquisition upbit dunamu",
-   "url": "https://cointelegraph.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu",
    "tone": "neutral"
   }
  ]
