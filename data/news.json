@@ -1,8 +1,8 @@
 {
- "asOf": 1798694119048,
+ "asOf": 1798698168168,
  "window": {
-  "from": 1793510119048,
-  "to": 1798694119048
+  "from": 1793514168168,
+  "to": 1798698168168
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 121,
    "mean": [
-    0.002,
+    -0.003,
     -0.001,
     -0.385
    ],
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.032,
-    -0.123,
-    -0.677
+    -0.122,
+    -0.67
    ],
    "median": [
     -0.025,
-    -0.068,
-    -0.4
+    -0.065,
+    -0.39
    ],
    "up": [
     0.47,
@@ -71,13 +71,13 @@
  },
  "now": [
   {
-   "t": 1798693773713,
+   "t": 1798695900399,
    "title": "bitcoin dev stands by waystone compromise despite nsa warning",
    "url": "https://cointelegraph.com/news/bitcoin-dev-stands-by-waystone-compromise-despite-nsa-warning",
    "tone": "bear"
   },
   {
-   "t": 1798691377534,
+   "t": 1798694603921,
    "title": "us agencies identify cryptography at risk from ai advances",
    "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
    "tone": "bear"
@@ -92,12 +92,6 @@
    "t": 1798669472953,
    "title": "fed officials float larger rate hikes asinflation progress stalls",
    "url": "https://cointelegraph.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798669194069,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
   },
   {
@@ -153,6 +147,12 @@
    "title": "bittensor halts block production suspected 12m exploit",
    "url": "https://cointelegraph.com/news/bittensor-halts-block-production-suspected-12m-exploit",
    "tone": "bear"
+  },
+  {
+   "t": 1798619878854,
+   "title": "eu crypto user jan 1 dac8 tax deadline",
+   "url": "https://cointelegraph.com/news/eu-crypto-user-jan-1-dac8-tax-deadline",
+   "tone": "neutral"
   }
  ]
 }
