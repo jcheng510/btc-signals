@@ -1,8 +1,8 @@
 {
- "asOf": 1798698168168,
+ "asOf": 1798701310532,
  "window": {
-  "from": 1793514168168,
-  "to": 1798698168168
+  "from": 1793517310532,
+  "to": 1798701310532
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 121,
    "mean": [
-    -0.003,
+    -0.011,
     -0.001,
     -0.385
    ],
@@ -53,13 +53,13 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.032,
-    -0.122,
-    -0.67
+    -0.03,
+    -0.119,
+    -0.663
    ],
    "median": [
     -0.025,
-    -0.065,
+    -0.064,
     -0.39
    ],
    "up": [
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798699708572,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798695900399,
    "title": "bitcoin dev stands by waystone compromise despite nsa warning",
@@ -147,12 +153,6 @@
    "title": "bittensor halts block production suspected 12m exploit",
    "url": "https://cointelegraph.com/news/bittensor-halts-block-production-suspected-12m-exploit",
    "tone": "bear"
-  },
-  {
-   "t": 1798619878854,
-   "title": "eu crypto user jan 1 dac8 tax deadline",
-   "url": "https://cointelegraph.com/news/eu-crypto-user-jan-1-dac8-tax-deadline",
-   "tone": "neutral"
   }
  ]
 }
