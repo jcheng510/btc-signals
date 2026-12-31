@@ -1,8 +1,8 @@
 {
- "asOf": 1798722865065,
+ "asOf": 1798730007518,
  "window": {
-  "from": 1793538865065,
-  "to": 1798722865065
+  "from": 1793546007518,
+  "to": 1798730007518
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 121,
    "mean": [
-    -0.01,
+    -0.014,
     -0.017,
     -0.35
    ],
@@ -54,22 +54,28 @@
    "n": 1475,
    "mean": [
     -0.029,
-    -0.116,
-    -0.639
+    -0.119,
+    -0.633
    ],
    "median": [
-    -0.023,
-    -0.063,
-    -0.373
+    -0.024,
+    -0.064,
+    -0.366
    ],
    "up": [
     0.48,
-    0.47,
+    0.46,
     0.43
    ]
   }
  },
  "now": [
+  {
+   "t": 1798726286560,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798722565713,
    "title": "bittensor exploit points serial hacker 19 incidents",
@@ -87,12 +93,6 @@
    "title": "bitcoin etfs 53m inflows final trading 2026",
    "url": "https://cointelegraph.com/news/bitcoin-etfs-53m-inflows-final-trading-2026",
    "tone": "bull"
-  },
-  {
-   "t": 1798699708572,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1798695900399,
