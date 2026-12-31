@@ -1,8 +1,8 @@
 {
- "asOf": 1798748026187,
+ "asOf": 1798751571919,
  "window": {
-  "from": 1793564026187,
-  "to": 1798748026187
+  "from": 1793567571919,
+  "to": 1798751571919
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -19,7 +19,7 @@
    "mean": [
     -0.083,
     0.106,
-    -0.013
+    -0.012
    ],
    "median": [
     -0.119,
@@ -35,7 +35,7 @@
   "bear": {
    "n": 122,
    "mean": [
-    -0.014,
+    -0.015,
     -0.046,
     -0.331
    ],
@@ -53,9 +53,9 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.03,
-    -0.113,
-    -0.623
+    -0.029,
+    -0.108,
+    -0.621
    ],
    "median": [
     -0.025,
@@ -71,16 +71,16 @@
  },
  "now": [
   {
+   "t": 1798748791261,
+   "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
+   "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
+   "tone": "bear"
+  },
+  {
    "t": 1798744374786,
    "title": "what happened in crypto today",
    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
-  },
-  {
-   "t": 1798737785469,
-   "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
-   "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
-   "tone": "bear"
   },
   {
    "t": 1798722565713,
