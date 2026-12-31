@@ -1,8 +1,8 @@
 {
- "asOf": 1798733733548,
+ "asOf": 1798737181995,
  "window": {
-  "from": 1793549733548,
-  "to": 1798733733548
+  "from": 1793553181995,
+  "to": 1798737181995
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,17 +36,17 @@
    "n": 121,
    "mean": [
     -0.014,
-    -0.017,
+    -0.047,
     -0.35
    ],
    "median": [
     -0.047,
-    0.012,
+    0.009,
     -0.123
    ],
    "up": [
     0.41,
-    0.51,
+    0.5,
     0.49
    ]
   },
@@ -55,12 +55,12 @@
    "mean": [
     -0.03,
     -0.119,
-    -0.631
+    -0.629
    ],
    "median": [
     -0.025,
     -0.064,
-    -0.363
+    -0.36
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798736534201,
+   "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
+   "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
+   "tone": "bear"
+  },
   {
    "t": 1798726286560,
    "title": "what happened in crypto today",
@@ -146,12 +152,6 @@
    "t": 1798650403674,
    "title": "why coinbase may need new clearinghouse bitcoin perpetuals",
    "url": "https://cointelegraph.com/news/why-coinbase-may-need-new-clearinghouse-bitcoin-perpetuals",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798638972974,
-   "title": "zcash co founder quantum proof private transactions weeks",
-   "url": "https://cointelegraph.com/news/zcash-co-founder-quantum-proof-private-transactions-weeks",
    "tone": "neutral"
   }
  ]
