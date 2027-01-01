@@ -1,8 +1,8 @@
 {
- "asOf": 1798776995545,
+ "asOf": 1798780509654,
  "window": {
-  "from": 1793592995545,
-  "to": 1798776995545
+  "from": 1793596509654,
+  "to": 1798780509654
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -33,19 +33,19 @@
    ]
   },
   "bear": {
-   "n": 122,
+   "n": 123,
    "mean": [
     -0.011,
-    -0.045,
-    -0.331
+    -0.044,
+    -0.383
    ],
    "median": [
     -0.047,
     0.009,
-    -0.085
+    -0.123
    ],
    "up": [
-    0.41,
+    0.42,
     0.5,
     0.49
    ]
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.025,
+    -0.024,
     -0.099,
-    -0.631
+    -0.634
    ],
    "median": [
     -0.023,
     -0.059,
-    -0.363
+    -0.366
    ],
    "up": [
     0.48,
@@ -147,12 +147,6 @@
    "title": "bittensor co founder pledges reimburse users following 39m hack",
    "url": "https://cointelegraph.com/news/bittensor-co-founder-pledges-reimburse-users-following-39m-hack",
    "tone": "bear"
-  },
-  {
-   "t": 1798650403674,
-   "title": "why coinbase may need new clearinghouse bitcoin perpetuals",
-   "url": "https://cointelegraph.com/news/why-coinbase-may-need-new-clearinghouse-bitcoin-perpetuals",
-   "tone": "neutral"
   }
  ]
 }
