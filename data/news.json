@@ -1,8 +1,8 @@
 {
- "asOf": 1798787742305,
+ "asOf": 1798791491826,
  "window": {
-  "from": 1793603742305,
-  "to": 1798787742305
+  "from": 1793607491826,
+  "to": 1798791491826
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 75,
+   "n": 76,
    "mean": [
     -0.083,
     0.106,
-    -0.012
+    -0.053
    ],
    "median": [
     -0.119,
@@ -29,7 +29,7 @@
    "up": [
     0.43,
     0.49,
-    0.56
+    0.55
    ]
   },
   "bear": {
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.025,
-    -0.1,
-    -0.641
+    -0.101,
+    -0.644
    ],
    "median": [
     -0.023,
-    -0.061,
-    -0.385
+    -0.062,
+    -0.389
    ],
    "up": [
     0.48,
@@ -122,18 +122,6 @@
    "t": 1798669472953,
    "title": "fed officials float larger rate hikes asinflation progress stalls",
    "url": "https://cointelegraph.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798661828793,
-   "title": "zcash nears 1k back to back annual gains despite crypto downturn",
-   "url": "https://cointelegraph.com/news/zcash-nears-1k-back-to-back-annual-gains-despite-crypto-downturn",
-   "tone": "bull"
-  },
-  {
-   "t": 1798661828793,
-   "title": "new york overhauls stablecoin rules genius act rollout",
-   "url": "https://cointelegraph.com/news/new-york-overhauls-stablecoin-rules-genius-act-rollout",
    "tone": "neutral"
   }
  ]
