@@ -1,8 +1,8 @@
 {
- "asOf": 1798801983958,
+ "asOf": 1798805965498,
  "window": {
-  "from": 1793617983958,
-  "to": 1798801983958
+  "from": 1793621965498,
+  "to": 1798805965498
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -40,12 +40,12 @@
     -0.384
    ],
    "median": [
-    -0.047,
+    -0.046,
     0.009,
     -0.123
    ],
    "up": [
-    0.42,
+    0.41,
     0.5,
     0.49
    ]
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.026,
-    -0.102,
-    -0.651
+    -0.104,
+    -0.654
    ],
    "median": [
     -0.023,
     -0.062,
-    -0.39
+    -0.4
    ],
    "up": [
     0.48,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798803797046,
+   "title": "relay protocol halts services zachxbt 11m exploit",
+   "url": "https://cointelegraph.com/news/relay-protocol-halts-services-zachxbt-11m-exploit",
+   "tone": "bear"
+  },
   {
    "t": 1798748791261,
    "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
