@@ -1,8 +1,8 @@
 {
- "asOf": 1798812881875,
+ "asOf": 1798816462885,
  "window": {
-  "from": 1793628881875,
-  "to": 1798812881875
+  "from": 1793632462885,
+  "to": 1798816462885
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -53,17 +53,17 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.026,
-    -0.108,
-    -0.658
+    -0.027,
+    -0.111,
+    -0.661
    ],
    "median": [
-    -0.024,
+    -0.025,
     -0.062,
-    -0.405
+    -0.412
    ],
    "up": [
-    0.48,
+    0.47,
     0.47,
     0.43
    ]
@@ -71,7 +71,7 @@
  },
  "now": [
   {
-   "t": 1798810395235,
+   "t": 1798813961373,
    "title": "bitcoin etfs 2026 first year net sales",
    "url": "https://cointelegraph.com/news/bitcoin-etfs-2026-first-year-net-sales",
    "tone": "neutral"
