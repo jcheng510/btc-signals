@@ -1,8 +1,8 @@
 {
- "asOf": 1798834460842,
+ "asOf": 1798837909032,
  "window": {
-  "from": 1793650460842,
-  "to": 1798834460842
+  "from": 1793653909032,
+  "to": 1798837909032
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -37,7 +37,7 @@
    "mean": [
     -0.008,
     -0.047,
-    -0.404
+    -0.407
    ],
    "median": [
     -0.046,
@@ -55,12 +55,12 @@
    "mean": [
     -0.028,
     -0.111,
-    -0.665
+    -0.666
    ],
    "median": [
-    -0.027,
+    -0.026,
     -0.063,
-    -0.424
+    -0.431
    ],
    "up": [
     0.47,
@@ -105,12 +105,6 @@
    "title": "latvia crypto license hub poland mica deadlock",
    "url": "https://cointelegraph.com/news/latvia-crypto-license-hub-poland-mica-deadlock",
    "tone": "neutral"
-  },
-  {
-   "t": 1798707304284,
-   "title": "bitcoin etfs 53m inflows final trading 2026",
-   "url": "https://cointelegraph.com/news/bitcoin-etfs-53m-inflows-final-trading-2026",
-   "tone": "bull"
   }
  ]
 }
