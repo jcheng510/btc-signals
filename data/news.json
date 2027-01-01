@@ -1,8 +1,8 @@
 {
- "asOf": 1798784606037,
+ "asOf": 1798787742305,
  "window": {
-  "from": 1793600606037,
-  "to": 1798784606037
+  "from": 1793603742305,
+  "to": 1798787742305
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.025,
     -0.1,
-    -0.638
+    -0.641
    ],
    "median": [
     -0.023,
-    -0.059,
-    -0.373
+    -0.061,
+    -0.385
    ],
    "up": [
     0.48,
@@ -135,18 +135,6 @@
    "title": "new york overhauls stablecoin rules genius act rollout",
    "url": "https://cointelegraph.com/news/new-york-overhauls-stablecoin-rules-genius-act-rollout",
    "tone": "neutral"
-  },
-  {
-   "t": 1798658025921,
-   "title": "ethereum foundation researcher claims unverified advance in elliptic curve cryptography",
-   "url": "https://cointelegraph.com/news/ethereum-foundation-researcher-claims-unverified-advance-in-elliptic-curve-cryptography",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798658025921,
-   "title": "bittensor co founder pledges reimburse users following 39m hack",
-   "url": "https://cointelegraph.com/news/bittensor-co-founder-pledges-reimburse-users-following-39m-hack",
-   "tone": "bear"
   }
  ]
 }
