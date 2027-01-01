@@ -1,8 +1,8 @@
 {
- "asOf": 1798798448474,
+ "asOf": 1798801983958,
  "window": {
-  "from": 1793614448474,
-  "to": 1798798448474
+  "from": 1793617983958,
+  "to": 1798801983958
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,7 +55,7 @@
    "mean": [
     -0.026,
     -0.102,
-    -0.649
+    -0.651
    ],
    "median": [
     -0.023,
@@ -111,18 +111,6 @@
    "title": "us agencies identify cryptography at risk from ai advances",
    "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
    "tone": "bear"
-  },
-  {
-   "t": 1798669472953,
-   "title": "trump signs law banning war death bets on us prediction markets report",
-   "url": "https://cointelegraph.com/news/trump-signs-law-banning-war-death-bets-on-us-prediction-markets-report",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798669472953,
-   "title": "fed officials float larger rate hikes asinflation progress stalls",
-   "url": "https://cointelegraph.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls",
-   "tone": "neutral"
   }
  ]
 }
