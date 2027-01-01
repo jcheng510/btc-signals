@@ -1,8 +1,8 @@
 {
- "asOf": 1798809212387,
+ "asOf": 1798812881875,
  "window": {
-  "from": 1793625212387,
-  "to": 1798809212387
+  "from": 1793628881875,
+  "to": 1798812881875
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,21 +15,21 @@
  ],
  "study": {
   "bull": {
-   "n": 75,
+   "n": 74,
    "mean": [
     -0.082,
-    0.11,
-    -0.037
+    0.125,
+    -0.029
    ],
    "median": [
     -0.119,
-    -0.074,
-    0.079
+    0.011,
+    0.154
    ],
    "up": [
-    0.44,
-    0.49,
-    0.56
+    0.45,
+    0.5,
+    0.57
    ]
   },
   "bear": {
@@ -54,13 +54,13 @@
    "n": 1475,
    "mean": [
     -0.026,
-    -0.106,
-    -0.656
+    -0.108,
+    -0.658
    ],
    "median": [
     -0.024,
     -0.062,
-    -0.404
+    -0.405
    ],
    "up": [
     0.48,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798810395235,
+   "title": "bitcoin etfs 2026 first year net sales",
+   "url": "https://cointelegraph.com/news/bitcoin-etfs-2026-first-year-net-sales",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798810263714,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
   {
    "t": 1798806322214,
    "title": "relay protocol halts services zachxbt 11m exploit",
@@ -81,12 +93,6 @@
    "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
    "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
    "tone": "bear"
-  },
-  {
-   "t": 1798744374786,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-   "tone": "neutral"
   },
   {
    "t": 1798722565713,
