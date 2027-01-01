@@ -1,8 +1,8 @@
 {
- "asOf": 1798823533866,
+ "asOf": 1798827327838,
  "window": {
-  "from": 1793639533866,
-  "to": 1798823533866
+  "from": 1793643327838,
+  "to": 1798827327838
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -111,18 +111,6 @@
    "title": "bitcoin etfs 53m inflows final trading 2026",
    "url": "https://cointelegraph.com/news/bitcoin-etfs-53m-inflows-final-trading-2026",
    "tone": "bull"
-  },
-  {
-   "t": 1798695900399,
-   "title": "bitcoin dev stands by waystone compromise despite nsa warning",
-   "url": "https://cointelegraph.com/news/bitcoin-dev-stands-by-waystone-compromise-despite-nsa-warning",
-   "tone": "bear"
-  },
-  {
-   "t": 1798694603921,
-   "title": "us agencies identify cryptography at risk from ai advances",
-   "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
-   "tone": "bear"
   }
  ]
 }
