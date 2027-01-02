@@ -1,8 +1,8 @@
 {
- "asOf": 1798849788595,
+ "asOf": 1798852430436,
  "window": {
-  "from": 1793665788595,
-  "to": 1798849788595
+  "from": 1793668430436,
+  "to": 1798852430436
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.028,
     -0.112,
-    -0.675
+    -0.679
    ],
    "median": [
     -0.026,
-    -0.065,
-    -0.449
+    -0.067,
+    -0.464
    ],
    "up": [
     0.47,
@@ -93,18 +93,6 @@
    "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
    "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
    "tone": "bear"
-  },
-  {
-   "t": 1798722565713,
-   "title": "bittensor exploit points serial hacker 19 incidents",
-   "url": "https://cointelegraph.com/news/bittensor-exploit-points-serial-hacker-19-incidents",
-   "tone": "bear"
-  },
-  {
-   "t": 1798722565713,
-   "title": "latvia crypto license hub poland mica deadlock",
-   "url": "https://cointelegraph.com/news/latvia-crypto-license-hub-poland-mica-deadlock",
-   "tone": "neutral"
   }
  ]
 }
