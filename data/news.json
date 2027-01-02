@@ -1,8 +1,8 @@
 {
- "asOf": 1798877756941,
+ "asOf": 1798881200826,
  "window": {
-  "from": 1793693756941,
-  "to": 1798877756941
+  "from": 1793697200826,
+  "to": 1798881200826
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -35,7 +35,7 @@
   "bear": {
    "n": 123,
    "mean": [
-    -0.01,
+    -0.009,
     -0.051,
     -0.439
    ],
@@ -55,12 +55,12 @@
    "mean": [
     -0.028,
     -0.111,
-    -0.703
+    -0.707
    ],
    "median": [
-    -0.027,
+    -0.026,
     -0.065,
-    -0.509
+    -0.511
    ],
    "up": [
     0.47,
@@ -71,7 +71,13 @@
  },
  "now": [
   {
-   "t": 1798876958265,
+   "t": 1798880252370,
+   "title": "december crypto hack losses fall 25 to 206m peckshield says",
+   "url": "https://cointelegraph.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says",
+   "tone": "bear"
+  },
+  {
+   "t": 1798878717208,
    "title": "china proposes ai law requiring companies to keep systems under control",
    "url": "https://cointelegraph.com/news/china-proposes-ai-law-requiring-companies-to-keep-systems-under-control",
    "tone": "neutral"
@@ -92,12 +98,6 @@
    "t": 1798806322214,
    "title": "relay protocol halts services zachxbt 11m exploit",
    "url": "https://cointelegraph.com/news/relay-protocol-halts-services-zachxbt-11m-exploit",
-   "tone": "bear"
-  },
-  {
-   "t": 1798748791261,
-   "title": "ethereum researcher urges privacy protocol withdrawals warns 500m at risk",
-   "url": "https://cointelegraph.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk",
    "tone": "bear"
   }
  ]
