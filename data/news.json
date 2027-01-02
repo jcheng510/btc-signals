@@ -1,8 +1,8 @@
 {
- "asOf": 1798873982144,
+ "asOf": 1798877756941,
  "window": {
-  "from": 1793689982144,
-  "to": 1798873982144
+  "from": 1793693756941,
+  "to": 1798877756941
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -55,12 +55,12 @@
    "mean": [
     -0.028,
     -0.111,
-    -0.699
+    -0.703
    ],
    "median": [
-    -0.026,
+    -0.027,
     -0.065,
-    -0.493
+    -0.509
    ],
    "up": [
     0.47,
@@ -70,6 +70,12 @@
   }
  },
  "now": [
+  {
+   "t": 1798876958265,
+   "title": "china proposes ai law requiring companies to keep systems under control",
+   "url": "https://cointelegraph.com/news/china-proposes-ai-law-requiring-companies-to-keep-systems-under-control",
+   "tone": "neutral"
+  },
   {
    "t": 1798813961373,
    "title": "bitcoin etfs 2026 first year net sales",
