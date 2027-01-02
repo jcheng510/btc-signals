@@ -1,8 +1,8 @@
 {
- "asOf": 1798881200826,
+ "asOf": 1798884721421,
  "window": {
-  "from": 1793697200826,
-  "to": 1798881200826
+  "from": 1793700721421,
+  "to": 1798884721421
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -15,11 +15,11 @@
  ],
  "study": {
   "bull": {
-   "n": 73,
+   "n": 72,
    "mean": [
-    -0.085,
-    0.128,
-    -0.039
+    -0.087,
+    0.124,
+    -0.064
    ],
    "median": [
     -0.12,
@@ -27,8 +27,8 @@
     0.079
    ],
    "up": [
-    0.44,
-    0.51,
+    0.43,
+    0.5,
     0.56
    ]
   },
@@ -55,23 +55,23 @@
    "mean": [
     -0.028,
     -0.111,
-    -0.707
+    -0.711
    ],
    "median": [
     -0.026,
     -0.065,
-    -0.511
+    -0.513
    ],
    "up": [
     0.47,
     0.47,
-    0.42
+    0.41
    ]
   }
  },
  "now": [
   {
-   "t": 1798880252370,
+   "t": 1798882534645,
    "title": "december crypto hack losses fall 25 to 206m peckshield says",
    "url": "https://cointelegraph.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says",
    "tone": "bear"
