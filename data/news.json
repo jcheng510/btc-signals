@@ -1,8 +1,8 @@
 {
- "asOf": 1798895512503,
+ "asOf": 1798899177915,
  "window": {
-  "from": 1793711512503,
-  "to": 1798895512503
+  "from": 1793715177915,
+  "to": 1798899177915
  },
  "sources": {
   "headlines": "https://cointelegraph.com/sitemap.xml",
@@ -36,12 +36,12 @@
    "n": 124,
    "mean": [
     -0.005,
-    -0.05,
+    -0.051,
     -0.474
    ],
    "median": [
     -0.046,
-    0.009,
+    -0.01,
     -0.167
    ],
    "up": [
@@ -53,14 +53,14 @@
   "base": {
    "n": 1475,
    "mean": [
-    -0.028,
-    -0.113,
-    -0.722
+    -0.029,
+    -0.114,
+    -0.726
    ],
    "median": [
     -0.027,
-    -0.069,
-    -0.522
+    -0.07,
+    -0.534
    ],
    "up": [
     0.47,
@@ -70,6 +70,18 @@
   }
  },
  "now": [
+  {
+   "t": 1798898090384,
+   "title": "what happened in crypto today",
+   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+   "tone": "neutral"
+  },
+  {
+   "t": 1798897770960,
+   "title": "washington judge holds kalshi in contempt levies fines for breaching betting injunction",
+   "url": "https://cointelegraph.com/news/washington-judge-holds-kalshi-in-contempt-levies-fines-for-breaching-betting-injunction",
+   "tone": "neutral"
+  },
   {
    "t": 1798882534645,
    "title": "december crypto hack losses fall 25 to 206m peckshield says",
@@ -86,12 +98,6 @@
    "t": 1798813961373,
    "title": "bitcoin etfs 2026 first year net sales",
    "url": "https://cointelegraph.com/news/bitcoin-etfs-2026-first-year-net-sales",
-   "tone": "neutral"
-  },
-  {
-   "t": 1798810263714,
-   "title": "what happened in crypto today",
-   "url": "https://cointelegraph.com/news/what-happened-in-crypto-today",
    "tone": "neutral"
   },
   {
